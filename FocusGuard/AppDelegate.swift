@@ -40,6 +40,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The UI tests' copy: straight into the window, with no menu bar
         // item or onboarding beside the real app's.
         if UITestMode.isOn {
+            if UserDefaults.standard.bool(forKey: "FocusGuardUITestLight") { NSApp.appearance = NSAppearance(named: .aqua) }
+            UITestMode.enterPhase(appState)
             if UITestMode.opensMenu { openMenuWindow() } else { openMainWindow(tab: .home) }
             return
         }

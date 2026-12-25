@@ -57,6 +57,7 @@ struct DayPanelWords: Equatable {
 
     /// How the session went, in one line.
     static func recap(longest: TimeInterval, drift: (name: String, seconds: TimeInterval)?) -> String {
+        guard longest >= 60 else { return String(localized: "No work was tracked in it.", comment: "About the session that just ended") }
         let longest = duration(longest)
         guard let drift else { return String(localized: "Longest stretch \(longest). No drift.", comment: "A duration") }
         return String(localized: "Longest stretch \(longest). Most drift: \(drift.name), \(duration(max(60, drift.seconds))).",

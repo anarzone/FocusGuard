@@ -35,6 +35,8 @@ enum UITestMode {
         case "big": return seedBig(context, now: now, calendar: calendar)
         case "week": return seedWeek(context, now: now, calendar: calendar)
         case "analyzer": return MainActor.assumeIsolated { seedAnalyzer(context, now: now, calendar: calendar) }
+        case "month": return MainActor.assumeIsolated { seedMonth(context, days: 27, now: now, calendar: calendar) }
+        case "days": return MainActor.assumeIsolated { seedMonth(context, days: 2, now: now, calendar: calendar) }
         case "cards":
             // One kind paused, one resting, for Settings' cards you let pass.
             var learning = IslandLearning()
@@ -193,6 +195,82 @@ enum UITestMode {
             guard let day = calendar.date(byAdding: .day, value: -back, to: today) else { continue }
             FocusAnalyzer.shared.learn { $0.saidForWork(key: "reddit.com", name: "reddit.com", isSite: true, at: day, calendar: calendar) }
         }
+    }
+
+    /// What the copy is in the middle of (`-FocusGuardUITestPhase session`,
+    /// `recap` or `break`), so each can be looked at without a click.
+    @MainActor
+    static func enterPhase(_ state: AppState, now: Date = .now) {
+        switch UserDefaults.standard.string(forKey: "FocusGuardUITestPhase") {
+        case "session":
+            state.sessionManager.startSession(plannedDurationMinutes: 45, startedAt: now.addingTimeInterval(-14 * 60))
+        case "recap":
+            state.sessionManager.startSession(plannedDurationMinutes: 45, startedAt: now.addingTimeInterval(-31 * 60))
+            state.sessionManager.stopSession()
+        case "break":
+            state.startBreak(durationMinutes: 5)
+        default: break
+        }
+    }
+
+    /// `days` believable days and today up to now, for the day's picture:
+    /// stretches from late morning to the evening, best at five, Slack before
+    /// x.com, a page nobody sorted, tools at work on three projects, and
+    /// 45-minute sessions that mostly run to the end.
+    @MainActor
+    private static func seedMonth(_ context: ModelContext, days: Int, now: Date, calendar: Calendar) {
+        var dice = UInt64(7)
+        func roll(_ range: ClosedRange<Double>) -> Double {
+            dice = dice &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return range.lowerBound + Double((dice >> 33) % 1000) / 999 * (range.upperBound - range.lowerBound)
+        }
+        let today = calendar.startOfDay(for: now)
+        for back in (0...days).reversed() {
+            let day = calendar.startOfDay(-back, from: today)
+            var at = day.addingTimeInterval(roll(9.8...10.8) * 3600)
+            let end = min(now, day.addingTimeInterval(roll(20.5...22.5) * 3600))
+            func add(_ minutes: Double, _ app: String, site: String? = nil, _ kind: Classification, session: Session? = nil) {
+                let until = min(now, at.addingTimeInterval(minutes * 60))
+                guard until > at else { return }
+                let event = ActivityEvent(startedAt: at, endedAt: until, bundleIdentifier: site == nil ? "com.example.\(app)" : "com.google.Chrome",
+                                          appName: site == nil ? app : "Google Chrome", url: site.map { "https://\($0)/" }, session: session)
+                event.classification = kind
+                context.insert(event)
+                at = until
+            }
+            func run(_ minutes: Double, _ project: String) {
+                guard at.addingTimeInterval(minutes * 60) <= now else { return }
+                WaitLog.shared.add(RunRecord(start: at, tool: "Claude Code", project: project, seconds: minutes * 60, asked: false))
+            }
+            while at < end {
+                let hour = at.timeIntervalSince(day) / 3600, best = hour > 16.8 && hour < 19
+                let long = best ? roll(40...70) : roll(12...38)
+                run(roll(4...16), roll(0...1) < 0.6 ? "Storefront" : "Client site")
+                if best, roll(0...1) < 0.7 {
+                    let session = Session(startedAt: at, status: .completed, plannedDurationMinutes: 45)
+                    session.endedAt = min(now, at.addingTimeInterval((roll(0...1) < 0.9 ? 45 : 20) * 60))
+                    if at.addingTimeInterval(45 * 60) < now { context.insert(session) }
+                }
+                add(long * 0.7, "Xcode", .focus)
+                add(long * 0.3, roll(0...1) < 0.5 ? "Terminal" : "Figma", .focus)
+                let next = roll(0...1)
+                if next < (best ? 0.15 : 0.4) {
+                    add(2.4, "Notion", site: "notion.so", .neutral)
+                } else if next < 0.75, !best {
+                    add(1.5, "Slack", .neutral)
+                    let away = roll(3...11)
+                    run(roll(1...4), "Newsletter")
+                    add(away, "x", site: roll(0...1) < 0.7 ? "x.com" : "youtube.com", .distraction)
+                    if away > 7 {
+                        WaitLog.shared.add(WaitRecord(start: at.addingTimeInterval(-away * 60), tool: "Claude Code", project: "Newsletter",
+                                                      seconds: away * 60, drift: away * 60, to: "x.com", late: (away - 4) * 60))
+                    }
+                } else {
+                    at = at.addingTimeInterval(roll(6...50) * 60)
+                }
+            }
+        }
+        try? context.save()
     }
 
     /// The last week's tool runs as the tools timed them, and the waits on

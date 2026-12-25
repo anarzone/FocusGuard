@@ -15,6 +15,7 @@ struct RidgePage: Equatable, Sendable {
     let end: Date
     let isToday: Bool
     let pieces: [RidgeInput.Piece]
+    var runs: [RidgeInput.Run] = []
     let names: [String: RidgeName]
 
     /// What the pointer is over, at a moment of the day.
@@ -33,6 +34,18 @@ struct RidgePage: Equatable, Sendable {
         }
         guard let piece, piece.kind != .work, piece.seconds > RidgeRules.grace else { return nil }
         return .away(key: piece.key, kind: piece.kind, piece.seconds)
+    }
+
+    /// The day as it stood at a moment of it, for looking back through it.
+    func cut(at seconds: TimeInterval) -> RidgePage {
+        let until = min(max(0, seconds), end.timeIntervalSince(start))
+        let before = pieces.filter { $0.start < until }.map { piece in
+            RidgeInput.Piece(start: piece.start, end: min(piece.end, until), kind: piece.kind, key: piece.key)
+        }
+        var input = RidgeInput(day: day.day, pieces: before, runs: runs.filter { $0.start < until })
+        input.until = until
+        return RidgePage(day: .read(input), start: start, end: start.addingTimeInterval(until), isToday: isToday, pieces: before, runs: runs,
+                         names: names)
     }
 
     /// When an app was worked in, for lighting it up in the picture.

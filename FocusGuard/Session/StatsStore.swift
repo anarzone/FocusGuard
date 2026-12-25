@@ -334,7 +334,7 @@ actor StatsStore {
             if ridgeKnown?.day != today || ridgeKnown?.leftAlone != leftAlone || ridgeKnown?.mayAsk != mayAsk
                 || now.timeIntervalSince(ridgeKnown?.at ?? .distantPast) > Self.ridgeKept {
                 let known = learn()
-                ridgeKnown = (today, now, leftAlone, mayAsk, known, RidgeTrace.usual(known.days.map(\.trace)))
+                ridgeKnown = (today, now, leftAlone, mayAsk, known, known.knowsUsual ? RidgeTrace.usual(known.days.map(\.trace)) : [])
             }
             let known = ridgeKnown?.known ?? RidgeKnown(), usual = ridgeKnown?.usual ?? []
             let sofar = DateInterval(start: span(today).start, end: max(span(today).start, min(now, span(today).end)))
@@ -371,7 +371,7 @@ actor StatsStore {
             var sums = RidgeDay.read(input)
             sums.sat = RidgeReader.sat(waits, in: span)
             return RidgePage(day: sums, start: span.start, end: span.end, isToday: isToday, pieces: input.pieces,
-                             names: RidgeReader.names(data.events))
+                             runs: input.runs, names: RidgeReader.names(data.events))
         }
     }
 

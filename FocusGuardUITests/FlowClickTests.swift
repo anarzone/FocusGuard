@@ -24,7 +24,7 @@ final class FlowClickTests: XCTestCase {
                         extra: [String] = []) {
         app = XCUIApplication()
         app.launchArguments = [
-            "-FocusGuardUITesting",
+            "-FocusGuardUITesting", "-window.classic", "<true/>",
             "-calendarAutostart.enabled", "NO",
             "-plan.debugOverride", plan,
             "-AppleLanguages", "(\(language))",

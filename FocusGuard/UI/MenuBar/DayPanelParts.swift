@@ -71,9 +71,7 @@ struct DayLengths: View {
             if showsRuler {
                 LengthRuler(minutes: $minutes).padding(.top, 4)
             } else {
-                HStack(spacing: 4) {
-                    ForEach(DayPanelWords.lengths(known: known, own: own), id: \.self) { length in button(length) }
-                }
+                DayLengthRow(minutes: $minutes, known: known, own: own)
             }
             Text(DayPanelWords.reason(for: minutes, known: known, suggested: suggested, call: call, now: now))
                 .font(.system(size: 12))
@@ -83,14 +81,26 @@ struct DayLengths: View {
                 .frame(maxWidth: .infinity)
         }
     }
+}
+
+/// A short length, the user's own, a long one and one with no end.
+struct DayLengthRow: View {
+    @Binding var minutes: Int
+    let known: RidgeKnown
+    let own: Int
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(DayPanelWords.lengths(known: known, own: own), id: \.self) { length in button(length) }
+        }
+    }
 
     private func button(_ length: Int) -> some View {
         let isOn = minutes == length
         let odds = DayPanelWords.odds(for: length, known: known)
         return Button { minutes = length } label: {
             VStack(spacing: 1) {
-                Text(length > 0 ? "\(length)" : String(localized: "length.open", defaultValue: "Open",
-                                                               comment: "A session without a set length. An adjective, not a verb"))
+                Text(length > 0 ? "\(length)" : String(localized: "session.length.open", defaultValue: "Open", comment: "A session length with no set end"))
                     .font(.system(size: 15, weight: .semibold).monospacedDigit())
                 Text(odds)
                     .font(.system(size: 11))
@@ -119,6 +129,8 @@ struct DayMusicRow: View {
     let line: String
     let isPlaying: Bool
     let isOpen: Bool
+    /// A line above, to part it from what's over it.
+    var hasLine = true
     let onOpen: () -> Void
     /// Nil when there's nothing to play yet.
     let onPlay: (() -> Void)?
@@ -155,8 +167,8 @@ struct DayMusicRow: View {
             }
         }
         .padding(.horizontal, 6)
-        .padding(.top, 10)
-        .overlay(alignment: .top) { Rectangle().fill(Theme.moduleStroke).frame(height: 1) }
+        .padding(.top, hasLine ? 10 : 0)
+        .overlay(alignment: .top) { if hasLine { Rectangle().fill(Theme.moduleStroke).frame(height: 1) } }
     }
 
     /// A cover, or a small landscape while there isn't one.
@@ -214,7 +226,7 @@ struct DayButton: View {
 
     @Environment(\.isEnabled) private var isEnabled
 
-    private static let ink = Color(red: 0x10 / 255, green: 0x22 / 255, blue: 0x2E / 255)
+    static let ink = Color(red: 0x10 / 255, green: 0x22 / 255, blue: 0x2E / 255)
     /// Under white text: ink in light mode, a blue in dark.
     static let dark = Theme.dynamicColor(light: ink, dark: Color(red: 0x3A / 255, green: 0x5B / 255, blue: 0xA8 / 255))
 

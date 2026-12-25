@@ -116,6 +116,10 @@ struct MainWindowView: View {
     /// Ask's questions and answers, kept while the window is open.
     @State private var ask = AskConversation()
     @AppStorage(SettingsKeys.Goal.weekendsCount) private var weekendsCount = false
+    /// The window from before the day's picture, for whoever wants it back.
+    @AppStorage(DayMore.classicKey) private var classic = false
+    /// The earlier Today page, opened from the new one.
+    @State private var showsNumbers = false
 
     init(appState: AppState, initialTab: MainTab = .home) {
         self._appState = Bindable(wrappedValue: appState)
@@ -123,13 +127,29 @@ struct MainWindowView: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            WindowSidebar(tab: $tab, appState: appState)
-                .frame(width: 228)
-                .frame(maxHeight: .infinity)
+        Group {
+            if classic {
+                HStack(spacing: 0) {
+                    WindowSidebar(tab: $tab, appState: appState)
+                        .frame(width: 228)
+                        .frame(maxHeight: .infinity)
 
-            page
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    page
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                }
+            } else if tab == .home, !showsNumbers {
+                DayWindow(appState: appState) { requested in
+                    switch requested {
+                    case .numbers:      showsNumbers = true
+                    case .tab(let tab): self.tab = tab
+                    }
+                }
+            } else {
+                VStack(spacing: 0) {
+                    backBar
+                    page.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                }
+            }
         }
         .background(Theme.windowBackground)
         .ignoresSafeArea()
@@ -140,7 +160,10 @@ struct MainWindowView: View {
             sheetView(item)
         }
         .onReceive(NotificationCenter.default.publisher(for: .selectMainTab)) { note in
-            if let requested = note.object as? MainTab { tab = requested }
+            if let requested = note.object as? MainTab {
+                tab = requested
+                showsNumbers = false
+            }
         }
         .task { await appState.windowPages.warm(appState, weekendsCount: weekendsCount) }
         .onChange(of: tab) { if tab != .apps && appsMode == .sort { appsMode = .used } }
@@ -155,6 +178,25 @@ struct MainWindowView: View {
         .onReceive(NotificationCenter.default.publisher(for: .presentWindowSheet)) { note in
             if let requested = note.object as? WindowSheet { sheet = requested }
         }
+    }
+
+    /// Back to the day from a detailed page, beside the traffic lights.
+    private var backBar: some View {
+        HStack {
+            Button {
+                tab = .home
+                showsNumbers = false
+            } label: {
+                Label("My day", systemImage: "chevron.left").font(.system(size: 13, weight: .semibold))
+                    .padding(.horizontal, 12).frame(height: 30)
+                    .background(Capsule().fill(Theme.control)).contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut("[", modifiers: .command)
+            Spacer()
+        }
+        .padding(.leading, 92)
+        .frame(height: 48)
     }
 
     @ViewBuilder

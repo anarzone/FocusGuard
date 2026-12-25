@@ -17,7 +17,7 @@ final class WindowClickTests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = [
-            "-FocusGuardUITesting",
+            "-FocusGuardUITesting", "-window.classic", "<true/>",
             // Never start a session from the Mac's real calendar.
             "-calendarAutostart.enabled", "NO",
             // `testPagesThatFitDontScroll` needs the usual height; it's the one

@@ -364,9 +364,9 @@ final class AppState {
     func refreshDay(now: Date = .now, force: Bool = false) {
         guard !refreshingDay, force || now.timeIntervalSince(day?.at ?? .distantPast) >= 10 else { return }
         refreshingDay = true
-        let runs = WaitLog.shared.runs, waits = WaitLog.shared.records
+        let runs = WaitLog.shared.runs, waits = WaitLog.shared.records, memory = RidgeMemory.load()
         Task {
-            let report = await stats.ridge(now: now, runs: runs, waits: waits)
+            let report = await stats.ridge(now: now, runs: runs, waits: waits, leftAlone: memory.leftAlone, mayAsk: memory.mayAsk(now: now))
             if day != report { day = report }
             refreshingDay = false
         }
