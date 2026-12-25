@@ -3,8 +3,10 @@ import Foundation
 /// Turns what the app tracked into what the rules read. Pieces are cut and
 /// put together the way the Analyzer does it, so both count the same time.
 enum RidgeReader {
-    /// - Parameter span: the day, from its start to the next one's, or up to now.
-    static func input(day: Date, span: DateInterval, data: CoachData, runs: [RunRecord]) -> RidgeInput {
+    /// - Parameters:
+    ///   - span: the day, from its start to the next one's, or up to now.
+    ///   - isOver: false for today, which is drawn up to `span`'s end.
+    static func input(day: Date, span: DateInterval, data: CoachData, runs: [RunRecord], isOver: Bool = true) -> RidgeInput {
         func offset(_ date: Date) -> TimeInterval { date.timeIntervalSince(span.start) }
         let events = data.events.filter { $0.end > span.start && $0.start < span.end }
         let pieces = AnalyzerDayBuilder.segments(events, in: span).map { segment in
@@ -12,8 +14,9 @@ enum RidgeReader {
                              kind: segment.isCall ? .call : kind(segment.kind), key: segment.target)
         }
         let own = runs.filter { $0.start < span.end && $0.start.addingTimeInterval($0.seconds) > span.start }
-            .map { RidgeInput.Run(start: offset($0.start), seconds: $0.seconds) }
-        return RidgeInput(day: day, pieces: pieces, runs: own, tries: data.sessions.compactMap { attempt($0, in: span) })
+            .map { RidgeInput.Run(start: offset($0.start), seconds: $0.seconds, project: $0.project ?? "") }
+        return RidgeInput(day: day, pieces: pieces, runs: own, tries: data.sessions.compactMap { attempt($0, in: span) },
+                          until: isOver ? nil : span.duration)
     }
 
     private static func kind(_ classification: Classification) -> RidgeInput.Kind {

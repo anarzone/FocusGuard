@@ -330,7 +330,7 @@ actor StatsStore {
             let known = RidgeKnown.make(working.map(withSat), leftAlone: leftAlone, mayAsk: mayAsk)
             let sofar = DateInterval(start: span(today).start, end: max(span(today).start, min(now, span(today).end)))
             let data = CoachDataReader.read(context, interval: sofar)
-            return RidgeReport(known: known, today: withSat(.read(RidgeReader.input(day: today, span: sofar, data: data, runs: runs))),
+            return RidgeReport(known: known, today: withSat(.read(RidgeReader.input(day: today, span: sofar, data: data, runs: runs, isOver: false))),
                                startHour: hour, window: RidgeClock.window(known.days))
         }
     }

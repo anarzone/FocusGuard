@@ -23,6 +23,8 @@ struct RidgeInput: Equatable, Sendable {
     struct Run: Equatable, Sendable {
         var start: TimeInterval
         var seconds: TimeInterval
+        /// The folder it ran in, by name. Empty: the tool didn't say.
+        var project = ""
 
         var end: TimeInterval { start + seconds }
     }
@@ -38,6 +40,8 @@ struct RidgeInput: Equatable, Sendable {
     var pieces: [Piece]
     var runs: [Run] = []
     var tries: [Try] = []
+    /// Now, for a day that isn't over.
+    var until: TimeInterval?
     /// How long answers sat that day, where that's already known (the waits,
     /// which the Analyzer shows too). Nil: worked out from the pieces.
     var sat: TimeInterval?
@@ -107,6 +111,8 @@ struct RidgeDay: Equatable, Sendable {
     var sat: TimeInterval = 0
     var runs = 0
     var tries: [RidgeInput.Try] = []
+    /// For the picture.
+    var trace = RidgeTrace()
 
     var isWorking: Bool { tracked >= RidgeRules.workingDayTracked && worked >= RidgeRules.workingDayFocus }
     var longest: RidgeStretch? { stretches.max { $0.held < $1.held } }
@@ -150,6 +156,7 @@ extension RidgeDay {
         // One still going from the day before is that day's.
         day.runs = input.runs.filter { $0.start >= 0 }.count
         day.tries = input.tries
+        day.trace = .make(priced, runs: input.runs, until: input.until)
         return day
     }
 
