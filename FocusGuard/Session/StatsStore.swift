@@ -20,6 +20,10 @@ actor StatsStore {
     private let keptDays = 400
     /// The Analyzer's reading of finished days, kept the same way.
     private var analyzed: [Date: AnalyzerDay] = [:]
+    /// Finished days as the day's rules read them, days off too, by the hour
+    /// they start at (`RidgeClock`).
+    private var ridged: [Date: RidgeDay] = [:]
+    private var ridgeHour: Int?
 
     init(container: ModelContainer) {
         self.container = container
@@ -28,6 +32,7 @@ actor StatsStore {
     func forgetPastDays() {
         pastDays = [:]
         analyzed = [:]
+        ridged = [:]
     }
 
     /// Summaries of finished `days`, making only the ones not kept yet, from
@@ -288,6 +293,73 @@ actor StatsStore {
                                        muted: muted, weekendsCount: weekendsCount, waits: waits, ruledOut: ruledOut,
                                        lessons: lessons, quiet: quiet, calendar: calendar)
         }
+    }
+
+    // MARK: - The day's rules
+
+    /// What the last working days say, and today so far. The user's day
+    /// starts at the hour nothing ever happens, so work past midnight belongs
+    /// to the day it began on. The menu's "today" still turns at midnight.
+    ///
+    /// - Parameters:
+    ///   - runs: every run the tools timed.
+    ///   - waits: the waits, for how long answers sat.
+    func ridge(now: Date, runs: [RunRecord], waits: [WaitRecord], leftAlone: Set<String> = [], mayAsk: Bool = true,
+               calendar: Calendar = .current) -> RidgeReport {
+        read { context in
+            let hour = ridgeStartHour(context, now: now, calendar: calendar)
+            if hour != ridgeHour {
+                ridged = [:]
+                ridgeHour = hour
+            }
+            let today = RidgeClock.day(of: now, startHour: hour, calendar: calendar)
+            func span(_ day: Date) -> DateInterval { RidgeClock.span(of: day, startHour: hour, calendar: calendar) }
+            func withSat(_ day: RidgeDay) -> RidgeDay {
+                var day = day
+                day.sat = RidgeReader.sat(waits, in: span(day.day))
+                return day
+            }
+
+            // Back in steps, until there are enough working days.
+            var working: [RidgeDay] = [], back = 0
+            while working.count < RidgeRules.periodDays, back < Self.ridgeLookback {
+                let days = (1...Self.ridgeStep).reversed().map { calendar.startOfDay(-(back + $0), from: today) }
+                working = ridgeDays(context, days: days, runs: runs, span: span).filter(\.isWorking) + working
+                back += Self.ridgeStep
+            }
+            let known = RidgeKnown.make(working.map(withSat), leftAlone: leftAlone, mayAsk: mayAsk)
+            let sofar = DateInterval(start: span(today).start, end: max(span(today).start, min(now, span(today).end)))
+            let data = CoachDataReader.read(context, interval: sofar)
+            return RidgeReport(known: known, today: withSat(.read(RidgeReader.input(day: today, span: sofar, data: data, runs: runs))),
+                               startHour: hour, window: RidgeClock.window(known.days))
+        }
+    }
+
+    /// Calendar days read at a time, and at most: 4 weeks hold 28 working
+    /// days for some and 20 for most.
+    private static let ridgeStep = 14
+    private static let ridgeLookback = 56
+
+    /// Finished `days` in order, reading only the ones not kept yet.
+    private func ridgeDays(_ context: ModelContext, days: [Date], runs: [RunRecord], span: (Date) -> DateInterval) -> [RidgeDay] {
+        let missing = days.filter { ridged[$0] == nil }
+        if let first = missing.first, let last = missing.last {
+            let data = CoachDataReader.read(context, interval: DateInterval(start: span(first).start, end: span(last).end))
+            for day in missing { ridged[day] = .read(RidgeReader.input(day: day, span: span(day), data: data, runs: runs)) }
+            if ridged.count > keptDays {
+                for day in ridged.keys.sorted().prefix(ridged.count - keptDays) where !days.contains(day) { ridged[day] = nil }
+            }
+        }
+        return days.compactMap { ridged[$0] }
+    }
+
+    /// From the kept summaries: work and distractions in each clock hour.
+    private func ridgeStartHour(_ context: ModelContext, now: Date, calendar: Calendar) -> Int {
+        let today = calendar.startOfDay(for: now)
+        let days = days(context, now: now, calendar: calendar).days(from: calendar.startOfDay(-Self.ridgeLookback, from: today), to: today)
+        let active = pastSummaries(context, days: days, calendar: calendar).filter { $0.breakdown.total >= RidgeRules.workingDayTracked }
+        let byHour = (0..<24).map { hour in active.reduce(0) { $0 + $1.focusByHour[hour] + $1.driftByHour[hour] } }
+        return RidgeClock.startHour(byHour, days: active.count, keeping: ridgeHour)
     }
 
     private func sessionCount(_ context: ModelContext, from: Date, to: Date) -> Int {

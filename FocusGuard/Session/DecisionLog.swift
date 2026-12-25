@@ -24,6 +24,9 @@ final class DecisionLog {
         case wait
         /// The Analyzer: a moment ruled out as not a distraction, or put back.
         case analyzer
+        /// The day's rules, once a day: how many days and stretches they
+        /// read, and how often each was right (`RidgeReport.logLine`).
+        case rules
     }
 
     struct Entry: Codable, Equatable {

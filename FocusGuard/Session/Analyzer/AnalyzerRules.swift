@@ -12,8 +12,8 @@ enum AnalyzerRules {
     /// A change against the period before shows only with this many in both.
     static let compareDays = 7
     /// A day off isn't a working day: it needs this much tracked and focused.
-    static let workingDayTracked: TimeInterval = 60 * 60
-    static let workingDayFocus: TimeInterval = 15 * 60
+    static let workingDayTracked = AnalyzerLimits.workingDayTracked
+    static let workingDayFocus = AnalyzerLimits.workingDayFocus
     /// A day with this share of its time in calls says little about attention:
     /// it stays out of the measures, of every cause but meetings, and of tests.
     static let callHeavyShare = 0.6

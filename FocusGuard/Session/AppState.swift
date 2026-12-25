@@ -314,6 +314,7 @@ final class AppState {
             Task { @MainActor in
                 guard let self else { return }
                 RetentionPolicy.prune(context: self.container.mainContext)
+                self.noteRules()
             }
         }
 
@@ -323,6 +324,12 @@ final class AppState {
         // The UI tests' copy stops here: the widgets' shared snapshot and the
         // coach's notes belong to the real app.
         guard !UITestMode.isOn else { return }
+
+        // Well after launch, so it never competes with it.
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(60))
+            self?.noteRules()
+        }
 
         // Shortcuts, Siri, Spotlight, the Focus filter, the widgets and the
         // Control Center control act on this state.
@@ -346,6 +353,18 @@ final class AppState {
                     self?.watchPlan()
                 }
             }
+        }
+    }
+
+    /// Once a day, how the day's rules do on the real days, as counts in the
+    /// decision log. Nothing shows them yet: this is how they're watched.
+    func noteRules(now: Date = .now) {
+        let log = DecisionLog.shared
+        guard log.isKept, !log.entries.contains(where: { $0.kind == .rules && Calendar.current.isDate($0.at, inSameDayAs: now) }) else { return }
+        let runs = WaitLog.shared.runs, waits = WaitLog.shared.records
+        Task {
+            let report = await stats.ridge(now: now, runs: runs, waits: waits)
+            log.record(.rules, "checked", detail: report.logLine)
         }
     }
 
