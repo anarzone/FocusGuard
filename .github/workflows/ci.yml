@@ -98,6 +98,7 @@ jobs:
           set -o pipefail
           # The unit tests run inside the app and leave settings behind.
           defaults delete com.anar.focusguard || true
+          pkill -x Music || true
           xcodebuild test-without-building \
             -project FocusGuard.xcodeproj \
             -scheme FocusGuardUITests \

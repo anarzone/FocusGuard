@@ -126,7 +126,7 @@ struct MenuBarView: View {
             // the header's playing indicator.
             let music = appState.music
             if musicOpen {
-                music.player.refresh(every: 1)
+                music.player.refresh(every: 1, mayAsk: true)
             } else if appState.sessionManager.currentSession != nil || (!classic && music.selected != nil) {
                 // Asking a player the user never chose could bring up
                 // macOS's question about controlling it.

@@ -11,8 +11,8 @@ import Observation
 @MainActor
 @Observable
 final class FocusMusic {
-    let spotify = MusicPlayer(service: .spotify)
-    let appleMusic = MusicPlayer(service: .appleMusic)
+    let spotify: MusicPlayer
+    let appleMusic: MusicPlayer
     /// Spotify Web API sign-in, for search, the user's own playlists and
     /// playlist songs.
     let spotifyAccount: SpotifyAccount
@@ -51,6 +51,8 @@ final class FocusMusic {
 
     init(defaults: UserDefaults = .standard, spotifyAccount: SpotifyAccount? = nil) {
         self.defaults = defaults
+        spotify = MusicPlayer(service: .spotify, defaults: defaults)
+        appleMusic = MusicPlayer(service: .appleMusic, defaults: defaults)
         self.spotifyAccount = spotifyAccount ?? SpotifyAccount()
         service = defaults.string(forKey: SettingsKeys.Music.service).flatMap(MusicService.init(rawValue:))
             ?? (NSWorkspace.shared.urlForApplication(withBundleIdentifier: MusicService.spotify.bundleID) != nil
@@ -61,6 +63,8 @@ final class FocusMusic {
         }
         selectedURI = defaults.string(forKey: SettingsKeys.Music.selected)
         if playlists.first(where: { $0.uri == selectedURI }) == nil { selectedURI = nil }
+        // From before this was kept: a saved playlist says as much.
+        for playlist in playlists { player(for: playlist.service).noteUsed() }
     }
 
     func show(_ service: MusicService) {

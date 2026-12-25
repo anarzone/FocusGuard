@@ -76,8 +76,7 @@ final class MenuClickTests: XCTestCase {
     /// What isn't about now is behind the "…", and so is the way back.
     func testEverythingElseIsBehindTheMoreButton() {
         launch()
-        let more = window.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "More")).firstMatch
-        click(more)
+        click(window.menuButtons["More"].firstMatch)
         for title in ["Another length…", "Insights", "Apps & sites", "Quick settings", "Use the earlier menu", "Quit FocusGuard"] {
             XCTAssertTrue(app.menuItems[title].firstMatch.waitForExistence(timeout: 6), "\(title) is missing")
         }

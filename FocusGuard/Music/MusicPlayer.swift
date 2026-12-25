@@ -87,13 +87,15 @@ final class MusicPlayer {
 
     @ObservationIgnored private var lastRefresh: Date = .distantPast
     @ObservationIgnored private var refreshing = false
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var pendingVolume: Int?
     @ObservationIgnored private var sendingVolume = false
     /// Apple Music artwork for the current track, written to a cache file.
     @ObservationIgnored private var artwork: (key: String, url: URL?)?
 
-    init(service: MusicService) {
+    init(service: MusicService, defaults: UserDefaults = .standard) {
         self.service = service
+        self.defaults = defaults
     }
 
     var isInstalled: Bool {
@@ -107,8 +109,13 @@ final class MusicPlayer {
     // MARK: - Reading
 
     /// Re-reads the player at most every `interval` seconds, while the app runs.
-    func refresh(every interval: TimeInterval = 2) {
-        guard Date().timeIntervalSince(lastRefresh) >= interval, !refreshing else { return }
+    ///
+    /// - Parameter mayAsk: whether macOS may ask the user to allow it. Only
+    ///   when they did something with music: a session starting while Music
+    ///   happens to be open is no reason for a permission question.
+    func refresh(every interval: TimeInterval = 2, mayAsk: Bool = false) {
+        if mayAsk { noteUsed() }
+        guard isUsed, Date().timeIntervalSince(lastRefresh) >= interval, !refreshing else { return }
         guard isRunning else {
             nowPlaying = nil
             return
@@ -136,8 +143,18 @@ final class MusicPlayer {
     func requestPermission() {
         guard isRunning else { return }
         lastRefresh = .distantPast
-        refresh()
+        refresh(mayAsk: true)
     }
+
+    /// The user has done something with this music app here: picked a
+    /// playlist, pressed play, opened the music pane. Until then nothing is
+    /// read from it, because macOS would ask about it out of nowhere. (Asking
+    /// macOS for its answer beforehand isn't possible: that call,
+    /// `AEDeterminePermissionToAutomateTarget`, can hang for good, and with it
+    /// every script behind it in the queue.)
+    var isUsed: Bool { defaults.bool(forKey: usedKey) }
+    func noteUsed() { if !isUsed { defaults.set(true, forKey: usedKey) } }
+    private var usedKey: String { "music.used.\(service.bundleID)" }
 
     private func appleMusicArtwork(for track: NowPlaying) async -> URL? {
         if let artwork, artwork.key == track.trackKey { return artwork.url }
@@ -152,6 +169,7 @@ final class MusicPlayer {
     /// isn't running. A freshly launched app can ignore commands until it has
     /// loaded, so this keeps asking for a few seconds.
     func play(_ uri: String) {
+        noteUsed()
         guard let script = MusicScripts.play(uri, on: service) else { return }
         lastStartedURI = uri
         Task {
@@ -172,6 +190,7 @@ final class MusicPlayer {
 
     /// Plays one song of a saved playlist or album, then the rest of it.
     func play(track trackID: String, in contextURI: String) {
+        noteUsed()
         guard let script = MusicScripts.play(track: trackID, in: contextURI, on: service) else { return }
         lastStartedURI = contextURI
         Task {
@@ -193,6 +212,7 @@ final class MusicPlayer {
     func pause() { command("pause") }
     func resume() { command("play") }
     func togglePlayPause() {
+        noteUsed()
         nowPlaying?.isPlaying.toggle()
         command("playpause")
     }
