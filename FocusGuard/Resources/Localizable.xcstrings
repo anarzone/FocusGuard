@@ -25739,6 +25739,30 @@
         }
       }
     },
+    "length.open" : {
+      "comment" : "A session without a set length. An adjective, not a verb",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açıq"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open"
+          }
+        }
+      }
+    },
     "Less" : {
       "comment" : "Heat map legend: less focus at this end of the scale",
       "localizations" : {

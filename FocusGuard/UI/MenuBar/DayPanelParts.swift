@@ -89,7 +89,8 @@ struct DayLengths: View {
         let odds = DayPanelWords.odds(for: length, known: known)
         return Button { minutes = length } label: {
             VStack(spacing: 1) {
-                Text(length > 0 ? "\(length)" : String(localized: "Open", comment: "A session without a set length"))
+                Text(length > 0 ? "\(length)" : String(localized: "length.open", defaultValue: "Open",
+                                                               comment: "A session without a set length. An adjective, not a verb"))
                     .font(.system(size: 15, weight: .semibold).monospacedDigit())
                 Text(odds)
                     .font(.system(size: 11))
