@@ -24,6 +24,9 @@ actor StatsStore {
     /// they start at (`RidgeClock`).
     private var ridged: [Date: RidgeDay] = [:]
     private var ridgeHour: Int?
+    /// What those days say, kept for a while: the menu asks every few seconds,
+    /// and only today changes that fast.
+    private var ridgeKnown: (day: Date, at: Date, leftAlone: Set<String>, mayAsk: Bool, known: RidgeKnown, usual: [Float])?
 
     init(container: ModelContainer) {
         self.container = container
@@ -33,6 +36,7 @@ actor StatsStore {
         pastDays = [:]
         analyzed = [:]
         ridged = [:]
+        ridgeKnown = nil
     }
 
     /// Summaries of finished `days`, making only the ones not kept yet, from
@@ -310,6 +314,7 @@ actor StatsStore {
             let hour = ridgeStartHour(context, now: now, calendar: calendar)
             if hour != ridgeHour {
                 ridged = [:]
+                ridgeKnown = nil
                 ridgeHour = hour
             }
             let today = RidgeClock.day(of: now, startHour: hour, calendar: calendar)
@@ -321,16 +326,24 @@ actor StatsStore {
             }
 
             // Back in steps, until there are enough working days.
-            var working: [RidgeDay] = [], back = 0
-            while working.count < RidgeRules.periodDays, back < Self.ridgeLookback {
-                let days = (1...Self.ridgeStep).reversed().map { calendar.startOfDay(-(back + $0), from: today) }
-                working = ridgeDays(context, days: days, now: now, runs: runs, span: span).filter(\.isWorking) + working
-                back += Self.ridgeStep
+            func learn() -> RidgeKnown {
+                var working: [RidgeDay] = [], back = 0
+                while working.count < RidgeRules.periodDays, back < Self.ridgeLookback {
+                    let days = (1...Self.ridgeStep).reversed().map { calendar.startOfDay(-(back + $0), from: today) }
+                    working = ridgeDays(context, days: days, now: now, runs: runs, span: span).filter(\.isWorking) + working
+                    back += Self.ridgeStep
+                }
+                return .make(working.map(withSat), leftAlone: leftAlone, mayAsk: mayAsk)
             }
-            let known = RidgeKnown.make(working.map(withSat), leftAlone: leftAlone, mayAsk: mayAsk)
+            if ridgeKnown?.day != today || ridgeKnown?.leftAlone != leftAlone || ridgeKnown?.mayAsk != mayAsk
+                || now.timeIntervalSince(ridgeKnown?.at ?? .distantPast) > Self.ridgeKept {
+                let known = learn()
+                ridgeKnown = (today, now, leftAlone, mayAsk, known, RidgeTrace.usual(known.days.map(\.trace)))
+            }
+            let known = ridgeKnown?.known ?? RidgeKnown(), usual = ridgeKnown?.usual ?? []
             let sofar = DateInterval(start: span(today).start, end: max(span(today).start, min(now, span(today).end)))
             let data = CoachDataReader.read(context, interval: sofar)
-            return RidgeReport(known: known, today: withSat(.read(RidgeReader.input(day: today, span: sofar, data: data, runs: runs, isOver: false))),
+            return RidgeReport(known: known, usual: usual, at: now, start: span(today).start, today: withSat(.read(RidgeReader.input(day: today, span: sofar, data: data, runs: runs, isOver: false))),
                                startHour: hour, window: RidgeClock.window(known.days))
         }
     }
@@ -339,6 +352,8 @@ actor StatsStore {
     /// days for some and 20 for most.
     private static let ridgeStep = 14
     private static let ridgeLookback = 56
+    /// How long what the past days say is kept.
+    private static let ridgeKept: TimeInterval = 15 * 60
 
     /// Finished `days` in order, reading only the ones not kept yet. One is
     /// kept half a day after it ended: a session or a tool's run still going

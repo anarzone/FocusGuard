@@ -68,10 +68,12 @@ struct RidgeTrace: Equatable, Sendable {
     /// The average of `heights` over `days`, a value a minute: a usual day.
     static func usual(_ days: [RidgeTrace]) -> [Float] {
         guard !days.isEmpty else { return [] }
-        let count = days.map(\.heights.count).max() ?? 0
-        return (0..<count).map { minute in
-            days.reduce(Float(0)) { $0 + (minute < $1.heights.count ? $1.heights[minute] : 0) } / Float(days.count)
+        var sums = [Float](repeating: 0, count: days.map(\.heights.count).max() ?? 0)
+        for day in days {
+            for (minute, height) in day.heights.enumerated() { sums[minute] += height }
         }
+        let count = Float(days.count)
+        return sums.map { $0 / count }
     }
 
     /// What starting now would add: a climb of `minutes`, then the slope down.

@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menuBarController: MenuBarController?
     private let onboarding = OnboardingWindowController()
     private var mainWindow: NSWindow?
+    private var menuWindow: NSWindow?
     /// Tracks whether the user has interacted with the app since launch.
     /// Used to decide whether the main window should auto-open on first launch
     /// (Finder click) vs stay hidden (login startup).
@@ -39,7 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The UI tests' copy: straight into the window, with no menu bar
         // item or onboarding beside the real app's.
         if UITestMode.isOn {
-            openMainWindow(tab: .home)
+            if UITestMode.opensMenu { openMenuWindow() } else { openMainWindow(tab: .home) }
             return
         }
         AppAppearance.applyStored()
@@ -173,6 +174,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Switches the app to `.regular` activation policy so it shows in the
     /// Dock and Cmd+Tab. Closing the window switches back to `.accessory`,
     /// which hides the Dock icon — the app stays running in the menu bar.
+    /// The menu's panel in a window of its own, for the click tests: their
+    /// copy has no status item to open it from.
+    private func openMenuWindow() {
+        NSApp.setActivationPolicy(.regular)
+        OnScreen.shared.setMenu(true)
+        let panel = MenuBarView(permissions: appState.permissions, appState: appState).fixedSize()
+        let window = NSWindow(contentViewController: NSHostingController(rootView: panel))
+        window.title = "Menu"
+        window.isReleasedWhenClosed = false
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        menuWindow = window
+    }
+
     func openMainWindow(tab: MainTab? = nil) {
         // Show in Dock + Cmd+Tab while a window is up.
         NSApp.setActivationPolicy(.regular)

@@ -12,6 +12,9 @@ enum UITestMode {
     /// (`FlowAppStateTests`, on CI only).
     static var isOn = ProcessInfo.processInfo.arguments.contains(argument)
 
+    /// Opens the menu's panel instead of the window (`-FocusGuardUITestMenu YES`).
+    static var opensMenu: Bool { UserDefaults.standard.bool(forKey: "FocusGuardUITestMenu") }
+
     /// Settings this copy keeps apart from the real app's, which shares its
     /// bundle id. Cleared when it starts.
     static let suiteName = "com.anar.focusguard.uitesting"

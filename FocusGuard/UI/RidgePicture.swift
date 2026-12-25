@@ -19,6 +19,17 @@ struct RidgeSky: Equatable {
         Color(red: Double(value >> 16 & 255) / 255, green: Double(value >> 8 & 255) / 255, blue: Double(value & 255) / 255)
     }
 
+    /// Blue by day, gold in the evening, dark at night, and always dark in
+    /// dark mode: a bright sky at midnight would be a lamp in the face.
+    static func at(hour: Int, dark: Bool) -> RidgeSky {
+        if dark { return night }
+        switch hour {
+        case 6..<17:  return day
+        case 17..<20: return gold
+        default:      return night
+        }
+    }
+
     static let day = RidgeSky(top: hex(0x7CCBEB), bottom: hex(0xDDF2F4), far: hex(0xB7DFEA), water: hex(0x6BBAD6),
                               mountain: hex(0x22396A), shade: hex(0x182A52), ink: hex(0x10222E),
                               projects: [hex(0x22396A), hex(0x4FBFA6), hex(0xA23F82)])
@@ -32,31 +43,45 @@ struct RidgeSky: Equatable {
 /// The day as a mountain range over water. Mountains: the user, higher the
 /// longer they held, white-topped from 25 minutes, gold once the goal is
 /// reached. Water: their tools' work, and orange where an answer sat waiting.
-struct RidgePicture: View {
+struct RidgePicture: View, Animatable {
     let day: RidgeDay
     /// A usual day behind it. Empty until there's one.
     var usual: [Float] = []
     /// The part of the day shown, in seconds from its start.
     var window: ClosedRange<TimeInterval> = 6 * 3600...18 * 3600
-    /// The length about to be started: drawn as a dashed climb from now.
-    var preview: Int?
+    /// The minutes about to be started: drawn as a dashed climb from now.
+    var preview = 0.0
+    /// How far the mountains have risen, for opening: 0 to 1.
+    var risen = 1.0
     var goalReached = false
     var sky = RidgeSky.day
     /// Projects by their colour, most work first.
     var projects: [String] = []
     /// Where the water starts, as a share of the height.
     var horizon = 0.72
+    /// A mountain of height 1, as a share of the sky. Less leaves room for words.
+    var peak = 0.94
     /// Minutes averaged on each side: more for a smaller picture.
     var softness = 1
 
+    var animatableData: AnimatablePair<Double, Double> {
+        get { AnimatablePair(preview, risen) }
+        set {
+            preview = newValue.first
+            risen = newValue.second
+        }
+    }
+
     var body: some View {
         Canvas(rendersAsynchronously: false) { context, size in
-            let shape = Shape(size: size, window: window, horizon: horizon * size.height)
+            let water: CGFloat = horizon * size.height
+            let shape = Shape(size: size, window: window, horizon: water, rise: water * peak * risen)
+            let still = Shape(size: size, window: window, horizon: water, rise: water * peak)
             context.fill(Path(CGRect(x: 0, y: 0, width: size.width, height: shape.horizon)),
                          with: .linearGradient(Gradient(colors: [sky.top, sky.bottom]), startPoint: .zero,
                                                endPoint: CGPoint(x: 0, y: shape.horizon)))
             context.fill(Path(CGRect(x: 0, y: shape.horizon, width: size.width, height: size.height - shape.horizon)), with: .color(sky.water))
-            if !usual.isEmpty { context.fill(shape.area(RidgeTrace.smoothed(usual, by: 14)), with: .color(sky.far)) }
+            if !usual.isEmpty { context.fill(still.area(RidgeTrace.smoothed(usual, by: 14)), with: .color(sky.far)) }
 
             let heights = RidgeTrace.smoothed(day.trace.heights, by: softness)
             let ridge = shape.area(heights)
@@ -78,9 +103,9 @@ struct RidgePicture: View {
             for span in day.trace.away { context.fill(shape.shore(span), with: .color(RidgeSky.drift)) }
             for span in day.trace.calls { context.fill(shape.shore(span), with: .color(.white)) }
 
-            if let preview, preview > 0 {
+            if preview >= 1 {
                 let from = heights.last ?? 0
-                let climb = shape.area([from] + RidgeTrace.preview(from: from, minutes: preview), from: max(0, heights.count - 1))
+                let climb = shape.area([from] + RidgeTrace.preview(from: from, minutes: Int(preview)), from: max(0, heights.count - 1))
                 context.fill(climb, with: .color(sky.mountain.opacity(0.2)))
                 context.stroke(climb, with: .color(sky.ink), style: StrokeStyle(lineWidth: 1.25, dash: [4, 4]))
             }
@@ -93,9 +118,8 @@ struct RidgePicture: View {
         let size: CGSize
         let window: ClosedRange<TimeInterval>
         let horizon: CGFloat
-
         /// A mountain of height 1.
-        var rise: CGFloat { horizon * 0.94 }
+        let rise: CGFloat
         private var depth: CGFloat { (size.height - horizon) * 0.8 }
 
         func x(_ seconds: TimeInterval) -> CGFloat {

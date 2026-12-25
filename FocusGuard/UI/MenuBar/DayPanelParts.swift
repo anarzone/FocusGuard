@@ -1,0 +1,274 @@
+import SwiftUI
+
+// The panel's parts, on plain values: the tests draw them without the app.
+
+/// The picture of the day with one line about now over it.
+struct DaySky: View {
+    let words: DayPanelWords
+    let report: RidgeReport?
+    let now: Date
+    var preview = 0.0
+    var risen = 1.0
+    var goalReached = false
+
+    @Environment(\.colorScheme) private var scheme
+    @ReduceMotion private var reduceMotion
+
+    var body: some View {
+        let colors = RidgeSky.at(hour: Calendar.current.component(.hour, from: now), dark: scheme == .dark)
+        ZStack(alignment: .topLeading) {
+            RidgePicture(day: report?.today ?? RidgeDay(day: now), usual: report?.usual ?? [],
+                         window: report?.shown(more: preview * 60) ?? 0...3600, preview: preview, risen: risen,
+                         goalReached: goalReached, sky: colors, projects: projects, horizon: 0.82, peak: 0.52, softness: 4)
+            Circle().fill(colors == .night ? Color.white.opacity(0.85) : colors == .gold ? .white : RidgeSky.sun)
+                .frame(width: 30, height: 30)
+                .padding(18)
+                .frame(maxWidth: .infinity, alignment: .topTrailing)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(words.big)
+                    .font(.system(size: 42, weight: .heavy).monospacedDigit())
+                    .kerning(-1)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text(words.under)
+                    .font(.system(size: 14, weight: .semibold))
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(colors.ink)
+            .padding(.leading, 16)
+            .padding(.top, 12)
+            .padding(.trailing, 56)
+            .accessibilityElement(children: .combine)
+        }
+        .frame(height: 204)
+        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: preview)
+    }
+
+    /// Today's projects, the busiest first.
+    private var projects: [String] {
+        var work: [(name: String, sum: Float)] = []
+        for (name, steps) in report?.today.trace.tools ?? [:] { work.append((name, steps.reduce(Float(0), +))) }
+        return work.sorted { a, b in a.sum == b.sum ? a.name < b.name : a.sum > b.sum }.map(\.name)
+    }
+}
+
+/// Four lengths with how often the user finishes each, and why the picked one.
+struct DayLengths: View {
+    @Binding var minutes: Int
+    let known: RidgeKnown
+    let suggested: RidgeKnown.Suggestion
+    let call: Date?
+    let now: Date
+    var showsRuler = false
+
+    var body: some View {
+        let lengths = DayPanelWords.lengths(known: known, own: minutes)
+        VStack(spacing: 10) {
+            if showsRuler || !lengths.contains(minutes) {
+                LengthRuler(minutes: $minutes).padding(.top, 4)
+            } else {
+                HStack(spacing: 4) {
+                    ForEach(lengths, id: \.self) { length in button(length) }
+                }
+            }
+            Text(DayPanelWords.reason(for: minutes, known: known, suggested: suggested, call: call, now: now))
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.secondaryText)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func button(_ length: Int) -> some View {
+        let isOn = minutes == length
+        let odds = DayPanelWords.odds(for: length, known: known)
+        return Button { minutes = length } label: {
+            VStack(spacing: 1) {
+                Text(length > 0 ? "\(length)" : String(localized: "Open", comment: "A session without a set length"))
+                    .font(.system(size: 15, weight: .semibold).monospacedDigit())
+                Text(odds)
+                    .font(.system(size: 11))
+                    .foregroundStyle(isOn ? Color.white.opacity(0.9) : Theme.secondaryText)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(isOn ? Color.white : Theme.primaryText)
+            .frame(maxWidth: .infinity)
+            .frame(height: 46)
+            .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(isOn ? DayButton.dark : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(length > 0 ? String(localized: "\(length) minutes", comment: "Plural on minutes: 1 minute / 2 minutes")
+                                       : String(localized: "Open-ended"))
+        .accessibilityValue(odds)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// What's playing, or what will: the cover opens the music pane.
+struct DayMusicRow: View {
+    let cover: URL?
+    let title: String
+    let line: String
+    let isPlaying: Bool
+    let isOpen: Bool
+    let onOpen: () -> Void
+    /// Nil when there's nothing to play yet.
+    let onPlay: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(action: onOpen) {
+                HStack(spacing: 10) {
+                    thumb
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(title)
+                            .font(.system(size: 13, weight: .semibold))
+                        Text(line)
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.secondaryText)
+                    }
+                    .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(isOpen ? "Close music" : "Music")
+            if let onPlay {
+                Button(action: onPlay) {
+                    Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(Theme.control))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(isPlaying ? "Pause music" : "Play music")
+            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.top, 10)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.moduleStroke).frame(height: 1) }
+    }
+
+    /// A cover, or a small landscape while there isn't one.
+    private var thumb: some View {
+        AsyncImage(url: cover) { phase in
+            if let image = phase.image {
+                image.resizable().aspectRatio(contentMode: .fill)
+            } else {
+                LinearGradient(colors: [RidgeSky.day.mountain, RidgeSky.day.projects[1]], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    .overlay(Image(systemName: "music.note").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white))
+            }
+        }
+        .frame(width: 38, height: 38)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .accessibilityHidden(true)
+    }
+}
+
+/// The way into the window, and the "…" with everything that isn't about now.
+struct DayFooter<More: View>: View {
+    let onDay: () -> Void
+    let onSettings: () -> Void
+    @ViewBuilder let more: () -> More
+
+    var body: some View {
+        HStack(spacing: 2) {
+            DayLink(title: String(localized: "Open my day"), action: onDay)
+            Spacer(minLength: 0)
+            DayLink(title: String(localized: "Settings"), isQuiet: true, action: onSettings)
+            Menu(content: more) {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 13, weight: .semibold))
+                    .frame(width: 34, height: 30)
+                    .contentShape(Rectangle())
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .accessibilityLabel("More")
+        }
+        .padding(.bottom, 2)
+    }
+}
+
+/// The panel's large buttons: yellow to go, dark for the main thing while
+/// something runs, grey for the other one.
+struct DayButton: View {
+    enum Look { case go, strong, quiet }
+
+    let title: String
+    var look: Look
+    var height: CGFloat = 46
+    let action: () -> Void
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    private static let ink = Color(red: 0x10 / 255, green: 0x22 / 255, blue: 0x2E / 255)
+    /// Under white text: ink in light mode, a blue in dark.
+    static let dark = Theme.dynamicColor(light: ink, dark: Color(red: 0x3A / 255, green: 0x5B / 255, blue: 0xA8 / 255))
+
+    private var text: Color {
+        switch look {
+        case .go:     return Self.ink
+        case .strong: return .white
+        case .quiet:  return Theme.primaryText
+        }
+    }
+
+    private var fill: Color {
+        switch look {
+        case .go:     return RidgeSky.sun
+        case .strong: return Self.dark
+        case .quiet:  return Theme.control
+        }
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: height < 40 ? 13 : 15, weight: look == .quiet ? .semibold : .bold))
+                .monospacedDigit()
+                .foregroundStyle(text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity)
+                .frame(height: height)
+                .background(Capsule().fill(fill))
+                .contentShape(Capsule())
+                .opacity(isEnabled ? 1 : 0.55)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// A plain word that acts like a menu row.
+struct DayLink: View {
+    let title: String
+    var isQuiet = false
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 13, weight: isQuiet ? .regular : .semibold))
+                .foregroundStyle(isQuiet ? Theme.secondaryText : Theme.primaryText)
+                .padding(.horizontal, 10)
+                .frame(height: 30)
+                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(hovering ? Theme.control : .clear))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+    }
+}

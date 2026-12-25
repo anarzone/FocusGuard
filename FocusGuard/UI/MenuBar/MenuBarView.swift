@@ -38,6 +38,8 @@ struct MenuBarView: View {
     @AppStorage(SessionGoal.key) private var sessionGoal = ""
     /// Goals offered under the empty field.
     @State private var goalSuggestions: [GoalSuggestion] = []
+    /// The panel from before the day's picture, for whoever wants it back.
+    @AppStorage(DayPanel.classicKey) private var classic = false
     var entitlements: Entitlements = .shared
 
     var body: some View {
@@ -53,25 +55,32 @@ struct MenuBarView: View {
             }
 
         VStack(alignment: .leading, spacing: 6) {
-            header(for: phase)
-                .zIndex(1)   // the music button's now-playing bubble sits over the modules below
+            if classic {
+                header(for: phase)
+                    .zIndex(1)   // the music button's now-playing bubble sits over the modules below
+            }
 
             if !permissions.allGranted {
                 permissionModule
             }
 
-            switch phase {
-            case .ready:
-                readyContent
-            case .session(let session, let drift):
-                sessionContent(session, drift: drift)
-            case .recap(let recap):
-                recapContent(recap)
-            case .onBreak(let state):
-                breakContent(state)
-            }
+            if classic {
+                switch phase {
+                case .ready:
+                    readyContent
+                case .session(let session, let drift):
+                    sessionContent(session, drift: drift)
+                case .recap(let recap):
+                    recapContent(recap)
+                case .onBreak(let state):
+                    breakContent(state)
+                }
 
-            menuItems(for: phase)
+                menuItems(for: phase)
+            } else {
+                DayPanel(appState: appState, phase: phase, now: now, minutes: $minutes, pane: $openPane, musicOpen: $musicOpen,
+                         goal: $sessionGoal, goalSuggestions: goalSuggestions, start: start, onOpenMain: onOpenMain, dismiss: dismiss)
+            }
         }
         .frame(width: 308)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnHeight = $0 }
@@ -90,6 +99,7 @@ struct MenuBarView: View {
         .task { await permissions.refresh() }
         .onAppear(perform: restoreLength)
         .onAppear { appState.refreshMenuStats(force: true) }
+        .onAppear { if !classic { appState.refreshDay(force: true) } }
         .onAppear(perform: refreshGoalSuggestions)
         .onAppear { Task { await appState.pickUp.refreshMenuPlaces(force: true) } }
         .task {
@@ -97,7 +107,7 @@ struct MenuBarView: View {
             await appState.integrations.refreshForMenu()
             refreshGoalSuggestions()
         }
-        .onChange(of: appState.integrations.nextMeeting) { fitLengthToMeeting() }
+        .onChange(of: appState.integrations.nextMeeting) { if classic { fitLengthToMeeting() } }
         .onChange(of: appState.habits.autoStartOffer) { pickingLength = false }
         .onChange(of: appState.sessionManager.currentSession?.id) {
             pickingLength = false
@@ -109,11 +119,12 @@ struct MenuBarView: View {
             tickedAt = .now
             // Never waits: the numbers come back from StatsStore.
             appState.refreshMenuStats()
+            if !classic { appState.refreshDay() }
             Task { await appState.pickUp.refreshMenuPlaces() }
             // Follow Spotify while the music pane is open, and in a session for
             // the header's playing indicator.
             let music = appState.music
-            if musicOpen {
+            if musicOpen || !classic {
                 music.player.refresh(every: 1)
             } else if appState.sessionManager.currentSession != nil {
                 music.player.refresh()
@@ -344,11 +355,11 @@ struct MenuBarView: View {
     }
 
     private func start() {
-        lastSessionMinutes = minutes
+        if minutes > 0 { lastSessionMinutes = minutes }
         DecisionLog.shared.noteOffered(goalSuggestions.map(\.logKind))
         appState.sessionManager.startSession(
             label: defaultLabel.isEmpty ? nil : defaultLabel,
-            plannedDurationMinutes: minutes
+            plannedDurationMinutes: minutes > 0 ? minutes : nil
         )
     }
 
@@ -757,6 +768,7 @@ struct MenuBarView: View {
                 dismiss()
                 onOpenMain(.home)
             }
+            MenuItemRow(title: String(localized: "Use the new menu")) { classic = false }
             MenuItemRow(title: String(localized: "Settings…"), shortcut: "⌘,") {
                 dismiss()
                 onOpenMain(.settings)

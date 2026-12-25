@@ -45,12 +45,34 @@ enum RidgeReader {
 /// Everything the day's screens go by.
 struct RidgeReport: Equatable, Sendable {
     let known: RidgeKnown
+    /// The height of an average day, a value a minute.
+    let usual: [Float]
+    /// When it was read, and when today started.
+    let at: Date
+    let start: Date
     /// So far.
     let today: RidgeDay
     /// The hour the user's day starts over at.
     let startHour: Int
     /// The part of the day that holds their work, in seconds from its start.
     let window: ClosedRange<TimeInterval>?
+
+    /// The part of the day a picture shows: where the work usually is, or an
+    /// ordinary working day until that's known, and always all of today with
+    /// `more` seconds after now.
+    func shown(more: TimeInterval = 0) -> ClosedRange<TimeInterval> {
+        let now = max(0, at.timeIntervalSince(start)), hour: TimeInterval = 3600
+        let usual = window ?? max(0, 8 - Double(startHour)) * hour...max(1, 18 - Double(startHour)) * hour
+        let first = today.stretches.first?.start ?? now
+        let from = max(0, min(usual.lowerBound, first - hour / 2)), to = max(usual.upperBound, now + more + hour / 4)
+        return from...max(to, from + 4 * hour)
+    }
+
+    /// How long the user has been at it without a break, if they still are.
+    var unbroken: TimeInterval? {
+        guard let last = today.stretches.last, at.timeIntervalSince(start) - last.end <= RidgeRules.grace else { return nil }
+        return last.held
+    }
 
     /// For the decision log: how the rules do on the real days. Counts only,
     /// never an app or a site.
