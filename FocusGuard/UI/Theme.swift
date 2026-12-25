@@ -212,7 +212,7 @@ enum Theme {
         .accessibilityHighContrastVibrantDark,
     ]
 
-    private static func dynamicColor(light: Color, dark: Color) -> Color {
+    static func dynamicColor(light: Color, dark: Color) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
             darkAppearanceNames.contains(appearance.name) ? NSColor(dark) : NSColor(light)
         })

@@ -184,6 +184,39 @@ final class RidgeTests: XCTestCase {
         XCTAssertEqual(day.worked, 70 * 60, accuracy: 0.5)
     }
 
+    // MARK: - The picture
+
+    func testTheMountainClimbsSlidesAndWaitsForATool() throws {
+        let runs = [RidgeInput.Run(start: 24 * 60, seconds: 10 * 60, project: "store")]
+        let day = read([piece(0, 25, .work), piece(25, 9, .distraction, "x.com"), piece(34, 6, .distraction, "x.com"), piece(40, 20, .work)], runs: runs)
+        let heights = day.trace.heights
+        XCTAssertEqual(heights.count, 90, "Half an hour after the last thing, for the slope down")
+        XCTAssertEqual(heights[24], 0.5, accuracy: 0.01, "25 minutes is halfway up")
+        XCTAssertEqual(heights[33], heights[24], accuracy: 0.001, "Waiting for the tool keeps the height")
+        XCTAssertLessThan(heights[39], heights[33] / 2, "Staying away after its answer doesn't")
+        XCTAssertGreaterThan(heights[59], heights[40])
+        XCTAssertEqual(try XCTUnwrap(heights.last), 0, accuracy: 0.01)
+        XCTAssertEqual(day.trace.away, [.init(start: 34 * 60, end: 40 * 60)], "Free while the tool worked")
+        XCTAssertEqual(try XCTUnwrap(day.trace.tools["store"]).map { ($0 * 10).rounded() / 10 }, [0, 0, 0.6, 0.4, 0, 0, 0, 0, 0])
+    }
+
+    func testTodayIsDrawnUpToNowAndAnEmptyDayHasNothingToDraw() {
+        var input = RidgeInput(day: F.at(0, 0), pieces: [piece(0, 25, .work)])
+        input.until = 40 * 60
+        XCTAssertEqual(RidgeDay.read(input).trace.heights.count, 40)
+        XCTAssertEqual(read([]).trace, RidgeTrace())
+        XCTAssertEqual(RidgeTrace.usual([]), [])
+    }
+
+    func testAUsualDayIsTheAverageAndAPreviewClimbsFromHere() throws {
+        let long = read([piece(0, 60, .work)]).trace, none = RidgeTrace()
+        XCTAssertEqual(try XCTUnwrap(RidgeTrace.usual([long, none]).dropFirst(50).first), long.heights[50] / 2, accuracy: 0.001)
+        let climb = RidgeTrace.preview(from: 0.3, minutes: 45)
+        XCTAssertEqual(climb.firstIndex(of: try XCTUnwrap(climb.max())), 44)
+        XCTAssertGreaterThan(climb[0], 0.3)
+        XCTAssertLessThan(try XCTUnwrap(climb.last), 0.02)
+    }
+
     // MARK: - Floors and chance
 
     func testNothingIsSaidOnTooFewDays() throws {
@@ -367,7 +400,7 @@ final class RidgeTests: XCTestCase {
         XCTAssertEqual(input.pieces.map(\.kind), [.work, .distraction, .call])
         XCTAssertEqual(input.pieces.map(\.start), [0, hour, 2 * hour])
         XCTAssertEqual(input.pieces.first?.seconds, 30 * 60)
-        XCTAssertEqual(input.runs, [.init(start: hour, seconds: 60)])
+        XCTAssertEqual(input.runs, [.init(start: hour, seconds: 60, project: "secret")], "The project is kept, for its colour")
     }
 
     func testAnswersSatIsTheWaitsOwnNumber() {

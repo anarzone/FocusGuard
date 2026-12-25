@@ -434,6 +434,23 @@
         }
       }
     },
+    "%@ into this session" : {
+      "comment" : "A duration: 12m into this session",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu sessiyada %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seit %@ in dieser Session"
+          }
+        }
+      }
+    },
     "%@ is back" : {
       "comment" : "An app was brought back to the front",
       "localizations" : {
@@ -543,6 +560,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ hələ %2$@ üzərində işləyir"
+          }
+        }
+      }
+    },
+    "%@ is still working. Your %@ still count." : {
+      "comment" : "A tool, then a duration such as 28m",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ hələ işləyir. %2$@ vaxtınız hələ sayılır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ arbeitet noch. Deine %2$@ zählen weiter."
           }
         }
       }
@@ -2619,6 +2653,23 @@
         }
       }
     },
+    "%@ pauses in %lld s" : {
+      "comment" : "A site, then seconds",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$lld saniyəyə dayandırılacaq"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ wird in %2$lld s pausiert"
+          }
+        }
+      }
+    },
     "%@ session" : {
       "comment" : "On the small island: 10:00 session",
       "localizations" : {
@@ -2964,6 +3015,23 @@
         }
       }
     },
+    "%@ to your goal" : {
+      "comment" : "A duration: 44m to your goal",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hədəfə %@ qalıb"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch %@ bis zum Ziel"
+          }
+        }
+      }
+    },
     "%@ today" : {
       "comment" : "Time used, like: 3h 20m today",
       "localizations" : {
@@ -3021,6 +3089,23 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ took the most drift time: %2$@."
+          }
+        }
+      }
+    },
+    "%@ unbroken" : {
+      "comment" : "A duration: 28m unbroken, focus without a break",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ fasiləsiz"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ am Stück"
           }
         }
       }
@@ -7011,6 +7096,23 @@
         }
       }
     },
+    "%lld in 10" : {
+      "comment" : "Under a session length: how often it's finished",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10-dan %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld von 10"
+          }
+        }
+      }
+    },
     "%lld lines to check before you share this." : {
       "comment" : "Plural on count: 1 line to check before you share this.",
       "localizations" : {
@@ -10607,6 +10709,22 @@
         }
       }
     },
+    "A short one to start with. It learns what you finish." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başlanğıc üçün qısası. FocusGuard nəyi bitirdiyinizi öyrənir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine kurze zum Anfang. FocusGuard lernt, was du schaffst."
+          }
+        }
+      }
+    },
     "A short session might help." : {
       "localizations" : {
         "az" : {
@@ -11142,6 +11260,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine andere App verwendet es"
+          }
+        }
+      }
+    },
+    "Another length…" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başqa müddət…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Länge…"
           }
         }
       }
@@ -13390,6 +13524,22 @@
         }
       }
     },
+    "Back to four lengths" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dörd müddətə qayıt"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zu den vier Längen"
+          }
+        }
+      }
+    },
     "Back to it after the break." : {
       "localizations" : {
         "az" : {
@@ -14647,6 +14797,73 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Codex artıq sizin öz notify əmrinizi işlədir, FocusGuard onu əvəz etməyəcək. Onun gözləmələri öndə olandan anlaşılır."
+          }
+        }
+      }
+    },
+    "Come back within %lld seconds and your %@ still count." : {
+      "comment" : "Plural on seconds; the second is a duration such as 28m",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld saniyə içində qayıtsanız, %2$@ hələ sayılır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komm innerhalb von %1$#@arg1@ zurück, dann zählen deine %2$@ noch."
+          },
+          "substitutions" : {
+            "arg1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Sekunde"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Sekunden"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Come back within %1$#@arg1@ and your %2$@ still count."
+          },
+          "substitutions" : {
+            "arg1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg second"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg seconds"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -18510,6 +18727,22 @@
         }
       }
     },
+    "End now" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndi bitir"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt beenden"
+          }
+        }
+      }
+    },
     "End Reading focus" : {
       "localizations" : {
         "az" : {
@@ -18538,6 +18771,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Session beenden"
+          }
+        }
+      }
+    },
+    "End the break and start %@" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fasiləni bitir və %@ başla"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause beenden und %@ starten"
           }
         }
       }
@@ -22403,6 +22652,39 @@
         }
       }
     },
+    "Go again" : {
+      "comment" : "Button: another session like the last",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Birini də"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch eine"
+          }
+        }
+      }
+    },
+    "Go back to your session." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessiyanıza qayıdın."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zu deiner Session."
+          }
+        }
+      }
+    },
     "Goal" : {
       "localizations" : {
         "az" : {
@@ -22843,6 +23125,39 @@
         }
       }
     },
+    "Goal reached" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hədəfə çatdınız"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziel erreicht"
+          }
+        }
+      }
+    },
+    "Goal reached, %@ today" : {
+      "comment" : "A duration such as 5h 12m",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hədəfə çatdınız, bu gün %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziel erreicht, heute %@"
+          }
+        }
+      }
+    },
     "Goal: %@" : {
       "localizations" : {
         "az" : {
@@ -23188,6 +23503,22 @@
         }
       }
     },
+    "How it went" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Necə keçdi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie es lief"
+          }
+        }
+      }
+    },
     "How its choices are doing" : {
       "comment" : "Settings section: how often FocusGuard's suggestions, cards and blocks worked, last 7 days",
       "localizations" : {
@@ -23465,6 +23796,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Im FocusGuard-Ordner in deiner Library"
+          }
+        }
+      }
+    },
+    "In front: %@, %@" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öndə: %1$@, %2$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorne: %1$@, %2$@"
           }
         }
       }
@@ -24015,6 +24362,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Siz orada olanda bitdi və siz daha %@ qaldınız."
+          }
+        }
+      }
+    },
+    "It fits before %@." : {
+      "comment" : "A time: the next meeting's",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ saatından əvvəl bitir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie passt noch vor %@."
           }
         }
       }
@@ -24704,6 +25068,22 @@
         }
       }
     },
+    "Just started" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndicə başladı"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerade gestartet"
+          }
+        }
+      }
+    },
     "Keep %@ closed next session" : {
       "localizations" : {
         "az" : {
@@ -25359,6 +25739,30 @@
         }
       }
     },
+    "length.open" : {
+      "comment" : "A session without a set length. An adjective, not a verb",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açıq"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open"
+          }
+        }
+      }
+    },
     "Less" : {
       "comment" : "Heat map legend: less focus at this end of the scale",
       "localizations" : {
@@ -25907,6 +26311,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Längster Flow"
+          }
+        }
+      }
+    },
+    "Longest stretch %@. Most drift: %@, %@." : {
+      "comment" : "A duration, an app or site, and how long the user spent there",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ən uzun fokus %1$@. Ən çox yayındıran: %2$@, %3$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Längste Phase %1$@. Am meisten abgelenkt: %2$@, %3$@."
+          }
+        }
+      }
+    },
+    "Longest stretch %@. No drift." : {
+      "comment" : "A duration",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ən uzun fokus %@. Diqqət yayınmayıb."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Längste Phase %@. Keine Ablenkung."
           }
         }
       }
@@ -28717,6 +29155,39 @@
         }
       }
     },
+    "no end" : {
+      "comment" : "Under Open: a session without a length",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sonsuz"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ohne Ende"
+          }
+        }
+      }
+    },
+    "No end. It counts up until you stop." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonu yoxdur. Siz dayandırana qədər sayır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Ende. Sie läuft, bis du stoppst."
+          }
+        }
+      }
+    },
     "No focused time this week." : {
       "localizations" : {
         "de" : {
@@ -30974,6 +31445,22 @@
         }
       }
     },
+    "On a break until %@" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ saatına qədər fasilə"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause bis %@"
+          }
+        }
+      }
+    },
     "On a break until %@." : {
       "localizations" : {
         "az" : {
@@ -31768,6 +32255,22 @@
         }
       }
     },
+    "Open my day" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Günümü aç"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meinen Tag öffnen"
+          }
+        }
+      }
+    },
     "Open Notification Settings…" : {
       "localizations" : {
         "az" : {
@@ -32431,6 +32934,22 @@
         }
       }
     },
+    "Pause music" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musiqini dayandır"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musik pausieren"
+          }
+        }
+      }
+    },
     "Paused until %@. It came back once and went by unused again." : {
       "comment" : "Settings, cards you let pass: a date",
       "localizations" : {
@@ -32516,6 +33035,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nəyə əsaslandığını görmək üçün sətir seçin."
+          }
+        }
+      }
+    },
+    "Pick a playlist" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pleylist seçin"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlist wählen"
+          }
+        }
+      }
+    },
+    "Pick another length" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başqa müddət seç"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Länge wählen"
           }
         }
       }
@@ -32648,6 +33199,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leisen Ton abspielen"
+          }
+        }
+      }
+    },
+    "Play music" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musiqini çal"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musik abspielen"
           }
         }
       }
@@ -35728,6 +36295,22 @@
         }
       }
     },
+    "Say what it's for…" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nə üçün olduğunu yaz…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sagen, wofür sie ist…"
+          }
+        }
+      }
+    },
     "See plans" : {
       "localizations" : {
         "de" : {
@@ -35884,6 +36467,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ziel setzen"
+          }
+        }
+      }
+    },
+    "Short, so it ends before %@." : {
+      "comment" : "A time: the next meeting's",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qısa, %@ saatından əvvəl bitsin deyə."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurz, damit sie vor %@ endet."
           }
         }
       }
@@ -39883,6 +40483,22 @@
         }
       }
     },
+    "Starts with your session" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessiyanızla başlayır"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startet mit deiner Session"
+          }
+        }
+      }
+    },
     "Startup and menu bar" : {
       "localizations" : {
         "az" : {
@@ -40292,6 +40908,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Läuft noch"
+          }
+        }
+      }
+    },
+    "Still there?" : {
+      "comment" : "Asked when the user drifted to a distraction in a session",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hələ oradasınız?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch da?"
           }
         }
       }
@@ -40798,6 +41431,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tab pausiert\nin %lld s"
+          }
+        }
+      }
+    },
+    "Take %lld" : {
+      "comment" : "Button: a break of this many minutes",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dəq fasilə"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Min Pause"
           }
         }
       }
@@ -41363,6 +42013,23 @@
         }
       }
     },
+    "That ended your %@. Go back to start again." : {
+      "comment" : "A duration such as 28m",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ fasiləsiz vaxtınız bitdi. Qayıdıb yenidən başlayın."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damit sind deine %@ zu Ende. Geh zurück und fang neu an."
+          }
+        }
+      }
+    },
     "That isn't a Spotify playlist or album link." : {
       "localizations" : {
         "az" : {
@@ -41391,6 +42058,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieses Limit konnte nicht festgelegt werden. Versuch es unter Einstellungen › Blockieren."
+          }
+        }
+      }
+    },
+    "That runs past %@, when you have something." : {
+      "comment" : "A time: the next meeting's",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu, %@ saatından sonraya keçir, həmin vaxt işiniz var."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das geht über %@ hinaus, da hast du etwas vor."
           }
         }
       }
@@ -42221,6 +42905,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Ergebnis steht auf der Analyzer-Seite."
+          }
+        }
+      }
+    },
+    "The screen blocks in %lld s" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran %lld saniyəyə bloklanacaq"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirm wird in %lld s blockiert"
           }
         }
       }
@@ -44981,6 +45681,23 @@
         }
       }
     },
+    "Until %@." : {
+      "comment" : "When the session being set up would end: Until 17:51.",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ saatına qədər."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis %@."
+          }
+        }
+      }
+    },
     "Up %@ on the same days last week." : {
       "localizations" : {
         "az" : {
@@ -45171,6 +45888,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tagesziel verwenden"
+          }
+        }
+      }
+    },
+    "Use the earlier menu" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Əvvəlki menyunu istifadə et"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Früheres Menü verwenden"
+          }
+        }
+      }
+    },
+    "Use the new menu" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni menyunu istifadə et"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Menü verwenden"
           }
         }
       }
@@ -47880,6 +48629,23 @@
         }
       }
     },
+    "You have something at %@. Better after it." : {
+      "comment" : "A time: the next meeting's",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ saatında işiniz var. Ondan sonra daha yaxşıdır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um %@ hast du etwas vor. Lieber danach."
+          }
+        }
+      }
+    },
     "You haven't made or followed any playlists yet." : {
       "localizations" : {
         "az" : {
@@ -49285,6 +50051,23 @@
         }
       },
       "comment" : "Plural on the days: ends in 1 day"
+    },
+    "Your usual. You finish it %lld times in 10." : {
+      "comment" : "How often a session of this length ran to its end",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adi müddətiniz. 10-dan %lld dəfə bitirirsiniz."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine übliche. %lld von 10 bringst du zu Ende."
+          }
+        }
+      }
     },
     "Your week" : {
       "localizations" : {

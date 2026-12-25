@@ -1,0 +1,97 @@
+import Foundation
+
+/// One day as the picture draws it. The height is how long the user has held:
+/// it climbs while they stay with their work, slides when they leave, and
+/// waits while a tool works for them.
+struct RidgeTrace: Equatable, Sendable {
+    struct Span: Equatable, Sendable {
+        var start: TimeInterval
+        var end: TimeInterval
+    }
+
+    /// How fast it climbs: 25 minutes is halfway up, 50 three quarters.
+    static let climb: TimeInterval = 36 * 60
+    /// How fast it slides: 4 minutes away costs half.
+    static let slide: TimeInterval = 6 * 60
+    /// The tools' work is kept by stretches of this long.
+    static let toolStep: TimeInterval = 10 * 60
+    /// After the last thing tracked, for the slope down.
+    static let tail: TimeInterval = 30 * 60
+
+    /// One value a minute from the day's start, 0 to 1.
+    var heights: [Float] = []
+    /// On a distraction, once that costs something.
+    var away: [Span] = []
+    var calls: [Span] = []
+    /// A tool's answer was ready and the user was still on a distraction.
+    var sat: [Span] = []
+    /// For each project, how many tools worked on it in each ten minutes:
+    /// more than one when several ran at once. Empty for no project.
+    var tools: [String: [Float]] = [:]
+
+    /// - Parameter until: now, for a day that isn't over.
+    static func make(_ pieces: [RidgeDay.Priced], runs: [RidgeInput.Run], until: TimeInterval?) -> RidgeTrace {
+        var trace = RidgeTrace()
+        let end = until ?? (pieces.last.map { $0.end + tail } ?? 0)
+        var height = 0.0, index = 0
+        for minute in 0..<max(0, Int((end / 60).rounded(.up))) {
+            let middle = (Double(minute) + 0.5) * 60
+            while index < pieces.count, pieces[index].end <= middle { index += 1 }
+            let piece = index < pieces.count && pieces[index].start <= middle ? pieces[index] : nil
+            switch piece?.kind {
+            case .work:    height = 1 - (1 - height) * exp(-60 / climb)
+            case .waiting: break
+            default:       height *= exp(-min(60, piece?.seconds ?? 60) / slide)
+            }
+            trace.heights.append(Float(height))
+        }
+        for piece in pieces where piece.seconds > RidgeRules.grace * 0.9 {
+            if piece.kind == .away(.distraction) { trace.away.append(Span(start: piece.start, end: piece.end)) }
+            if piece.kind == .away(.call) { trace.calls.append(Span(start: piece.start, end: piece.end)) }
+        }
+        trace.sat = pieces.filter { $0.kind == .away(.distraction) && $0.afterAnswer && $0.seconds > RidgeRules.shortestSat }
+            .map { Span(start: $0.start, end: $0.end) }
+        let steps = Int((end / toolStep).rounded(.up))
+        for run in runs where run.end > 0 && run.start < end {
+            var work = trace.tools[run.project] ?? [Float](repeating: 0, count: steps)
+            var cursor = max(0, run.start)
+            while cursor < min(run.end, end) {
+                let step = Int(cursor / toolStep), stop = min(run.end, end, Double(step + 1) * toolStep)
+                work[step] += Float((stop - cursor) / toolStep)
+                cursor = stop
+            }
+            trace.tools[run.project] = work
+        }
+        return trace
+    }
+
+    /// The average of `heights` over `days`, a value a minute: a usual day.
+    static func usual(_ days: [RidgeTrace]) -> [Float] {
+        guard !days.isEmpty else { return [] }
+        var sums = [Float](repeating: 0, count: days.map(\.heights.count).max() ?? 0)
+        for day in days {
+            for (minute, height) in day.heights.enumerated() { sums[minute] += height }
+        }
+        let count = Float(days.count)
+        return sums.map { $0 / count }
+    }
+
+    /// What starting now would add: a climb of `minutes`, then the slope down.
+    static func preview(from height: Float, minutes: Int) -> [Float] {
+        var height = Double(height)
+        return (0..<minutes + Int(tail / 60)).map { minute in
+            height = minute < minutes ? 1 - (1 - height) * exp(-60 / climb) : height * exp(-60 / slide)
+            return Float(height)
+        }
+    }
+
+    static func smoothed(_ values: [Float], by reach: Int) -> [Float] {
+        guard reach > 0, !values.isEmpty else { return values }
+        var sums = [Float(0)]
+        for value in values { sums.append(sums[sums.count - 1] + value) }
+        return values.indices.map { index in
+            let from = max(0, index - reach), to = min(values.count - 1, index + reach)
+            return (sums[to + 1] - sums[from]) / Float(to - from + 1)
+        }
+    }
+}
