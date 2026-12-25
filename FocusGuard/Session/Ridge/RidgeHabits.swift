@@ -10,8 +10,15 @@ struct RidgeBestHours: Equatable, Sendable {
 
     static func find(_ days: ArraySlice<RidgeDay>) -> RidgeBestHours? {
         guard !days.isEmpty else { return nil }
-        let hours = (0..<RidgeDay.hourCount).map { hour in days.reduce(RidgeDay.Hour()) { $0 + $1.hours[hour] } }
-        let overall = hours.reduce(RidgeDay.Hour(), +).rate
+        var hours = [RidgeDay.Hour](repeating: RidgeDay.Hour(), count: RidgeDay.hourCount)
+        var whole = RidgeDay.Hour()
+        for day in days {
+            for (hour, time) in day.hours.enumerated() {
+                hours[hour] = hours[hour] + time
+                whole = whole + time
+            }
+        }
+        let overall = whole.rate
         let enough = RidgeRules.hourTracked * Double(days.count)
         var best: RidgeBestHours?
         for hour in hours.indices.dropLast() where hours[hour].tracked >= enough && hours[hour + 1].tracked >= enough {
@@ -59,11 +66,12 @@ struct RidgeLeadsOff: Equatable, Sendable {
         let of = days.reduce(0) { $0 + $1.distractions }, all = opened.values.reduce(0, +)
         guard of > 0, all > 0 else { return nil }
         func chance(_ key: String) -> Double { Double(opened[key] ?? 0) / Double(all) }
-        let top = leads.filter { key, lead in
-            lead.times >= RidgeRules.leadTimes && Double(lead.times) / Double(of) >= RidgeRules.leadLift * chance(key)
-        }.max { ($0.value.times, $1.key) < ($1.value.times, $0.key) }
-        guard let top, let to = top.value.to.max(by: { ($0.value, $1.key) < ($1.value, $0.key) })?.key else { return nil }
-        return RidgeLeadsOff(from: top.key, to: to, times: top.value.times, of: of, seconds: top.value.seconds, chance: chance(top.key))
+        let often = leads.filter { (key: String, lead: RidgeDay.Lead) -> Bool in
+            let share = Double(lead.times) / Double(of)
+            return lead.times >= RidgeRules.leadTimes && share >= RidgeRules.leadLift * chance(key)
+        }
+        guard let from = RidgeMath.most(often.mapValues(\.times)), let top = often[from], let to = RidgeMath.most(top.to) else { return nil }
+        return RidgeLeadsOff(from: from, to: to, times: top.times, of: of, seconds: top.seconds, chance: chance(from))
     }
 
     /// At least one of the day's distractions began there.
@@ -117,6 +125,19 @@ enum RidgeMath {
             odds = next
         }
         return odds.dropFirst(checks.filter(\.held).count).reduce(0, +)
+    }
+
+    /// The one there's most of; of two as many, the first by name.
+    static func most(_ counts: [String: Int]) -> String? {
+        var best: (key: String, count: Int)?
+        for (key, count) in counts {
+            guard let current = best else {
+                best = (key, count)
+                continue
+            }
+            if count > current.count || (count == current.count && key < current.key) { best = (key, count) }
+        }
+        return best?.key
     }
 
     static func median(_ values: [Double]) -> Double? {

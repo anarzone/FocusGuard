@@ -51,12 +51,12 @@ struct RidgeKnown: Equatable, Sendable {
     private static func question(_ days: [RidgeDay], leftAlone: Set<String>) -> Question? {
         guard days.count >= RidgeRules.namingDays else { return nil }
         let ends = days.flatMap(\.stretches).filter { $0.held >= RidgeRules.endedAfter }.compactMap(\.endedBy)
-        let neutral = Dictionary(grouping: ends.filter { $0.kind == .neutral && !leftAlone.contains($0.key) }, by: \.key)
-        guard let top = neutral.max(by: { ($0.value.count, $1.key) < ($1.value.count, $0.key) }),
-              top.value.count >= RidgeRules.askTimes,
-              Double(top.value.count) / Double(ends.count) >= RidgeRules.askShare,
-              let back = RidgeMath.median(top.value.map(\.seconds)) else { return nil }
-        return Question(key: top.key, ended: top.value.count, of: ends.count, back: back)
+        var stays: [String: [TimeInterval]] = [:]
+        for end in ends where end.kind == .neutral && !leftAlone.contains(end.key) { stays[end.key, default: []].append(end.seconds) }
+        guard let key = RidgeMath.most(stays.mapValues(\.count)), let top = stays[key], let back = RidgeMath.median(top) else { return nil }
+        let share = Double(top.count) / Double(ends.count)
+        guard top.count >= RidgeRules.askTimes, share >= RidgeRules.askShare else { return nil }
+        return Question(key: key, ended: top.count, of: ends.count, back: back)
     }
 
     /// Whether there are enough days to say what's usual.
@@ -102,8 +102,11 @@ struct RidgeKnown: Equatable, Sendable {
 
     /// - Parameter untilCall: how long until the next call, when there is one.
     func suggestion(untilCall: TimeInterval? = nil) -> Suggestion {
-        let habit = lengths.filter { $0.started >= RidgeRules.tries && $0.share >= RidgeRules.finished }
-            .max { ($0.started, $1.minutes) < ($1.started, $0.minutes) }
+        // Of two used as often, the shorter: they're in order.
+        var habit: Length?
+        for length in lengths where length.started >= RidgeRules.tries && length.share >= RidgeRules.finished {
+            if length.started > (habit?.started ?? 0) { habit = length }
+        }
         let free = untilCall.map { $0 / 60 } ?? .infinity
         if let habit, free >= Double(habit.minutes) { return Suggestion(minutes: habit.minutes, reason: .habit) }
         if free < Double(RidgeRules.shortest) { return Suggestion(minutes: habit?.minutes ?? RidgeRules.shortest, reason: .afterCall) }

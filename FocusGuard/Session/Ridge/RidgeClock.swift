@@ -14,7 +14,8 @@ enum RidgeClock {
     static func startHour(_ byHour: [TimeInterval], days: Int, keeping: Int? = nil) -> Int {
         let all = byHour.reduce(0, +)
         guard days >= RidgeRules.namingDays, byHour.count == 24, all > 0 else { return RidgeRules.startHour }
-        let quiet = byHour.map { $0 < all * RidgeRules.quietHour }
+        let least = all * RidgeRules.quietHour
+        let quiet: [Bool] = byHour.map { $0 < least }
         if let keeping, quiet[keeping] { return keeping }
         // Runs go round midnight: start from an hour that isn't quiet.
         guard quiet.contains(true), let busy = quiet.firstIndex(of: false) else {
@@ -53,8 +54,9 @@ enum RidgeClock {
     /// each end. Seconds from the day's start; nil until enough days.
     static func window(_ days: [RidgeDay]) -> ClosedRange<TimeInterval>? {
         guard days.count >= RidgeRules.namingDays else { return nil }
-        let halves = (0..<RidgeDay.quarterCount / 2).map { half in
-            days.reduce(0) { $0 + $1.quarters[half * 2] + $1.quarters[half * 2 + 1] }
+        var halves = [TimeInterval](repeating: 0, count: RidgeDay.quarterCount / 2)
+        for day in days {
+            for (quarter, worked) in day.quarters.enumerated() { halves[quarter / 2] += worked }
         }
         let all = halves.reduce(0, +)
         guard all > 0 else { return nil }
