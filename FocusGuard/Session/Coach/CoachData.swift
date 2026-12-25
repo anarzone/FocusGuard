@@ -34,6 +34,8 @@ struct CoachSession: Equatable, Sendable {
     let end: Date
     let plannedMinutes: Int?
     var hasGoal = false
+    /// Time it was paused, inside `start` to `end`.
+    var paused: TimeInterval = 0
 
     var minutes: Int { Int(max(0, end.timeIntervalSince(start)) / 60) }
 }
@@ -165,7 +167,7 @@ enum CoachDataReader {
             guard let end = session.endedAt else { return nil }
             return CoachSession(id: session.id, start: session.startedAt, end: end,
                                 plannedMinutes: session.plannedDurationMinutes,
-                                hasGoal: session.goal?.isEmpty == false)
+                                hasGoal: session.goal?.isEmpty == false, paused: session.pausedSeconds)
         }
         return CoachData(interval: interval, events: events, sessions: sessions)
     }
