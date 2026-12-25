@@ -86,8 +86,14 @@ jobs:
       # lying over a control, which unit tests and accessibility presses miss.
       # The app runs in UITestMode, an in-memory store with sample data. They
       # run even when a unit test failed, so one run shows everything.
+      # Each test shows as it runs, and a stuck one fails after 4 minutes (the
+      # longest takes about 1½): one that hung once used up the whole hour and
+      # left no word on which it was.
       - name: Click tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 35
+        env:
+          NSUnbufferedIO: "YES"
         run: |
           set -o pipefail
           # The unit tests run inside the app and leave settings behind.
@@ -98,10 +104,13 @@ jobs:
             -destination 'platform=macOS' \
             -derivedDataPath build/ci \
             -resultBundlePath click-tests.xcresult \
-            | xcbeautify --renderer github-actions
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 240 \
+            -maximum-test-execution-time-allowance 240 \
+            | grep --line-buffered -vE 'IDELaunchParametersSnapshot|^ +t = '
 
       - name: Upload results on failure
-        if: failure()
+        if: ${{ failure() || cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: test-results
