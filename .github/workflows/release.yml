@@ -49,13 +49,16 @@ jobs:
   release:
     name: Build, sign, release, bump tap
     needs: test       # don't ship if tests are red
-    runs-on: macos-26
+    # The same machine and Xcode the tests ran on (ci.yml).
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     permissions:
       contents: write   # for tag push + gh release create
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0  # need history to find the latest tag
 
