@@ -1,0 +1,94 @@
+import Foundation
+
+/// What to call an app or a site, and which it is.
+struct RidgeName: Equatable, Sendable {
+    let name: String
+    let isSite: Bool
+}
+
+/// One day as the window shows it: the picture, and what was in front at any
+/// moment of it.
+struct RidgePage: Equatable, Sendable {
+    let day: RidgeDay
+    /// When it started, and when it ended: now, for today.
+    let start: Date
+    let end: Date
+    let isToday: Bool
+    let pieces: [RidgeInput.Piece]
+    let names: [String: RidgeName]
+
+    /// What the pointer is over, at a moment of the day.
+    enum Look: Equatable, Sendable {
+        /// This long into a stretch, in this app. Nil: a short look elsewhere.
+        case held(TimeInterval, app: String?)
+        /// Elsewhere, for this long in all.
+        case away(key: String, kind: RidgeInput.Kind, TimeInterval)
+    }
+
+    /// - Parameter seconds: from the day's start.
+    func look(at seconds: TimeInterval) -> Look? {
+        let piece = pieces.first { $0.start <= seconds && $0.end > seconds }
+        if let stretch = day.stretches.first(where: { $0.start <= seconds && $0.end >= seconds }) {
+            return .held(seconds - stretch.start, app: piece?.kind == .work ? piece?.key : nil)
+        }
+        guard let piece, piece.kind != .work, piece.seconds > RidgeRules.grace else { return nil }
+        return .away(key: piece.key, kind: piece.kind, piece.seconds)
+    }
+
+    /// When an app was worked in, for lighting it up in the picture.
+    func spans(of key: String) -> [RidgeTrace.Span] {
+        pieces.filter { $0.key == key && $0.kind == .work }.map { RidgeTrace.Span(start: $0.start, end: $0.end) }
+    }
+
+    func name(_ key: String) -> String { names[key]?.name ?? key }
+}
+
+/// A week of days, the ones to come left out.
+struct RidgeWeek: Equatable, Sendable {
+    /// All seven, first to last.
+    let dates: [Date]
+    /// By date. Days off are here too, with nothing in them.
+    let days: [Date: RidgeDay]
+    let today: Date
+    let names: [String: RidgeName]
+
+    var read: [RidgeDay] { dates.compactMap { days[$0] } }
+    var worked: TimeInterval { RidgeMath.total(read) { $0.worked } }
+    /// The longest stretch of the week, and its day.
+    var longest: (day: Date, stretch: RidgeStretch)? {
+        var best: (day: Date, stretch: RidgeStretch)?
+        for day in read {
+            guard let longest = day.longest, longest.held > (best?.stretch.held ?? 0) else { continue }
+            best = (day.day, longest)
+        }
+        return best
+    }
+}
+
+/// Where the time went, over one day or several, the most first.
+struct RidgeShare: Equatable, Sendable, Identifiable {
+    let key: String
+    let seconds: TimeInterval
+    var id: String { key }
+
+    static func work(_ days: [RidgeDay]) -> [RidgeShare] { list(days.map(\.apps)) }
+    static func away(_ days: [RidgeDay]) -> [RidgeShare] { list(days.map(\.lost)) }
+
+    /// How long tools worked, by project: two at once count twice.
+    static func tools(_ days: [RidgeDay]) -> [RidgeShare] {
+        list(days.map { day in
+            day.trace.tools.mapValues { steps in
+                var sum: Float = 0
+                for step in steps { sum += step }
+                return TimeInterval(sum) * RidgeTrace.toolStep
+            }
+        })
+    }
+
+    private static func list(_ parts: [[String: TimeInterval]]) -> [RidgeShare] {
+        var sums: [String: TimeInterval] = [:]
+        for part in parts { sums.merge(part, uniquingKeysWith: +) }
+        let shares = sums.filter { $0.value >= 60 }.map { RidgeShare(key: $0.key, seconds: $0.value) }
+        return shares.sorted { a, b in a.seconds == b.seconds ? a.key < b.key : a.seconds > b.seconds }
+    }
+}

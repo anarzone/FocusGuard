@@ -24,6 +24,8 @@ actor StatsStore {
     /// they start at (`RidgeClock`).
     private var ridged: [Date: RidgeDay] = [:]
     private var ridgeHour: Int?
+    /// What the apps and sites in `ridged` are called.
+    private var ridgeNames: [String: RidgeName] = [:]
     /// What those days say, kept for a while: the menu asks every few seconds,
     /// and only today changes that fast.
     private var ridgeKnown: (day: Date, at: Date, leftAlone: Set<String>, mayAsk: Bool, known: RidgeKnown, usual: [Float])?
@@ -311,13 +313,7 @@ actor StatsStore {
     func ridge(now: Date, runs: [RunRecord], waits: [WaitRecord], leftAlone: Set<String> = [], mayAsk: Bool = true,
                calendar: Calendar = .current) -> RidgeReport {
         read { context in
-            let hour = ridgeStartHour(context, now: now, calendar: calendar)
-            if hour != ridgeHour {
-                ridged = [:]
-                ridgeKnown = nil
-                ridgeHour = hour
-            }
-            let today = RidgeClock.day(of: now, startHour: hour, calendar: calendar)
+            let (hour, today) = ridgeToday(context, now: now, calendar: calendar)
             func span(_ day: Date) -> DateInterval { RidgeClock.span(of: day, startHour: hour, calendar: calendar) }
             func withSat(_ day: RidgeDay) -> RidgeDay {
                 var day = day
@@ -343,8 +339,57 @@ actor StatsStore {
             let known = ridgeKnown?.known ?? RidgeKnown(), usual = ridgeKnown?.usual ?? []
             let sofar = DateInterval(start: span(today).start, end: max(span(today).start, min(now, span(today).end)))
             let data = CoachDataReader.read(context, interval: sofar)
-            return RidgeReport(known: known, usual: usual, at: now, start: span(today).start, today: withSat(.read(RidgeReader.input(day: today, span: sofar, data: data, runs: runs, isOver: false))),
+            let sums = RidgeDay.read(RidgeReader.input(day: today, span: sofar, data: data, runs: runs, isOver: false))
+            return RidgeReport(known: known, usual: usual, at: now, start: span(today).start, today: withSat(sums),
                                startHour: hour, window: RidgeClock.window(known.days))
+        }
+    }
+
+    /// The hour the user's day starts over at, and the day it is now.
+    private func ridgeToday(_ context: ModelContext, now: Date, calendar: Calendar) -> (hour: Int, today: Date) {
+        let hour = ridgeStartHour(context, now: now, calendar: calendar)
+        if hour != ridgeHour {
+            ridged = [:]
+            ridgeKnown = nil
+            ridgeHour = hour
+        }
+        return (hour, RidgeClock.day(of: now, startHour: hour, calendar: calendar))
+    }
+
+    /// One day for the window, days off too: today up to `now`, an earlier
+    /// one whole.
+    ///
+    /// - Parameter date: any calendar day; nil or one still to come is today.
+    func ridgePage(_ date: Date?, now: Date, runs: [RunRecord], waits: [WaitRecord], calendar: Calendar = .current) -> RidgePage {
+        read { context in
+            let (hour, today) = ridgeToday(context, now: now, calendar: calendar)
+            let day = min(date.map { calendar.startOfDay(for: $0) } ?? today, today), isToday = day == today
+            var span = RidgeClock.span(of: day, startHour: hour, calendar: calendar)
+            if isToday { span = DateInterval(start: span.start, end: max(span.start, min(now, span.end))) }
+            let data = CoachDataReader.read(context, interval: span)
+            let input = RidgeReader.input(day: day, span: span, data: data, runs: runs, isOver: !isToday)
+            var sums = RidgeDay.read(input)
+            sums.sat = RidgeReader.sat(waits, in: span)
+            return RidgePage(day: sums, start: span.start, end: span.end, isToday: isToday, pieces: input.pieces,
+                             names: RidgeReader.names(data.events))
+        }
+    }
+
+    /// The week `now` is in, by the user's own days.
+    func ridgeWeek(now: Date, runs: [RunRecord], waits: [WaitRecord], calendar: Calendar = .current) -> RidgeWeek {
+        read { context in
+            let (hour, today) = ridgeToday(context, now: now, calendar: calendar)
+            func span(_ day: Date) -> DateInterval { RidgeClock.span(of: day, startHour: hour, calendar: calendar) }
+            let first = calendar.dateInterval(of: .weekOfYear, for: today)?.start ?? today
+            let dates = (0..<7).map { calendar.startOfDay($0, from: first) }
+            var days: [Date: RidgeDay] = [:]
+            for day in ridgeDays(context, days: dates.filter { $0 < today }, now: now, runs: runs, span: span) { days[day.day] = day }
+            let sofar = DateInterval(start: span(today).start, end: max(span(today).start, min(now, span(today).end)))
+            let data = CoachDataReader.read(context, interval: sofar)
+            days[today] = .read(RidgeReader.input(day: today, span: sofar, data: data, runs: runs, isOver: false))
+            for day in days.keys { days[day]?.sat = RidgeReader.sat(waits, in: span(day)) }
+            let names = ridgeNames.merging(RidgeReader.names(data.events)) { _, new in new }
+            return RidgeWeek(dates: dates, days: days, today: today, names: names)
         }
     }
 
@@ -364,6 +409,7 @@ actor StatsStore {
         let missing = days.filter { ridged[$0] == nil }
         if let first = missing.first, let last = missing.last {
             let data = CoachDataReader.read(context, interval: DateInterval(start: span(first).start, end: span(last).end))
+            ridgeNames.merge(RidgeReader.names(data.events)) { _, new in new }
             for day in missing {
                 fresh[day] = .read(RidgeReader.input(day: day, span: span(day), data: data, runs: runs))
                 if now.timeIntervalSince(span(day).end) >= 12 * 3600 { ridged[day] = fresh[day] }

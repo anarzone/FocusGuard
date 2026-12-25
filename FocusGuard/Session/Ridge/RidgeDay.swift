@@ -102,6 +102,9 @@ struct RidgeDay: Equatable, Sendable {
     /// Time at work in each quarter hour.
     var quarters = [TimeInterval](repeating: 0, count: quarterCount)
     var stretches: [RidgeStretch] = []
+    /// Time at work in each app and site, and time on each distraction.
+    var apps: [String: TimeInterval] = [:]
+    var lost: [String: TimeInterval] = [:]
     /// How often each app and site was opened, distractions left out.
     var opened: [String: Int] = [:]
     var leads: [String: Lead] = [:]
@@ -137,6 +140,8 @@ extension RidgeDay {
         for (index, piece) in input.pieces.enumerated() where piece.kind != .call {
             day.tracked += piece.seconds
             day.split(piece)
+            if piece.kind == .work { day.apps[piece.key, default: 0] += piece.seconds }
+            if piece.kind == .distraction { day.lost[piece.key, default: 0] += piece.seconds }
             if piece.kind != .distraction { day.opened[piece.key, default: 0] += 1 }
             guard piece.kind == .distraction, piece.seconds > RidgeRules.distraction, index > 0 else { continue }
             let before = input.pieces[index - 1]
