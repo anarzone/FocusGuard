@@ -2580,6 +2580,23 @@
         }
       }
     },
+    "%@ of work, never a whole minute at a time." : {
+      "comment" : "A duration, about the session that just ended",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ iş, heç vaxt bütöv bir dəqiqə fasiləsiz olmayıb."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Arbeit, nie eine ganze Minute am Stück."
+          }
+        }
+      }
+    },
     "%@ on" : {
       "comment" : "Browsers the extension is connected in: Chrome and Arc on",
       "localizations" : {
@@ -5046,6 +5063,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, seit %2$@ dran, kurz weggeschaut"
+          }
+        }
+      }
+    },
+    "%@, %@ while a tool worked, %@" : {
+      "comment" : "A time of day, an app or site, a duration: time away that cost nothing",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, alət işləyərkən %2$@, %3$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, während ein Tool arbeitete, %3$@"
           }
         }
       }
@@ -10780,6 +10814,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine %lld-Minuten-Session vor deinem ersten Call"
+          }
+        }
+      }
+    },
+    "A day off, so there's nothing to compare." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İstirahət günü, müqayisə ediləsi bir şey yoxdur."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein freier Tag, da gibt es nichts zu vergleichen."
           }
         }
       }
@@ -30933,6 +30983,22 @@
         }
       }
     },
+    "No working day yet this week." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu həftə hələ iş günü olmayıb."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Woche noch kein Arbeitstag."
+          }
+        }
+      }
+    },
     "No, just those times" : {
       "comment" : "Analyzer button: only the marked moments weren't distractions",
       "localizations" : {
@@ -47182,6 +47248,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neues Menü verwenden"
+          }
+        }
+      }
+    },
+    "Use the new window" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni pəncərəni istifadə et"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neues Fenster verwenden"
           }
         }
       }

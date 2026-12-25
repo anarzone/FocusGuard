@@ -15,7 +15,8 @@ final class DayWindowModel {
     struct Toast: Equatable {
         let id = UUID()
         let text: String
-        fileprivate let key: String
+        /// The memory from before, when this was an answer to the question.
+        fileprivate let before: RidgeMemory?
         static func == (a: Toast, b: Toast) -> Bool { a.id == b.id }
     }
 
@@ -39,12 +40,13 @@ final class DayWindowModel {
 
     func go(to day: Date?, _ appState: AppState) {
         let today = appState.day?.today.day
-        date = day == today ? nil : day
+        date = day.map { $0 >= today ?? .distantFuture } == true ? nil : day
         Task { await load(appState) }
     }
 
     func step(_ days: Int, _ appState: AppState) {
-        guard let from = page?.day.day else { return }
+        // From the day asked for last, which may still be loading.
+        guard let from = date ?? appState.day?.today.day ?? page?.day.day else { return }
         go(to: Calendar.current.startOfDay(days, from: from), appState)
     }
 
@@ -62,8 +64,8 @@ final class DayWindowModel {
     func sort(_ key: String, as classification: Classification, answering: Bool = false, _ appState: AppState) {
         let name = name(key)
         guard let undo = appState.classifier.sort(key, isSite: isSite(key), as: classification) else {
-            show(String(localized: "\(name) stays blocked until this Strict session ends.", comment: "An app or a site"), key: key)
             self.undo = nil
+            show(String(localized: "\(name) stays blocked until this Strict session ends.", comment: "An app or a site"))
             return
         }
         self.undo = undo
@@ -73,24 +75,22 @@ final class DayWindowModel {
         case .neutral:     text = String(localized: "\(name) counts as neither now, on earlier days too.", comment: "An app or a site that's neither work nor a distraction")
         case .distraction: text = String(localized: "\(name) counts as a distraction now, on earlier days too.", comment: "An app or a site")
         }
-        if answering { answer(key, leaveIt: false) }
-        show(text, key: key)
+        show(text, before: answering ? answer(key, leaveIt: false) : nil)
         redraw(appState)
     }
 
     func leaveAlone(_ key: String, _ appState: AppState) {
         undo = nil
-        answer(key, leaveIt: true)
-        show(String(localized: "\(name(key)) stays as it is. It won't ask again.", comment: "An app or a site"), key: key)
+        show(String(localized: "\(name(key)) stays as it is. It won't ask again.", comment: "An app or a site"), before: answer(key, leaveIt: true))
         redraw(appState)
     }
 
-    var canUndo: Bool { undo != nil || (toast.map { memory.leftAlone.contains($0.key) } ?? false) }
+    var canUndo: Bool { undo != nil || toast?.before != nil }
 
     func takeBack(_ appState: AppState) {
         if let undo { appState.classifier.undo(undo) }
-        if let key = toast?.key {
-            memory.takeBack(key)
+        if let before = toast?.before {
+            memory.takeBack(to: before)
             memory.save()
         }
         undo = nil
@@ -98,13 +98,16 @@ final class DayWindowModel {
         redraw(appState)
     }
 
-    private func answer(_ key: String, leaveIt: Bool) {
+    /// Returns the memory from before, for the way back.
+    private func answer(_ key: String, leaveIt: Bool) -> RidgeMemory {
+        let before = memory
         memory.answered(key, leaveIt: leaveIt, now: .now)
         memory.save()
+        return before
     }
 
-    private func show(_ text: String, key: String) {
-        let toast = Toast(text: text, key: key)
+    private func show(_ text: String, before: RidgeMemory? = nil) {
+        let toast = Toast(text: text, before: before)
         self.toast = toast
         Task {
             try? await Task.sleep(for: .seconds(12))
@@ -120,7 +123,6 @@ final class DayWindowModel {
             // The classifier's word that totals changed reaches the store first.
             await appState.stats.forgetPastDays()
             appState.refreshDay(force: true)
-            week = nil
             await load(appState, week: true)
         }
     }

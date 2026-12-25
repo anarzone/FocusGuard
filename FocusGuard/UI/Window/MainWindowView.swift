@@ -120,6 +120,10 @@ struct MainWindowView: View {
     @AppStorage(DayMore.classicKey) private var classic = false
     /// The earlier Today page, opened from the new one.
     @State private var showsNumbers = false
+    /// The day it was opened for; nil is today.
+    @State private var numbersDay: Date?
+    /// Kept here, so coming back from another page shows the day at once.
+    @State private var dayModel = DayWindowModel()
 
     init(appState: AppState, initialTab: MainTab = .home) {
         self._appState = Bindable(wrappedValue: appState)
@@ -138,9 +142,11 @@ struct MainWindowView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
             } else if tab == .home, !showsNumbers {
-                DayWindow(appState: appState) { requested in
+                DayWindow(appState: appState, model: dayModel) { requested in
                     switch requested {
-                    case .numbers:      showsNumbers = true
+                    case .numbers:
+                        numbersDay = dayModel.date
+                        showsNumbers = true
                     case .tab(let tab): self.tab = tab
                     }
                 }
@@ -194,16 +200,19 @@ struct MainWindowView: View {
             .buttonStyle(.plain)
             .keyboardShortcut("[", modifiers: .command)
             Spacer()
+            // The clock and its buttons, on every page as they were in the sidebar.
+            SidebarSessionCard(appState: appState).frame(width: 216)
         }
         .padding(.leading, 92)
-        .frame(height: 48)
+        .padding(.trailing, 20)
+        .frame(height: 64)
     }
 
     @ViewBuilder
     private var page: some View {
         switch tab {
         case .home:
-            TodayPage(appState: appState) { tab = $0 }
+            TodayPage(appState: appState, day: showsNumbers ? numbersDay : nil) { tab = $0 }
         case .reports:
             ReportsPage(appState: appState)
         case .analyzer:
@@ -242,6 +251,7 @@ private struct WindowSidebar: View {
     @Binding var tab: MainTab
     @Bindable var appState: AppState
     var entitlements: Entitlements = .shared
+    @AppStorage(DayMore.classicKey) private var classic = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -253,6 +263,15 @@ private struct WindowSidebar: View {
             }
 
             Spacer(minLength: 12)
+            Button("Use the new window") {
+                tab = .home
+                classic = false
+            }
+            .buttonStyle(.plain)
+            .font(.system(size: 12))
+            .foregroundStyle(Theme.secondaryText)
+            .padding(.horizontal, 10)
+            .padding(.bottom, 8)
             SidebarSessionCard(appState: appState)
         }
         .padding(.horizontal, 10)

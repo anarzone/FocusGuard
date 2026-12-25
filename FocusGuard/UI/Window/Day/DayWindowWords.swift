@@ -28,6 +28,7 @@ enum DayWindowWords {
             return String(localized: "It has seen \(knownDays) working days, so it says little yet.",
                           comment: "Plural on days: 1 working day / 2 working days")
         }
+        if !isToday, worked < RidgeRules.workingDayFocus { return String(localized: "A day off, so there's nothing to compare.") }
         let more = worked - usual
         if abs(more) < 6 * 60 { return isToday ? String(localized: "About your usual by now.") : String(localized: "About your usual day.") }
         let by = Panel.duration(abs(more))
@@ -41,6 +42,7 @@ enum DayWindowWords {
     /// isn't time missing.
     static func week(_ week: RidgeWeek, known: RidgeKnown, now: TimeInterval, goal: (Date) -> TimeInterval) -> (String, String) {
         let worked = week.read.filter { $0.isWorking || ($0.day == week.today && $0.worked > 0) }
+        guard !worked.isEmpty else { return (String(localized: "No working day yet this week."), "") }
         let reached = worked.filter { $0.worked >= goal($0.day) }.count
         let goals = String(localized: "Goal reached on \(reached) of \(worked.count) days.", comment: "Plural on the second number")
         guard let usualDay = known.usualDay, let byNow = known.usual(by: now), !worked.isEmpty else {
@@ -214,6 +216,8 @@ enum DayWindowWords {
             let into = Panel.duration(max(60, held))
             guard let app else { return String(localized: "\(time), \(into) in, a short look away", comment: "A time of day, then how long the user had been focused") }
             return String(localized: "\(time), \(into) in, \(name(app))", comment: "A time of day, how long the user had been focused, and the app")
+        case .waited(let key, let seconds):
+            return String(localized: "\(time), \(name(key)) while a tool worked, \(Panel.duration(seconds))", comment: "A time of day, an app or site, a duration: time away that cost nothing")
         case .away(let key, let kind, let seconds):
             let long = Panel.duration(seconds)
             switch kind {

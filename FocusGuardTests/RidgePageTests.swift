@@ -87,10 +87,23 @@ final class RidgePageTests: XCTestCase {
         let input = RidgeInput(day: F.at(0, 0), pieces: pieces)
         let page = RidgePage(day: .read(input), start: F.at(0, 5), end: F.at(1, 5), isToday: false, pieces: pieces, names: [:])
         XCTAssertEqual(page.look(at: 600), .held(600, app: "xcode"))
-        XCTAssertEqual(page.look(at: 1220), .held(1220, app: nil), "A short look elsewhere is still the stretch")
+        XCTAssertEqual(page.look(at: 1220), .held(1200, app: nil), "A short look elsewhere is still the stretch")
         XCTAssertEqual(page.look(at: 2000), .away(key: "x.com", kind: .distraction, 600))
         XCTAssertNil(page.look(at: 5000))
         XCTAssertEqual(page.spans(of: "xcode"), [.init(start: 0, end: 1200), .init(start: 1240, end: 1800)])
+    }
+
+    /// Fifteen minutes on x.com while a tool works isn't "a short look away",
+    /// and isn't time held.
+    func testWaitingForAToolIsNamedAsThat() {
+        let pieces: [RidgeInput.Piece] = [.init(start: 0, end: 1200, kind: .work, key: "xcode"), .init(start: 1200, end: 2100, kind: .distraction, key: "x.com"),
+                                          .init(start: 2100, end: 3000, kind: .work, key: "xcode")]
+        let runs = [RidgeInput.Run(start: 1100, seconds: 1000, project: "store")]
+        let page = RidgePage(day: .read(RidgeInput(day: F.at(0, 0), pieces: pieces, runs: runs)), start: F.at(0, 5), end: F.at(1, 5), isToday: false,
+                             pieces: pieces, runs: runs, names: [:])
+        XCTAssertEqual(page.day.stretches.count, 1, "The wait doesn't end it")
+        XCTAssertEqual(page.look(at: 1600), .waited(key: "x.com", 900))
+        XCTAssertEqual(page.look(at: 2700), .held(1800, app: "xcode"), "20 minutes, then 10 more")
     }
 
     // MARK: - The week

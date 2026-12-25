@@ -68,8 +68,7 @@ final class DayWindowClickTests: XCTestCase {
 
     func testAnEarlierPageAndBack() throws {
         launch()
-        let more = window.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "More")).firstMatch
-        try click(more)
+        try click(window.menuButtons["More"].firstMatch)
         for title in ["The day in numbers", "Reports", "Apps & Sites", "Use the earlier window"] {
             XCTAssertTrue(app.menuItems[title].firstMatch.waitForExistence(timeout: 6), "\(title) is missing")
         }
@@ -79,8 +78,27 @@ final class DayWindowClickTests: XCTestCase {
         waitForText("Where it went", "Back didn't take")
     }
 
+    /// Started from the week, the session's countdown is what shows.
+    func testASessionStartedFromTheWeekShowsItsCountdown() throws {
+        launch()
+        try click(button("Week"))
+        waitForText("Where the week went", "The week didn't open")
+        try click(button("Start focus"))
+        waitForText("Focusing", "The session didn't start")
+        waitForText("Where it went", "It stayed on the week")
+        try click(button("End now"))
+    }
+
+    func testTheEarlierWindowAndBack() throws {
+        launch()
+        try click(window.menuButtons["More"].firstMatch)
+        try click(app.menuItems["Use the earlier window"].firstMatch)
+        try click(button("Use the new window"))
+        waitForText("Where it went", "The new window didn't come back")
+    }
+
     func testASessionFromStartToEnd() throws {
-        launch(["-FocusGuardUITestSeed", "month"])
+        launch()
         try click(button("25 minutes"))
         try click(button("Start focus"))
         XCTAssertTrue(button("Pause").waitForExistence(timeout: 8), "The session didn't start")

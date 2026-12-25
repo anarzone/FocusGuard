@@ -32,10 +32,11 @@ struct RidgeMemory: Codable, Equatable {
         if leaveIt { leftAlone.insert(key) }
     }
 
-    /// The answer was taken back: it may be asked again.
-    mutating func takeBack(_ key: String) {
-        answeredAt = nil
-        leftAlone.remove(key)
+    /// The answer was taken back: as if it hadn't been given. What was said
+    /// since then stays said.
+    mutating func takeBack(to before: RidgeMemory) {
+        answeredAt = before.answeredAt
+        leftAlone = before.leftAlone
     }
 
     // MARK: Kept

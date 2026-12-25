@@ -53,6 +53,7 @@ enum DataEraser {
         WaitLog.shared.erase()
         AnalyzerRuledOut.erase()
         UserDefaults.standard.removeObject(forKey: IslandLearning.key)
+        UserDefaults.standard.removeObject(forKey: RidgeMemory.key)
         appState.island?.forgetLearning()
         WeekEditStore().erase()
         WeekColourStore().erase()

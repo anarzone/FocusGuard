@@ -4,16 +4,17 @@ import SwiftUI
 /// user, and the next session. The week is the same picture seven times.
 struct DayWindow: View {
     @Bindable var appState: AppState
+    let model: DayWindowModel
     /// Opens one of the detailed pages.
     let open: (DayWindowPage) -> Void
 
-    @State private var model = DayWindowModel()
     @State private var showsWeek = UITestMode.isOn && UserDefaults.standard.string(forKey: "FocusGuardUITestView") == "week"
     @State private var tickedAt = Date.now
     private var now: Date { max(tickedAt, OnScreen.shared.windowShownAt) }
     /// Where the pointer is, and where the sun was dragged to: seconds from the day's start.
     @State private var pointer: TimeInterval?
     @State private var sun: TimeInterval?
+    @State private var dragStart: TimeInterval?
     @State private var lit: String?
     @State private var picked: String?
     @State private var chosen: RidgeFinding.Kind?
@@ -51,7 +52,17 @@ struct DayWindow: View {
         .overlay(alignment: .bottom) { toast }
         .task(id: isOnScreen) { if isOnScreen { await model.load(appState, week: showsWeek) } }
         .onAppear(perform: rise)
-        .onChange(of: session?.id) { Task { await model.load(appState) } }
+        .task { await appState.permissions.refresh() }
+        .onChange(of: session?.id, initial: true) {
+            sun = nil
+            // The countdown and the climb are the day's.
+            if session != nil {
+                showsWeek = false
+                if model.date != nil { model.go(to: nil, appState) }
+            }
+            Task { await model.load(appState) }
+        }
+        .onChange(of: model.date) { sun = nil }
         .onReceive(NotificationCenter.default.publisher(for: .activityTotalsChanged)) { _ in Task { await model.load(appState, week: true) } }
         .repeating(every: .seconds(1), while: isOnScreen, id: 0) {
             tickedAt = .now
@@ -176,14 +187,19 @@ struct DayWindow: View {
         return HStack(spacing: 8) {
             Circle().fill(sky == .night ? Color(red: 0.96, green: 0.92, blue: 0.82) : sky == .gold ? .white : RidgeSky.sun)
                 .frame(width: 54, height: 54)
-                .contentShape(Circle())
-                .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("scene"))
-                    .onChanged { value in
-                        let share = Double(value.location.x / max(1, size.width))
-                        sun = min(end, max(shown.lowerBound, shown.lowerBound + share * (shown.upperBound - shown.lowerBound)))
-                    }
-                    .onEnded { _ in withAnimation(reduceMotion ? nil : .spring(duration: 0.5)) { sun = nil } })
+                .overlay {
+                    SidewaysDrag(onDrag: { moved in
+                        let from = dragStart ?? at, span = shown.upperBound - shown.lowerBound
+                        dragStart = from
+                        sun = min(end, max(shown.lowerBound, from + Double(moved / max(1, size.width)) * span))
+                    }, onEnd: {
+                        dragStart = nil
+                        withAnimation(reduceMotion ? nil : .spring(duration: 0.5)) { sun = nil }
+                    })
+                    .clipShape(Circle())
+                }
                 .help("Drag it back to see how the day went")
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Look back through the day")
                 .accessibilityValue(clock(at))
                 .accessibilityAdjustableAction { direction in
@@ -193,7 +209,6 @@ struct DayWindow: View {
             if sun != nil { label(clock(at)) }
         }
         .position(x: min(size.width - 48, max(48, x(at, size.width))) + (sun == nil ? 0 : 26), y: height)
-        .coordinateSpace(name: "scene")
     }
 
     // MARK: - Over it
@@ -228,6 +243,7 @@ struct DayWindow: View {
                 .font(.system(size: 15, weight: .medium))
             }
             .padding(.leading, 14)
+            .opacity(model.page == nil ? 0 : 1)
             .accessibilityElement(children: .combine)
         }
         .padding(.horizontal, 18)
@@ -239,6 +255,7 @@ struct DayWindow: View {
             choice(String(localized: "Day", comment: "One day, beside Week"), on: !showsWeek) { showsWeek = false }
             choice(String(localized: "Week"), on: showsWeek) {
                 showsWeek = true
+                sun = nil
                 Task { await model.load(appState, week: true) }
                 rise()
             }
@@ -328,6 +345,9 @@ struct DayWindow: View {
             Group {
                 if let session, isToday, !showsWeek {
                     DayLive(appState: appState, session: session, report: report, now: now)
+                } else if report == nil {
+                    // Not read yet: nothing rather than "0 of 7 days".
+                    Color.clear.frame(height: 1)
                 } else if showsWeek || !known.knowsUsual {
                     DayKnows(isNew: !known.knowsUsual, rows: DayWindowWords.known(known, name: model.name, clock: clock))
                 } else {
@@ -339,10 +359,12 @@ struct DayWindow: View {
     }
 
     private var findings: [RidgeFinding] { model.findings(known) }
-    private var current: RidgeFinding? { findings.first { $0.kind == chosen } ?? findings.first }
-    private var said: DayWindowWords.Said? {
-        guard let current, let page = model.page else { return nil }
-        return DayWindowWords.say(current.kind, page: page, known: known, name: model.name, clock: clock)
+    /// The one picked, or the first there are words for.
+    private var current: RidgeFinding? { findings.first { $0.kind == chosen && say($0) != nil } ?? findings.first { say($0) != nil } }
+    private var said: DayWindowWords.Said? { current.flatMap(say) }
+    private func say(_ finding: RidgeFinding) -> DayWindowWords.Said? {
+        guard let page = model.page else { return nil }
+        return DayWindowWords.say(finding.kind, page: page, known: known, name: model.name, clock: clock)
     }
 
     @ViewBuilder private var finding: some View {

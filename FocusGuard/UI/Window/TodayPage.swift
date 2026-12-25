@@ -23,11 +23,15 @@ struct TodayPage: View {
     @AppStorage(SettingsKeys.Goal.weekendsCount) private var weekendsCount = false
     @Environment(\.isOnScreen) private var isOnScreen
 
-    init(appState: AppState, onNavigate: @escaping (MainTab) -> Void) {
+    /// - Parameter day: the day to open on; nil is today.
+    init(appState: AppState, day: Date? = nil, onNavigate: @escaping (MainTab) -> Void) {
+        let today = Calendar.current.startOfDay(for: .now)
+        let back = day.flatMap { Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: $0), to: today).day } ?? 0
+        self._dayOffset = State(initialValue: max(0, back))
         self._appState = Bindable(wrappedValue: appState)
         self.onNavigate = onNavigate
         // Open on the day as last loaded; the fresh copy follows.
-        if let cached = appState.windowPages.today[Calendar.current.startOfDay(for: .now)] {
+        if back <= 0, let cached = appState.windowPages.today[today] {
             self._model = State(initialValue: cached.model)
             self._isFirstDay = State(initialValue: !cached.hasSessions)
             self._streak = State(initialValue: cached.streak)

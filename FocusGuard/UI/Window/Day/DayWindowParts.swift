@@ -428,6 +428,8 @@ struct DayWindowFooter: View {
     @State private var musicOpen = false
     @State private var confirmEnd = false
     @AppStorage("menu.lastSessionMinutes") private var lastMinutes = 0
+    /// The length picked in the earlier window.
+    @AppStorage(WindowDefaultsKey.sessionLength) private var windowMinutes = 0
     @AppStorage(SessionDefaultsKey.durationMinutes) private var defaultMinutes = 50
     @AppStorage(SessionDefaultsKey.label) private var defaultLabel = ""
 
@@ -464,7 +466,7 @@ struct DayWindowFooter: View {
     }
 
     private func offer() {
-        offered = CoachRules.sessionMinutes() ?? DayPanelWords.opening(suggested: suggested, usual: lastMinutes > 0 ? lastMinutes : defaultMinutes,
+        offered = CoachRules.sessionMinutes() ?? DayPanelWords.opening(suggested: suggested, usual: [lastMinutes, windowMinutes].first { $0 > 0 } ?? defaultMinutes,
                                                                        call: meeting?.start, now: now)
         minutes = offered
     }
@@ -501,7 +503,7 @@ struct DayWindowFooter: View {
     }
 
     @ViewBuilder private func finished(_ recap: SessionRecap) -> some View {
-        note(DayPanelWords.recap(longest: recap.longestZone, drift: recap.topDrift))
+        note(DayPanelWords.recap(longest: recap.longestZone, focused: recap.focused, drift: recap.topDrift))
         DayButton(title: String(localized: "Done", comment: "Button: dismisses the finished session's recap"), look: .quiet) { appState.recap = nil }.frame(width: 84)
         DayButton(title: String(localized: "Go again", comment: "Button: another session like the last"), look: .quiet) {
             appState.sessionManager.startSession(label: recap.session.label, plannedDurationMinutes: recap.plannedMinutes)

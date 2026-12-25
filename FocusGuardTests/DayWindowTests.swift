@@ -36,6 +36,7 @@ final class DayWindowTests: XCTestCase {
         XCTAssertEqual(Words.versus(worked: 100 * minute, usual: 97 * minute, isToday: true, knownDays: 20), "About your usual by now.")
         XCTAssertEqual(Words.versus(worked: 100 * minute, usual: 70 * minute, isToday: true, knownDays: 20), "30m more than usual by now.")
         XCTAssertEqual(Words.versus(worked: 100 * minute, usual: 160 * minute, isToday: false, knownDays: 20), "1h less than your usual day.")
+        XCTAssertEqual(Words.versus(worked: 5 * minute, usual: 300 * minute, isToday: false, knownDays: 20), "A day off, so there's nothing to compare.")
         XCTAssertEqual(Words.versus(worked: 0, usual: nil, isToday: true, knownDays: 1), "It has seen 1 working day, so it says little yet.")
         XCTAssertEqual(Words.versus(worked: 0, usual: nil, isToday: true, knownDays: 0), "It gets to know your days as you work.")
     }
@@ -51,6 +52,8 @@ final class DayWindowTests: XCTestCase {
         let new = Words.week(week, known: RidgeKnown(), now: 10 * hour) { _ in 310 * 60 }
         XCTAssertEqual(new.0, "Goal reached on 2 of 2 days.")
         XCTAssertEqual(new.1, "")
+        let monday = RidgeWeek(dates: dates, days: [dates[0]: day(7, worked: 0)], today: dates[0], names: [:])
+        XCTAssertEqual(Words.week(monday, known: known(), now: 60) { _ in 310 * 60 }.0, "No working day yet this week.", "Not 0 of 0")
     }
 
     // MARK: - Findings
@@ -101,6 +104,7 @@ final class DayWindowTests: XCTestCase {
         XCTAssertEqual(Words.look(.held(1500, app: "Xcode"), at: "14:20", name: { $0 }), "14:20, 25m in, Xcode")
         XCTAssertEqual(Words.look(.held(1500, app: nil), at: "14:20", name: { $0 }), "14:20, 25m in, a short look away")
         XCTAssertEqual(Words.look(.away(key: "x.com", kind: .distraction, 420), at: "14:20", name: { $0 }), "14:20, away on x.com, 7m")
+        XCTAssertEqual(Words.look(.waited(key: "x.com", 900), at: "14:20", name: { $0 }), "14:20, x.com while a tool worked, 15m")
         XCTAssertEqual(Words.look(.away(key: "zoom", kind: .call, 1800), at: "14:20", name: { $0 }), "14:20, in a call, 30m")
     }
 
@@ -114,6 +118,28 @@ final class DayWindowTests: XCTestCase {
         XCTAssertEqual(early.day.apps, ["xcode": 1800])
         XCTAssertEqual(whole.cut(at: 100 * hour).day.worked, whole.day.worked, "Never past now")
         XCTAssertEqual(whole.cut(at: -5).day.worked, 0)
+    }
+
+    /// The window moves by its background, and took the sun's drag with it.
+    func testDraggingTheSunDoesntMoveTheWindow() throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 200), styleMask: [.titled], backing: .buffered, defer: true)
+        window.isMovableByWindowBackground = true
+        var moved: [CGFloat] = [], ended = 0
+        window.contentView = NSHostingView(rootView: Circle().frame(width: 60, height: 60)
+            .overlay { SidewaysDrag(onDrag: { moved.append($0) }, onEnd: { ended += 1 }) }.frame(width: 400, height: 200))
+        window.contentView?.layoutSubtreeIfNeeded()
+        let hit = try XCTUnwrap(window.contentView?.hitTest(NSPoint(x: 200, y: 100)))
+        XCTAssertFalse(hit.mouseDownCanMoveWindow)
+        func event(_ type: NSEvent.EventType, _ x: CGFloat) throws -> NSEvent {
+            try XCTUnwrap(NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: 100), modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                                             context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        }
+        hit.mouseDown(with: try event(.leftMouseDown, 200))
+        hit.mouseDragged(with: try event(.leftMouseDragged, 150))
+        hit.mouseDragged(with: try event(.leftMouseDragged, 230))
+        hit.mouseUp(with: try event(.leftMouseUp, 230))
+        XCTAssertEqual(moved, [-50, 30])
+        XCTAssertEqual(ended, 1)
     }
 
     // MARK: - Memory
@@ -138,9 +164,30 @@ final class DayWindowTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: "ridge-memory-tests") }
         memory.save(defaults)
         XCTAssertEqual(RidgeMemory.load(defaults), memory)
-        memory.takeBack("notion.so")
+        memory.takeBack(to: RidgeMemory())
         XCTAssertTrue(memory.mayAsk(now: F.at(0, 10)))
         XCTAssertEqual(memory.leftAlone, [])
+    }
+
+    /// Taking back Tuesday's answer mustn't undo Monday's quiet, or what was said since.
+    func testTakingAnAnswerBackLeavesTheRestAlone() {
+        var memory = RidgeMemory()
+        memory.answered("notion.so", leaveIt: true, now: F.at(0, 9))
+        let before = memory
+        memory.answered("figma.com", leaveIt: true, now: F.at(8, 9))
+        memory.note(.bestHours, on: F.at(8, 0))
+        memory.takeBack(to: before)
+        XCTAssertEqual(memory.leftAlone, ["notion.so"])
+        XCTAssertFalse(memory.mayAsk(now: F.at(6, 9)))
+        XCTAssertEqual(memory.said[RidgeFinding.Kind.bestHours.rawValue], F.at(8, 0))
+    }
+
+    func testAnswersThatSatForSecondsAreNoFinding() {
+        var day = day(0, worked: 60)
+        day.sat = 40
+        XCTAssertEqual(RidgeFinding.all(on: day, known: known()).map(\.kind), [.longest], "Nothing is listed that has no words")
+        day.sat = 90
+        XCTAssertTrue(RidgeFinding.all(on: day, known: known()).contains { $0.kind == .sat })
     }
 
     func testEveryEarlierPageIsStillReachable() {

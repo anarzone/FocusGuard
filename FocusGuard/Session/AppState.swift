@@ -65,6 +65,7 @@ final class AppState {
     /// The day by the new rules, as the panel last read it.
     private(set) var day: RidgeReport?
     @ObservationIgnored private var refreshingDay = false
+    @ObservationIgnored private var refreshesDayAgain = false
     /// Summary of the session that just ended. The menu shows it until the
     /// user starts a break or another session, or it goes stale.
     var recap: SessionRecap?
@@ -362,13 +363,22 @@ final class AppState {
     /// The day as the new panel draws it, read again at most every 10 s while
     /// it's open. Never waits.
     func refreshDay(now: Date = .now, force: Bool = false) {
-        guard !refreshingDay, force || now.timeIntervalSince(day?.at ?? .distantPast) >= 10 else { return }
+        guard force || now.timeIntervalSince(day?.at ?? .distantPast) >= 10 else { return }
+        guard !refreshingDay else {
+            // Something changed while a read was under way: read once more after it.
+            if force { refreshesDayAgain = true }
+            return
+        }
         refreshingDay = true
         let runs = WaitLog.shared.runs, waits = WaitLog.shared.records, memory = RidgeMemory.load()
         Task {
             let report = await stats.ridge(now: now, runs: runs, waits: waits, leftAlone: memory.leftAlone, mayAsk: memory.mayAsk(now: now))
             if day != report { day = report }
             refreshingDay = false
+            if refreshesDayAgain {
+                refreshesDayAgain = false
+                refreshDay(force: true)
+            }
         }
     }
 
