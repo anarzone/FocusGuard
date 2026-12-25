@@ -12,14 +12,27 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# The Xcode the app is built with day to day. An older one let code through
+# here that it then couldn't compile, and the other way round.
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+
 jobs:
-  build-test:
+  # One Mac for everything that needs one: GitHub often has few free, and a
+  # run that asked for two failed when either didn't turn up. It builds once,
+  # so the click tests don't compile the app a second time.
+  mac:
     name: Build & Test
-    runs-on: macos-26
+    runs-on: xcode-27
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      # First, so a failing step can't leave the click tests without it.
+      - name: Allow UI automation without a password
+        run: sudo automationmodetool enable-automationmode-without-authentication || true
 
       - name: Show toolchain
         run: |
@@ -33,60 +46,68 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      # Override signing for CI runners — the GitHub-hosted runner has no
-      # access to the Personal Team cert that's pinned in project.yml. Ad-hoc
-      # signing produces a runnable binary for tests without needing certs.
-      - name: Build (ad-hoc signed)
+      # Ad-hoc signed: the runner has no access to the certificate pinned in
+      # project.yml. The click tests need a signature of some kind to run.
+      - name: Build the app and its tests
+        id: build
         run: |
           set -o pipefail
-          xcodebuild \
-            -project FocusGuard.xcodeproj \
-            -scheme FocusGuard \
-            -configuration Debug \
-            -destination 'platform=macOS' \
-            CODE_SIGN_IDENTITY="-" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            DEVELOPMENT_TEAM="" \
-            ENABLE_HARDENED_RUNTIME=NO \
-            build | xcbeautify --renderer github-actions || xcodebuild \
-            -project FocusGuard.xcodeproj \
-            -scheme FocusGuard \
-            -configuration Debug \
-            -destination 'platform=macOS' \
-            CODE_SIGN_IDENTITY="-" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            DEVELOPMENT_TEAM="" \
-            ENABLE_HARDENED_RUNTIME=NO \
-            build
+          for scheme in FocusGuard FocusGuardUITests; do
+            xcodebuild build-for-testing \
+              -project FocusGuard.xcodeproj \
+              -scheme "$scheme" \
+              -destination 'platform=macOS' \
+              -derivedDataPath build/ci \
+              CODE_SIGN_IDENTITY="-" \
+              DEVELOPMENT_TEAM="" \
+              ENABLE_HARDENED_RUNTIME=NO \
+              | xcbeautify --renderer github-actions
+          done
 
       # German and Azerbaijani must be complete, including strings the build
       # just found in the code.
       - name: Check translations
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 scripts/check-translations.py --built
 
-      - name: Run tests
+      - name: Unit tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           set -o pipefail
-          xcodebuild \
+          xcodebuild test-without-building \
             -project FocusGuard.xcodeproj \
             -scheme FocusGuard \
             -destination 'platform=macOS' \
-            CODE_SIGN_IDENTITY="-" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            DEVELOPMENT_TEAM="" \
-            ENABLE_HARDENED_RUNTIME=NO \
-            test
+            -derivedDataPath build/ci \
+            -resultBundlePath unit-tests.xcresult \
+            | xcbeautify --renderer github-actions
 
-      - name: Upload test results on failure
+      # Real mouse clicks on the window (FocusGuardUITests): catches anything
+      # lying over a control, which unit tests and accessibility presses miss.
+      # The app runs in UITestMode, an in-memory store with sample data. They
+      # run even when a unit test failed, so one run shows everything.
+      - name: Click tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          # The unit tests run inside the app and leave settings behind.
+          defaults delete com.anar.focusguard || true
+          xcodebuild test-without-building \
+            -project FocusGuard.xcodeproj \
+            -scheme FocusGuardUITests \
+            -destination 'platform=macOS' \
+            -derivedDataPath build/ci \
+            -resultBundlePath click-tests.xcresult \
+            | xcbeautify --renderer github-actions
+
+      - name: Upload results on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results
           path: |
-            ~/Library/Developer/Xcode/DerivedData/**/Logs/Test/*.xcresult
+            unit-tests.xcresult
+            click-tests.xcresult
           retention-days: 7
 
   # The browser extension's own logic (extension/chrome): plain Node tests,
@@ -96,53 +117,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
 
       - name: Run tests
         working-directory: extension/chrome
         run: npm test
-
-  # Real mouse clicks on the window (FocusGuardUITests): catches anything
-  # lying over a control, which unit tests and accessibility presses miss.
-  # The app runs in UITestMode, an in-memory store with sample data.
-  click-tests:
-    name: Click tests
-    runs-on: macos-26
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install xcodegen
-        run: brew install xcodegen
-
-      - name: Generate Xcode project
-        run: xcodegen generate
-
-      - name: Allow UI automation without a password
-        run: sudo automationmodetool enable-automationmode-without-authentication || true
-
-      - name: Run click tests
-        run: |
-          set -o pipefail
-          xcodebuild \
-            -project FocusGuard.xcodeproj \
-            -scheme FocusGuardUITests \
-            -destination 'platform=macOS' \
-            -resultBundlePath click-tests.xcresult \
-            CODE_SIGN_IDENTITY="-" \
-            DEVELOPMENT_TEAM="" \
-            ENABLE_HARDENED_RUNTIME=NO \
-            test
-
-      - name: Upload results on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: click-test-results
-          path: click-tests.xcresult
-          retention-days: 7
