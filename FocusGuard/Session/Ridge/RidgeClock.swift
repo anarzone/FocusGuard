@@ -9,8 +9,8 @@ enum RidgeClock {
     ///
     /// - Parameters:
     ///   - byHour: time in each clock hour (0–23), added up over the days.
-    ///   - keeping: the hour in use, kept for as long as it's still quiet, so
-    ///     the days don't move when a night gets an hour shorter.
+    ///   - keeping: the hour in use since launch, kept for as long as it's
+    ///     still quiet, so the days don't move when a night gets shorter.
     static func startHour(_ byHour: [TimeInterval], days: Int, keeping: Int? = nil) -> Int {
         let all = byHour.reduce(0, +)
         guard days >= RidgeRules.namingDays, byHour.count == 24, all > 0 else { return RidgeRules.startHour }
@@ -25,14 +25,17 @@ enum RidgeClock {
             run = quiet[hour % 24] ? (run.count == 0 ? hour : run.start, run.count + 1) : (0, 0)
             if run.count > best.count { best = run }
         }
-        return (best.start + best.count / 2) % 24
+        let middle = best.start + best.count / 2
+        // Someone up at five has their middle before midnight. Midnight is
+        // quiet too, and keeps the day under its own date.
+        return middle < 24 && best.start + best.count > 24 ? 0 : middle % 24
     }
 
     /// The day that `date` falls in: the calendar day it began on.
     static func day(of date: Date, startHour: Int, calendar: Calendar) -> Date {
         let day = calendar.startOfDay(for: date)
         guard date < start(of: day, startHour: startHour, calendar: calendar) else { return day }
-        return calendar.date(byAdding: .day, value: -1, to: day) ?? day
+        return calendar.startOfDay(-1, from: day)
     }
 
     /// When `day` starts. An hour the clocks skip starts right after it.

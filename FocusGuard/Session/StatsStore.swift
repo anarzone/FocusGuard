@@ -324,7 +324,7 @@ actor StatsStore {
             var working: [RidgeDay] = [], back = 0
             while working.count < RidgeRules.periodDays, back < Self.ridgeLookback {
                 let days = (1...Self.ridgeStep).reversed().map { calendar.startOfDay(-(back + $0), from: today) }
-                working = ridgeDays(context, days: days, runs: runs, span: span).filter(\.isWorking) + working
+                working = ridgeDays(context, days: days, now: now, runs: runs, span: span).filter(\.isWorking) + working
                 back += Self.ridgeStep
             }
             let known = RidgeKnown.make(working.map(withSat), leftAlone: leftAlone, mayAsk: mayAsk)
@@ -340,17 +340,24 @@ actor StatsStore {
     private static let ridgeStep = 14
     private static let ridgeLookback = 56
 
-    /// Finished `days` in order, reading only the ones not kept yet.
-    private func ridgeDays(_ context: ModelContext, days: [Date], runs: [RunRecord], span: (Date) -> DateInterval) -> [RidgeDay] {
+    /// Finished `days` in order, reading only the ones not kept yet. One is
+    /// kept half a day after it ended: a session or a tool's run still going
+    /// at its end is only known once it's over.
+    private func ridgeDays(_ context: ModelContext, days: [Date], now: Date, runs: [RunRecord],
+                           span: (Date) -> DateInterval) -> [RidgeDay] {
+        var fresh: [Date: RidgeDay] = [:]
         let missing = days.filter { ridged[$0] == nil }
         if let first = missing.first, let last = missing.last {
             let data = CoachDataReader.read(context, interval: DateInterval(start: span(first).start, end: span(last).end))
-            for day in missing { ridged[day] = .read(RidgeReader.input(day: day, span: span(day), data: data, runs: runs)) }
+            for day in missing {
+                fresh[day] = .read(RidgeReader.input(day: day, span: span(day), data: data, runs: runs))
+                if now.timeIntervalSince(span(day).end) >= 12 * 3600 { ridged[day] = fresh[day] }
+            }
             if ridged.count > keptDays {
                 for day in ridged.keys.sorted().prefix(ridged.count - keptDays) where !days.contains(day) { ridged[day] = nil }
             }
         }
-        return days.compactMap { ridged[$0] }
+        return days.compactMap { fresh[$0] ?? ridged[$0] }
     }
 
     /// From the kept summaries: work and distractions in each clock hour.

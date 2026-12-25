@@ -92,7 +92,7 @@ struct RidgeKnown: Equatable, Sendable {
             case start
             /// The habit doesn't fit before the next call; this does.
             case beforeCall
-            /// Nothing fits before it.
+            /// Nothing fits before it: this one, after the call.
             case afterCall
         }
 
@@ -105,9 +105,8 @@ struct RidgeKnown: Equatable, Sendable {
         let habit = lengths.filter { $0.started >= RidgeRules.tries && $0.share >= RidgeRules.finished }
             .max { ($0.started, $1.minutes) < ($1.started, $0.minutes) }
         let free = untilCall.map { $0 / 60 } ?? .infinity
-        if free < Double(RidgeRules.shortest) { return Suggestion(minutes: RidgeRules.shortest, reason: .afterCall) }
-        guard let habit else { return Suggestion(minutes: RidgeRules.shortest, reason: .start) }
-        return free < Double(habit.minutes) ? Suggestion(minutes: RidgeRules.shortest, reason: .beforeCall)
-            : Suggestion(minutes: habit.minutes, reason: .habit)
+        if let habit, free >= Double(habit.minutes) { return Suggestion(minutes: habit.minutes, reason: .habit) }
+        if free < Double(RidgeRules.shortest) { return Suggestion(minutes: habit?.minutes ?? RidgeRules.shortest, reason: .afterCall) }
+        return Suggestion(minutes: RidgeRules.shortest, reason: habit == nil ? .start : .beforeCall)
     }
 }

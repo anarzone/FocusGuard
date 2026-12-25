@@ -77,7 +77,8 @@ struct RidgeDay: Equatable, Sendable {
         }
     }
 
-    /// Distractions that began right after one app or site.
+    /// Distractions that began right after one app or site, itself no
+    /// distraction: going from one to the next is still the first one's doing.
     struct Lead: Equatable, Sendable {
         var times = 0
         var seconds: TimeInterval = 0
@@ -100,6 +101,7 @@ struct RidgeDay: Equatable, Sendable {
     /// How often each app and site was opened, distractions left out.
     var opened: [String: Int] = [:]
     var leads: [String: Lead] = [:]
+    /// Those `leads` count, together.
     var distractions = 0
     /// How long tools' answers sat while the user was on a distraction.
     var sat: TimeInterval = 0
@@ -131,11 +133,13 @@ extension RidgeDay {
             day.split(piece)
             if piece.kind != .distraction { day.opened[piece.key, default: 0] += 1 }
             guard piece.kind == .distraction, piece.seconds > RidgeRules.distraction, index > 0 else { continue }
-            var lead = day.leads[input.pieces[index - 1].key] ?? Lead()
+            let before = input.pieces[index - 1]
+            guard before.kind == .work || before.kind == .neutral, piece.start - before.end <= RidgeRules.grace else { continue }
+            var lead = day.leads[before.key] ?? Lead()
             lead.times += 1
             lead.seconds += piece.seconds
             lead.to[piece.key, default: 0] += 1
-            day.leads[input.pieces[index - 1].key] = lead
+            day.leads[before.key] = lead
             day.distractions += 1
         }
         day.worked = day.hours.reduce(0) { $0 + $1.worked }
@@ -204,9 +208,12 @@ extension RidgeDay {
         var out: [RidgeStretch] = []
         /// Time away and waiting since the last work.
         var gap: TimeInterval = 0, waited: TimeInterval = 0, last: TimeInterval = 0
+        /// The open stretch is over: what comes next didn't end it.
+        var isOver = false
         for piece in pieces {
             // Nothing tracked is time away too.
             if !out.isEmpty { gap += max(0, piece.start - last) }
+            if gap > RidgeRules.grace { isOver = true }
             last = max(last, piece.end)
             switch piece.kind {
             case .work:
@@ -219,12 +226,14 @@ extension RidgeDay {
                 }
                 gap = 0
                 waited = 0
+                isOver = false
             case .waiting:
                 waited += piece.seconds
             case .away(let kind):
                 gap += piece.seconds
-                if let open = out.indices.last, gap > RidgeRules.grace, out[open].endedBy == nil {
+                if let open = out.indices.last, gap > RidgeRules.grace, !isOver {
                     out[open].endedBy = RidgeStretch.End(key: piece.key, kind: kind, seconds: piece.seconds)
+                    isOver = true
                 }
             }
         }

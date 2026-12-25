@@ -144,6 +144,32 @@ final class RidgeTests: XCTestCase {
         XCTAssertEqual(day.leads["xcode"]?.to, ["x.com": 1])
     }
 
+    func testOnlyWorkOrSomethingNeutralLeadsOffAndOnlyRightBeforeIt() {
+        let day = read([piece(0, 20, .work), piece(20, 5, .distraction, "x.com"), piece(25, 5, .distraction, "youtube.com"),
+                        piece(30, 10, .call, "zoom"), piece(40, 5, .distraction, "x.com"),
+                        piece(45, 10, .work, "notes"), piece(120, 5, .distraction, "x.com")])
+        XCTAssertEqual(day.leads.keys.sorted(), ["xcode"], "Not x.com, not the call, not notes an hour before")
+        XCTAssertEqual(day.distractions, 1)
+    }
+
+    /// Going from one distraction to the next said "x.com leads you off" on no evidence.
+    func testOneDistractionAfterAnotherIsNeverTold() {
+        let days = (0..<20).map { index in
+            RidgeDay.read(RidgeInput(day: F.at(index, 0), pieces: [piece(0, 60, .work), piece(65, 5, .distraction, "x.com"),
+                                                                 piece(70, 5, .distraction, "youtube.com")]))
+        }
+        let known = RidgeKnown.make(days)
+        XCTAssertNil(known.leadsOff.found)
+        XCTAssertFalse(known.leadsOff.isTold)
+    }
+
+    func testLeavingTheMacIsntBlamedOnWhatCameNext() {
+        // Asleep for an hour, five seconds in the Finder, then work.
+        let day = read([piece(0, 30, .work), piece(90, 0.1, .neutral, "finder"), piece(90.1, 20, .work)])
+        XCTAssertEqual(day.stretches.count, 2)
+        XCTAssertNil(day.stretches.first?.endedBy)
+    }
+
     func testACallEndsAStretchAndIsNeitherWorkNorLost() {
         let day = read([piece(0, 20, .work), piece(20, 30, .call, "zoom"), piece(50, 10, .work)])
         XCTAssertEqual(day.stretches.map(\.endedBy?.kind), [.call, nil])
@@ -236,7 +262,12 @@ final class RidgeTests: XCTestCase {
         XCTAssertEqual(known.suggestion(), .init(minutes: 45, reason: .habit))
         XCTAssertEqual(known.suggestion(untilCall: 50 * 60), .init(minutes: 45, reason: .habit))
         XCTAssertEqual(known.suggestion(untilCall: 30 * 60), .init(minutes: 25, reason: .beforeCall))
-        XCTAssertEqual(known.suggestion(untilCall: 10 * 60), .init(minutes: 25, reason: .afterCall))
+        XCTAssertEqual(known.suggestion(untilCall: 10 * 60), .init(minutes: 45, reason: .afterCall))
+        // A short habit is offered where it fits, even just before a call.
+        var short = days
+        for index in short.indices { short[index].tries = [.init(minutes: 15, finished: true)] }
+        XCTAssertEqual(RidgeKnown.make(short).suggestion(untilCall: 20 * 60), .init(minutes: 15, reason: .habit))
+        XCTAssertEqual(RidgeKnown.make(short).suggestion(untilCall: 5 * 60), .init(minutes: 15, reason: .afterCall))
         // Started often and given up most times: not a habit to suggest.
         var given = days
         for index in given.indices { given[index].tries = [.init(minutes: 90, finished: index % 4 == 0), .init(minutes: 90, finished: false)] }
@@ -256,6 +287,9 @@ final class RidgeTests: XCTestCase {
         var office = [TimeInterval](repeating: 0, count: 24)
         for clock in 9..<18 { office[clock] = 3000 }
         XCTAssertEqual(RidgeClock.startHour(office, days: 20), 1, "The middle of 18:00 to 9:00")
+        var early = [TimeInterval](repeating: 0, count: 24)
+        for clock in 5..<14 { early[clock] = 3000 }
+        XCTAssertEqual(RidgeClock.startHour(early, days: 20), 0, "Up at five: a day keeps its own date")
         XCTAssertEqual(RidgeClock.startHour(Array(repeating: 60, count: 24), days: 20), 0, "Never quiet: the least busy, here the first")
         XCTAssertEqual(RidgeClock.startHour(late, days: 3), RidgeRules.startHour, "Too few days to say")
         XCTAssertEqual(RidgeClock.startHour([], days: 20), RidgeRules.startHour)
@@ -365,7 +399,7 @@ final class RidgeTests: XCTestCase {
         }
         try container.mainContext.save()
         let stats = StatsStore(container: container)
-        let now = F.at(10, 14)
+        let now = F.at(10, 20)
         let report = await stats.ridge(now: now, runs: [], waits: [], calendar: calendar)
         XCTAssertTrue((3...9).contains(report.startHour))
         XCTAssertEqual(report.known.days.count, 10)
@@ -373,6 +407,18 @@ final class RidgeTests: XCTestCase {
         XCTAssertEqual(report.today.worked, 0)
         XCTAssertFalse(report.logLine.contains("Xcode") || report.logLine.contains("secret"), "Counts only")
         XCTAssertTrue(report.logLine.hasPrefix("days:10 stretches:70"), report.logLine)
+
+        // One still running when the day turned counts once it has ended.
+        let late = Session(startedAt: F.at(9, 23), plannedDurationMinutes: 45)
+        container.mainContext.insert(late)
+        try container.mainContext.save()
+        let early = StatsStore(container: container)
+        let before = await early.ridge(now: F.at(10, 7), runs: [], waits: [], calendar: calendar)
+        XCTAssertEqual(before.known.days.last?.tries, [])
+        late.endedAt = F.at(9, 23, 45)
+        try container.mainContext.save()
+        let after = await early.ridge(now: F.at(10, 8), runs: [], waits: [], calendar: calendar)
+        XCTAssertEqual(after.known.days.last?.tries, [.init(minutes: 45, finished: true)])
 
         last?.classification = .distraction
         try container.mainContext.save()
