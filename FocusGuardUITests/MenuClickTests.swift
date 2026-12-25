@@ -9,7 +9,7 @@ final class MenuClickTests: XCTestCase {
 
     private func launch(classic: Bool = false) {
         app = XCUIApplication()
-        app.launchArguments = ["-FocusGuardUITesting", "-FocusGuardUITestMenu", "YES", "-menu.classic", classic ? "YES" : "NO",
+        app.launchArguments = ["-FocusGuardUITesting", "-FocusGuardUITestMenu", "YES", "-menu.classic", classic ? "<true/>" : "<false/>",
                                "-calendarAutostart.enabled", "NO", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         XCTAssertTrue(window.waitForExistence(timeout: 15), "The panel didn't open")
@@ -59,9 +59,8 @@ final class MenuClickTests: XCTestCase {
         shoot("menu-done")
         click(window.buttons["Take a 5-minute break"].firstMatch)
         waitForText("On a break until", "The break didn't start")
+        // The break's own full screen lies over the panel from here on.
         shoot("menu-break")
-        click(button("End break"))
-        XCTAssertTrue(button("Start focus").waitForExistence(timeout: 6), "The break didn't end")
     }
 
     func testAnOpenSessionCountsUp() {
@@ -71,6 +70,7 @@ final class MenuClickTests: XCTestCase {
         click(button("Start focus"))
         waitForText("0:0", "It doesn't count from zero")
         click(button("End now"))
+        XCTAssertTrue(button("Go again").waitForExistence(timeout: 6), "End now didn't end it")
     }
 
     /// What isn't about now is behind the "…", and so is the way back.

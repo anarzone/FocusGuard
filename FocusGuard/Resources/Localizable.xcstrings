@@ -434,6 +434,23 @@
         }
       }
     },
+    "%@ into this session" : {
+      "comment" : "A duration: 12m into this session",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu sessiyada %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seit %@ in dieser Session"
+          }
+        }
+      }
+    },
     "%@ is back" : {
       "comment" : "An app was brought back to the front",
       "localizations" : {
@@ -18758,6 +18775,22 @@
         }
       }
     },
+    "End the break and start %@" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fasiləni bitir və %@ başla"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause beenden und %@ starten"
+          }
+        }
+      }
+    },
     "End Work focus" : {
       "localizations" : {
         "az" : {
@@ -26254,6 +26287,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Längster Flow"
+          }
+        }
+      }
+    },
+    "Longest stretch %@. Most drift: %@, %@." : {
+      "comment" : "A duration, an app or site, and how long the user spent there",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ən uzun fokus %1$@. Ən çox yayındıran: %2$@, %3$@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Längste Phase %1$@. Am meisten abgelenkt: %2$@, %3$@."
+          }
+        }
+      }
+    },
+    "Longest stretch %@. No drift." : {
+      "comment" : "A duration",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ən uzun fokus %@. Diqqət yayınmayıb."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Längste Phase %@. Keine Ablenkung."
           }
         }
       }
@@ -41967,6 +42034,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieses Limit konnte nicht festgelegt werden. Versuch es unter Einstellungen › Blockieren."
+          }
+        }
+      }
+    },
+    "That runs past %@, when you have something." : {
+      "comment" : "A time: the next meeting's",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu, %@ saatından sonraya keçir, həmin vaxt işiniz var."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das geht über %@ hinaus, da hast du etwas vor."
           }
         }
       }

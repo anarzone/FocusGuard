@@ -17,10 +17,16 @@ struct DayPanel: View {
     let dismiss: () -> Void
 
     @AppStorage(DayPanel.classicKey) private var classic = false
+    @AppStorage("menu.lastSessionMinutes") private var lastMinutes = 0
+    @AppStorage(SessionDefaultsKey.durationMinutes) private var defaultMinutes = 50
+    @AppStorage(SessionDefaultsKey.label) private var defaultLabel = ""
+    var entitlements: Entitlements = .shared
     @State private var showsRuler = false
     /// The length it opened on. While that's still picked, a better one may
-    /// take its place (the day has been read, a meeting came up).
+    /// take its place (the day has been read, a meeting came up); one the
+    /// user picked stays until they start.
     @State private var offered = 0
+    @State private var showsDebriefOffer = false
     @State private var showsGoal = false
     @State private var risen = 1.0
     @ReduceMotion private var reduceMotion
@@ -36,7 +42,7 @@ struct DayPanel: View {
                 case .ready:                        ready
                 case .session(let session, let drift): running(session, drift: drift)
                 case .recap(let recap):             finished(recap)
-                case .onBreak:                      resting
+                case .onBreak(let state):           resting(state)
                 }
             }
             if FeatureFlags.music, !appState.music.availableServices.isEmpty { musicRow }
@@ -45,10 +51,15 @@ struct DayPanel: View {
         .onAppear(perform: rise)
         .onChange(of: OnScreen.shared.menuShownAt) {
             rise()
-            offer()
+            if minutes == offered { offer() }
         }
         .onChange(of: suggested, initial: true) { if minutes == offered || offered == 0 { offer() } }
-        .onChange(of: appState.sessionManager.currentSession?.id) { showsRuler = false }
+        .onChange(of: goal, initial: true) { if !goal.isEmpty { showsGoal = true } }
+        .onChange(of: appState.sessionManager.currentSession?.id) {
+            showsGoal = false
+            showsDebriefOffer = false
+            offer()
+        }
     }
 
     // MARK: - The day
@@ -71,7 +82,7 @@ struct DayPanel: View {
             }
             let ran = appState.sessionManager.runningSeconds(for: session, now: now)
             let shown = session.plannedDurationMinutes.map { Double($0 * 60) - ran } ?? ran
-            return .session(shown: shown, unbroken: report?.unbroken, paused: session.pausedAt != nil)
+            return .session(shown: shown, ran: ran, unbroken: report?.unbroken, paused: session.pausedAt != nil)
         case .recap(let recap):
             let paused = recap.session.pausedSeconds
             return .done(ran: recap.endedAt.timeIntervalSince(recap.startedAt) - paused, worked: worked, goal: goalSeconds)
@@ -92,10 +103,12 @@ struct DayPanel: View {
         withAnimation(.spring(response: 0.7, dampingFraction: 0.8)) { risen = 1 }
     }
 
-    /// Opens on the experiment's length while one runs, or the one the user
-    /// really finishes.
+    /// Opens on the experiment's length while one runs, then the one the user
+    /// really finishes. Until that's known: the last one, or the one set in
+    /// Settings, cut short for a meeting.
     private func offer() {
-        offered = CoachRules.sessionMinutes() ?? suggested.minutes
+        offered = CoachRules.sessionMinutes() ?? DayPanelWords.opening(suggested: suggested, usual: lastMinutes > 0 ? lastMinutes : defaultMinutes,
+                                                                       call: meeting?.start, now: now)
         minutes = offered
         showsRuler = false
     }
@@ -103,7 +116,7 @@ struct DayPanel: View {
     // MARK: - Ready
 
     private var meeting: NextMeeting? {
-        appState.integrations.nextMeeting.flatMap { $0.isShown(at: now) || $0.start.timeIntervalSince(now) < 3 * 3600 ? $0 : nil }
+        appState.integrations.nextMeeting.flatMap { $0.start > now && $0.start.timeIntervalSince(now) < 3 * 3600 ? $0 : nil }
     }
 
     private var suggested: RidgeKnown.Suggestion { known.suggestion(untilCall: meeting?.start.timeIntervalSince(now)) }
@@ -122,14 +135,19 @@ struct DayPanel: View {
                             onNotNow: { appState.habits.dismissAutoStartOffer() },
                             onStop: { appState.habits.stopOfferingAutoStart() })
         }
-        if FeatureFlags.debrief, showsGoal || !goal.isEmpty {
+        if let meeting, meeting.isShown(at: now) { NextMeetingRow(meeting: meeting, now: now) }
+        if FeatureFlags.debrief, showsGoal, !entitlements.isUnlocked(.debrief) {
+            LockedProRow(feature: .debrief, title: String(localized: "Add a goal for this session"),
+                         detail: String(localized: "Say what the session is for. When it ends, the debrief checks whether you got there."),
+                         systemImage: "scope")
+        } else if FeatureFlags.debrief, showsGoal {
             SessionGoalField(goal: $goal, suggestions: goalSuggestions, onPick: { suggestion in
                 appState.integrations.goalPicked(suggestion)
                 DecisionLog.shared.notePicked(kind: suggestion.logKind, position: goalSuggestions.firstIndex(of: suggestion) ?? 0,
                                               text: suggestion.text)
             }, onSubmit: start)
         }
-        DayLengths(minutes: $minutes, known: known, suggested: suggested, call: meeting?.start, now: now, showsRuler: showsRuler)
+        DayLengths(minutes: $minutes, known: known, suggested: suggested, own: offered, call: meeting?.start, now: now, showsRuler: showsRuler)
         DayButton(title: String(localized: "Start focus"), look: .go, action: start)
     }
 
@@ -147,15 +165,20 @@ struct DayPanel: View {
                 appState.backToWork()
                 dismiss()
             }
-            DayButton(title: wait > 0 ? String(localized: "It's for work · \(wait) s") : String(localized: "It's for work"), look: .quiet, height: 36) {
-                appState.allowCurrentDriftForSession()
+            HStack(spacing: 8) {
+                DayButton(title: String(localized: "End now"), look: .quiet, height: 36) { appState.sessionManager.stopSession() }
+                DayButton(title: wait > 0 ? String(localized: "It's for work · \(wait) s") : String(localized: "It's for work"), look: .quiet, height: 36) {
+                    appState.allowCurrentDriftForSession()
+                }
+                .disabled(wait > 0)
+                .help("Stop nudging about \(drift.displayName) until this session ends.")
             }
-            .disabled(wait > 0)
-            .help("Stop nudging about \(drift.displayName) until this session ends.")
             if let blocksAt = drift.blocksAt, blocksAt > now {
                 let left = Int(blocksAt.timeIntervalSince(now).rounded(.up))
                 note(drift.pausesTab ? String(localized: "\(drift.displayName) pauses in \(left) s", comment: "A site, then seconds")
                                      : String(localized: "The screen blocks in \(left) s"))
+            } else {
+                note(String(localized: "\(drift.displayName) for \(SessionClock.format(Double(away)))", comment: "A site or app the user drifted to, then how long: x.com for 0:36"))
             }
         }
         if drift == nil || appState.habits.currentCall != nil {
@@ -173,20 +196,31 @@ struct DayPanel: View {
     // MARK: - After one
 
     @ViewBuilder private func finished(_ recap: SessionRecap) -> some View {
-        let next = recap.nextSessionMinutes
-        if FeatureFlags.taskGoals, let goal = recap.session.goal, let link = appState.integrations.taskLinks[recap.session.id] {
+        if FeatureFlags.taskGoals, entitlements.isUnlocked(.taskGoals), let goal = recap.session.goal, let link = appState.integrations.taskLinks[recap.session.id] {
             let id = recap.session.id
             TaskGoalCard(goal: goal, verdict: recap.session.goalVerdict, link: link, note: appState.integrations.tickNotes[id],
                          onVerdict: { appState.debriefs.correct(recap.session, to: $0) },
                          onUndo: { Task { await appState.integrations.undoTick(session: id) } },
                          onTick: { Task { await appState.integrations.tickOff(session: id) } })
         }
+        if showsDebriefOffer, !entitlements.isUnlocked(.debrief) {
+            LockedProRow(feature: .debrief, title: String(localized: "Debrief this session"),
+                         detail: String(localized: "What you did, where you drifted, and one thing to try next time."), systemImage: "sparkles",
+                         onTrialStarted: {
+                             appState.debriefs.write(for: recap.session)
+                             pane = .debrief
+                         })
+        }
+        if FeatureFlags.taskGoals, entitlements.isUnlocked(.taskGoals), let next = appState.integrations.nextTasks[recap.session.id] {
+            NextTaskRow(item: next, minutes: minutes) { start(task: next) }
+        }
+        note(DayPanelWords.recap(longest: recap.longestZone, drift: recap.topDrift))
         HStack(spacing: 8) {
             DayButton(title: String(localized: "Go again", comment: "Button: another session like the last"), look: .quiet) {
-                appState.sessionManager.startSession(label: recap.session.label, plannedDurationMinutes: next)
+                appState.sessionManager.startSession(label: recap.session.label, plannedDurationMinutes: recap.plannedMinutes)
             }
             .frame(width: 112)
-            .help("Start \(DayPanelWords.duration(Double(next * 60)))")
+            .help(recap.plannedMinutes.map { DayPanelWords.duration(Double($0 * 60)) } ?? String(localized: "Open-ended"))
             DayButton(title: String(localized: "Take \(recap.suggestedBreakMinutes)", comment: "Button: a break of this many minutes"), look: .strong) {
                 appState.startBreak(durationMinutes: recap.suggestedBreakMinutes)
             }
@@ -202,19 +236,32 @@ struct DayPanel: View {
         .buttonStyle(.plain)
     }
 
-    private var resting: some View {
+    /// Starts on the next task: it's the new session's goal.
+    private func start(task item: TaskItem) {
+        goal = String(item.title.prefix(SessionGoal.maxLength))
+        appState.integrations.pick(item)
+        start()
+    }
+
+    /// The next one's length, from a break.
+    private var afterBreak: Int { minutes > 0 ? minutes : defaultMinutes }
+
+    @ViewBuilder private func resting(_ state: BreakState) -> some View {
         HStack(spacing: 8) {
             DayButton(title: String(localized: "5 more min"), look: .quiet) { appState.breakManager.extend(byMinutes: 5) }
                 .frame(width: 112)
             DayButton(title: String(localized: "End break"), look: .strong) { appState.breakManager.skip() }
                 .disabled(!appState.breakManager.canEndEarly)
         }
+        note(BreakTips.tip(for: state.startedAt))
     }
 
     private func note(_ text: String) -> some View {
         Text(text)
             .font(.system(size: 12).monospacedDigit())
             .foregroundStyle(Theme.secondaryText)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
     }
 
@@ -222,7 +269,9 @@ struct DayPanel: View {
 
     private var musicRow: some View {
         let music = appState.music, track = music.player.nowPlaying, playlist = music.selected
-        let line = track?.artist ?? (playlist == nil ? String(localized: "Pick a playlist") : String(localized: "Starts with your session"))
+        var idle = playlist == nil ? String(localized: "Pick a playlist") : String(localized: "Nothing playing")
+        if playlist != nil, case .ready = phase { idle = String(localized: "Starts with your session") }
+        let line = track?.artist ?? idle
         return DayMusicRow(cover: track?.artworkURL ?? playlist?.imageURL, title: track?.title ?? playlist?.title ?? String(localized: "Music"),
                            line: line, isPlaying: track?.isPlaying == true, isOpen: musicOpen, onOpen: { musicOpen.toggle() },
                            onPlay: track == nil && playlist == nil ? nil : {
@@ -257,20 +306,30 @@ struct DayPanel: View {
                 }
             }
             if FeatureFlags.debrief { Button("Say what it's for…") { showsGoal = true } }
-        case .session(let session, _):
+        case .session(let session, let drift):
+            if drift != nil, appState.habits.currentCall == nil { Button("Pause") { appState.sessionManager.pauseSession() } }
             if session.plannedDurationMinutes != nil {
                 Button("5 more min") { appState.sessionManager.extendSession(byMinutes: 5) }
             }
         case .recap:
-            if FeatureFlags.debrief { Button("How it went") { pane = .debrief } }
+            if FeatureFlags.debrief {
+                Button("How it went") { if entitlements.isUnlocked(.debrief) { pane = .debrief } else { showsDebriefOffer = true } }
+            }
         case .onBreak:
+            if appState.breakManager.canEndEarly {
+                Button("End the break and start \(DayPanelWords.duration(Double(afterBreak * 60)))") {
+                    appState.breakManager.skip()
+                    lastMinutes = afterBreak
+                    appState.sessionManager.startSession(label: defaultLabel.isEmpty ? nil : defaultLabel, plannedDurationMinutes: afterBreak)
+                }
+            }
             Button("Breathe") {
                 appState.breakOverlay.present(breakManager: appState.breakManager)
                 dismiss()
             }
         }
         if let front = appState.tracker.currentSnapshot {
-            Section("In front: \(front.appName), \(categoryName(front.classification))") {}
+            Text("In front: \(front.appName), \(categoryName(front.classification))")
         }
         Section {
             ForEach(MenuPane.header) { item in
@@ -285,10 +344,7 @@ struct DayPanel: View {
             recentItems
         }
         Section {
-            Button("Use the earlier menu") {
-                if minutes <= 0 { minutes = suggested.minutes }
-                classic = true
-            }
+            Button("Use the earlier menu") { classic = true }
             Button("Quit FocusGuard") {
                 appState.tracker.flush()
                 NSApplication.shared.terminate(nil)
@@ -296,12 +352,15 @@ struct DayPanel: View {
         }
     }
 
-    /// Cards let go by today, each with its own buttons.
+    /// Cards let go by today, each with its button while that still makes sense.
     @ViewBuilder private var recentItems: some View {
-        if let recents = appState.island?.recents, !recents.today(now: now).isEmpty {
+        let items = appState.island?.recents.today(now: now) ?? []
+        let isBusy = appState.sessionManager.currentSession != nil || appState.breakManager.isOnBreak
+        if let recents = appState.island?.recents, !items.isEmpty {
             Menu("Recent") {
-                ForEach(recents.today(now: now)) { item in
-                    if let button = item.button, !item.answered {
+                ForEach(items) { item in
+                    // Only what still makes sense to press.
+                    if let button = IslandRecents.button(for: item, now: now, busy: isBusy) {
                         Button("\(item.title) · \(button.title)") {
                             dismiss()
                             recents.noteAnswered(key: item.key)

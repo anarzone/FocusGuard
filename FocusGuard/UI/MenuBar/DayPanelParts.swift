@@ -60,18 +60,19 @@ struct DayLengths: View {
     @Binding var minutes: Int
     let known: RidgeKnown
     let suggested: RidgeKnown.Suggestion
+    /// The length the panel opened on.
+    let own: Int
     let call: Date?
     let now: Date
     var showsRuler = false
 
     var body: some View {
-        let lengths = DayPanelWords.lengths(known: known, own: minutes)
         VStack(spacing: 10) {
-            if showsRuler || !lengths.contains(minutes) {
+            if showsRuler {
                 LengthRuler(minutes: $minutes).padding(.top, 4)
             } else {
                 HStack(spacing: 4) {
-                    ForEach(lengths, id: \.self) { length in button(length) }
+                    ForEach(DayPanelWords.lengths(known: known, own: own), id: \.self) { length in button(length) }
                 }
             }
             Text(DayPanelWords.reason(for: minutes, known: known, suggested: suggested, call: call, now: now))

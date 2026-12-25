@@ -16,9 +16,11 @@ final class DayPanelTests: XCTestCase {
     }
 
     func testASessionSaysHowLongIsLeftAndHowLongItsBeenUnbroken() {
-        XCTAssertEqual(DayPanelWords.session(shown: 31 * minute + 12, unbroken: 28 * minute + 40, paused: false), .init(big: "31:12", under: "28m unbroken"))
-        XCTAssertEqual(DayPanelWords.session(shown: 45 * minute, unbroken: nil, paused: false).under, "Just started")
-        XCTAssertEqual(DayPanelWords.session(shown: 45 * minute, unbroken: 600, paused: true).under, "Paused")
+        XCTAssertEqual(DayPanelWords.session(shown: 31 * minute + 12, ran: 14 * minute, unbroken: 28 * minute + 40, paused: false), .init(big: "31:12", under: "28m unbroken"))
+        XCTAssertEqual(DayPanelWords.session(shown: 45 * minute, ran: 20, unbroken: nil, paused: false).under, "Just started")
+        XCTAssertEqual(DayPanelWords.session(shown: 5 * minute, ran: 40 * minute, unbroken: nil, paused: false).under, "40m into this session",
+                       "Back from something: not just started")
+        XCTAssertEqual(DayPanelWords.session(shown: 45 * minute, ran: 600, unbroken: 600, paused: true).under, "Paused")
     }
 
     /// A minute away ends a stretch, so that's what it says, and only then.
@@ -53,6 +55,7 @@ final class DayPanelTests: XCTestCase {
         XCTAssertEqual(reason(45, mine), "Your usual. You finish it 9 times in 10.")
         XCTAssertEqual(reason(45, mine, call: soon), "Your usual. You finish it 9 times in 10. It fits before \(menuClock(soon)).")
         XCTAssertEqual(reason(90, mine), "Until \(menuClock(now.addingTimeInterval(90 * minute))).")
+        XCTAssertEqual(reason(90, mine, call: soon), "That runs past \(menuClock(soon)), when you have something.")
         XCTAssertEqual(reason(0, mine), "No end. It counts up until you stop.")
         XCTAssertEqual(reason(25, known([])), "A short one to start with. It learns what you finish.")
         let nearer = now.addingTimeInterval(30 * minute), next = now.addingTimeInterval(10 * minute)
@@ -68,12 +71,28 @@ final class DayPanelTests: XCTestCase {
         XCTAssertEqual(DayPanelWords.odds(for: 0, known: mine), "no end")
     }
 
-    func testFourLengthsWithTheUsersOwnAmongThem() {
+    func testFourLengthsWithTheOneItOpenedOnAmongThem() {
         XCTAssertEqual(DayPanelWords.lengths(known: known([(45, 9, 10)]), own: 45), [25, 45, 90, 0])
-        XCTAssertEqual(DayPanelWords.lengths(known: known([(120, 9, 10)]), own: 45), [25, 90, 120, 0])
+        XCTAssertEqual(DayPanelWords.lengths(known: known([(120, 9, 10)]), own: 120), [25, 90, 120, 0])
         XCTAssertEqual(DayPanelWords.lengths(known: known([]), own: 25), [25, 50, 90, 0])
-        XCTAssertEqual(DayPanelWords.lengths(known: known([]), own: 35), [25, 35, 90, 0])
-        XCTAssertEqual(DayPanelWords.lengths(known: known([(25, 9, 10)]), own: 0), [25, 50, 90, 0])
+        XCTAssertEqual(DayPanelWords.lengths(known: known([(45, 9, 10)]), own: 40), [25, 40, 90, 0], "An experiment's length")
+        XCTAssertEqual(DayPanelWords.lengths(known: known([(45, 9, 10)]), own: 25), [25, 45, 90, 0], "Short for a meeting: the usual one stays")
+    }
+
+    func testItOpensOnTheUsersHabitOrTheirSetting() {
+        func opening(_ known: RidgeKnown, usual: Int, callIn minutes: Double? = nil) -> Int {
+            let call = minutes.map { now.addingTimeInterval($0 * minute) }
+            return DayPanelWords.opening(suggested: known.suggestion(untilCall: call?.timeIntervalSince(now)), usual: usual, call: call, now: now)
+        }
+        XCTAssertEqual(opening(known([(45, 9, 10)]), usual: 60), 45)
+        XCTAssertEqual(opening(known([]), usual: 50), 50, "Nothing known: the length they set, not 25")
+        XCTAssertEqual(opening(known([(45, 9, 10)]), usual: 60, callIn: 30), 25)
+        XCTAssertLessThanOrEqual(opening(known([]), usual: 50, callIn: 40), 40)
+    }
+
+    func testARecapInOneLine() {
+        XCTAssertEqual(DayPanelWords.recap(longest: 28 * minute, drift: ("x.com", 4 * minute)), "Longest stretch 28m. Most drift: x.com, 4m.")
+        XCTAssertEqual(DayPanelWords.recap(longest: 45 * minute, drift: nil), "Longest stretch 45m. No drift.")
     }
 
     // MARK: - The picture

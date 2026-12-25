@@ -97,7 +97,8 @@ struct MenuBarView: View {
         .environment(\.isOnScreen, OnScreen.shared.menu)
         .preference(key: MenuLeadingExtensionKey.self, value: musicOpen ? MusicPane.width + 6 : 0)
         .task { await permissions.refresh() }
-        .onAppear(perform: restoreLength)
+        .onAppear { if classic { restoreLength() } }
+        .onChange(of: classic) { if classic { restoreLength() } }
         .onAppear { appState.refreshMenuStats(force: true) }
         .onAppear { if !classic { appState.refreshDay(force: true) } }
         .onAppear(perform: refreshGoalSuggestions)
@@ -124,9 +125,11 @@ struct MenuBarView: View {
             // Follow Spotify while the music pane is open, and in a session for
             // the header's playing indicator.
             let music = appState.music
-            if musicOpen || !classic {
+            if musicOpen {
                 music.player.refresh(every: 1)
-            } else if appState.sessionManager.currentSession != nil {
+            } else if appState.sessionManager.currentSession != nil || (!classic && music.selected != nil) {
+                // Asking a player the user never chose could bring up
+                // macOS's question about controlling it.
                 music.player.refresh()
             }
             if let owner = music.sessionService, owner != music.service {

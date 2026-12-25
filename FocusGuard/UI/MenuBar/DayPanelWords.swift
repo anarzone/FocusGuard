@@ -11,14 +11,18 @@ struct DayPanelWords: Equatable {
         DayPanelWords(big: duration(worked), under: toGoal(worked: worked, goal: goal))
     }
 
-    static func session(shown: TimeInterval, unbroken: TimeInterval?, paused: Bool) -> DayPanelWords {
+    /// `ran` is the session's own time, without pauses.
+    static func session(shown: TimeInterval, ran: TimeInterval, unbroken: TimeInterval?, paused: Bool) -> DayPanelWords {
         let under: String
         if paused {
             under = String(localized: "Paused")
         } else if let unbroken, unbroken >= 60 {
             under = String(localized: "\(duration(unbroken)) unbroken", comment: "A duration: 28m unbroken, focus without a break")
-        } else {
+        } else if ran < RidgeRules.solid {
             under = String(localized: "Just started")
+        } else {
+            // Back from something, or in an app that's neither: no stretch yet.
+            under = String(localized: "\(duration(ran)) into this session", comment: "A duration: 12m into this session")
         }
         return DayPanelWords(big: SessionClock.format(shown), under: under)
     }
@@ -51,6 +55,14 @@ struct DayPanelWords: Equatable {
         DayPanelWords(big: SessionClock.format(left), under: String(localized: "On a break until \(menuClock(until))"))
     }
 
+    /// How the session went, in one line.
+    static func recap(longest: TimeInterval, drift: (name: String, seconds: TimeInterval)?) -> String {
+        let longest = duration(longest)
+        guard let drift else { return String(localized: "Longest stretch \(longest). No drift.", comment: "A duration") }
+        return String(localized: "Longest stretch \(longest). Most drift: \(drift.name), \(duration(max(60, drift.seconds))).",
+                      comment: "A duration, an app or site, and how long the user spent there")
+    }
+
     private static func toGoal(worked: TimeInterval, goal: TimeInterval) -> String {
         worked >= goal ? String(localized: "Goal reached")
             : String(localized: "\(duration((goal - worked + 59).rounded(.down))) to your goal", comment: "A duration: 44m to your goal")
@@ -60,11 +72,22 @@ struct DayPanelWords: Equatable {
 
     // MARK: The length
 
+    /// What the panel opens on: the length the user finishes, or until that's
+    /// known the `usual` one, cut short for a meeting.
+    static func opening(suggested: RidgeKnown.Suggestion, usual: Int, call: Date?, now: Date) -> Int {
+        guard suggested.reason == .start else { return suggested.minutes }
+        return call.flatMap { MeetingFit.minutes(usual, now: now, meeting: $0) } ?? usual
+    }
+
     /// Why this length, or when it would end if the user picked another.
     static func reason(for minutes: Int, known: RidgeKnown, suggested: RidgeKnown.Suggestion, call: Date?, now: Date) -> String {
         guard minutes > 0 else { return String(localized: "No end. It counts up until you stop.") }
         guard minutes == suggested.minutes else {
-            return String(localized: "Until \(menuClock(now.addingTimeInterval(Double(minutes * 60)))).", comment: "When the session being set up would end: Until 17:51.")
+            let end = now.addingTimeInterval(Double(minutes * 60))
+            if let call, end > call {
+                return String(localized: "That runs past \(menuClock(call)), when you have something.", comment: "A time: the next meeting's")
+            }
+            return String(localized: "Until \(menuClock(end)).", comment: "When the session being set up would end: Until 17:51.")
         }
         let at = call.map(menuClock) ?? ""
         switch suggested.reason {
@@ -91,10 +114,11 @@ struct DayPanelWords: Equatable {
     }
 
     /// A short one, the user's own, a long one, and one with no end.
+    ///
+    /// - Parameter own: the length the panel opened on, always among them.
     static func lengths(known: RidgeKnown, own: Int) -> [Int] {
-        var middle = known.suggestion().minutes
-        if middle == 25 || middle == 90 { middle = own }
-        if middle == 25 || middle == 90 || middle <= 0 { middle = 50 }
+        let taken = [25, 90, 0]
+        let middle = [own, known.suggestion().minutes].first { !taken.contains($0) } ?? 50
         return [25, middle, 90].sorted() + [0]
     }
 }
