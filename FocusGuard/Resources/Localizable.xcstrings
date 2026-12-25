@@ -5500,7 +5500,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, die gilt es zu schlagen"
+            "value" : "%@, dein Bestwert"
           }
         }
       }
@@ -30195,7 +30195,7 @@
         "az" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "sonsuz"
+            "value" : "müddətsiz"
           }
         },
         "de" : {

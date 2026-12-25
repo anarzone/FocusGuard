@@ -135,7 +135,8 @@ struct DayShares: View {
                         Capsule().fill(RidgeSky.bar).frame(width: max(6, room.size.width * share.seconds / most))
                     }
                     .frame(height: 9)
-                    Text(DayPanelWords.duration(share.seconds)).font(.system(size: 14, weight: .semibold).monospacedDigit()).frame(width: 66, alignment: .trailing)
+                    Text(DayPanelWords.duration(share.seconds)).font(.system(size: 14, weight: .semibold).monospacedDigit())
+                        .lineLimit(1).fixedSize().frame(minWidth: 66, alignment: .trailing)
                 }
                 .foregroundStyle(Theme.primaryText)
                 .contentShape(Rectangle())
@@ -237,7 +238,7 @@ struct DayFinding: View {
                     HStack(spacing: 12) {
                         Text(bar.name).frame(width: 128, alignment: .leading).lineLimit(1)
                         GeometryReader { room in Capsule().fill(color(bar.tone)).frame(width: max(4, room.size.width * bar.share)) }.frame(height: 9)
-                        Text(bar.value).monospacedDigit().frame(width: 60, alignment: .trailing)
+                        Text(bar.value).monospacedDigit().lineLimit(1).fixedSize().frame(minWidth: 60, alignment: .trailing)
                     }
                     .font(.system(size: 13)).foregroundStyle(Theme.primaryText).frame(minHeight: 22)
                     .accessibilityElement(children: .combine)
@@ -354,6 +355,8 @@ struct DayWeekPicture: View {
                 .buttonStyle(.plain)
                 // Not `disabled`: that greys the sky as well.
                 .allowsHitTesting(day != nil)
+                // Its label may reach over the next day.
+                .zIndex(longest?.day == date ? 1 : 0)
                 .accessibilityLabel(day.map { "\(date.formatted(.dateTime.weekday(.wide))), \(DayPanelWords.duration($0.worked))" }
                                     ?? date.formatted(.dateTime.weekday(.wide)))
             }
