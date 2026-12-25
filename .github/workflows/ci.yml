@@ -30,6 +30,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # First, so a failing step can't leave the click tests without it.
+      - name: Allow UI automation without a password
+        run: sudo automationmodetool enable-automationmode-without-authentication || true
+
       - name: Show toolchain
         run: |
           sw_vers
@@ -78,9 +82,6 @@ jobs:
             -resultBundlePath unit-tests.xcresult \
             | xcbeautify --renderer github-actions
 
-      - name: Allow UI automation without a password
-        run: sudo automationmodetool enable-automationmode-without-authentication || true
-
       # Real mouse clicks on the window (FocusGuardUITests): catches anything
       # lying over a control, which unit tests and accessibility presses miss.
       # The app runs in UITestMode, an in-memory store with sample data. They
@@ -89,6 +90,8 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           set -o pipefail
+          # The unit tests run inside the app and leave settings behind.
+          defaults delete com.anar.focusguard || true
           xcodebuild test-without-building \
             -project FocusGuard.xcodeproj \
             -scheme FocusGuardUITests \
