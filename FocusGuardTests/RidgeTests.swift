@@ -53,10 +53,10 @@ final class RidgeTests: XCTestCase {
         let known = RidgeKnown.make(days)
         XCTAssertEqual(days.map(\.stretches.count), expect.perDay.map { Int($0[0]) })
         for (day, wanted) in zip(days, expect.perDay) {
-            XCTAssertEqual(day.stretches.reduce(0) { $0 + $1.held } / 60, wanted[1], accuracy: 0.01)
-            XCTAssertEqual(day.stretches.reduce(0) { $0 + $1.worked } / 60, wanted[2], accuracy: 0.01)
+            XCTAssertEqual(RidgeMath.total(day.stretches) { $0.held } / 60, wanted[1], accuracy: 0.01)
+            XCTAssertEqual(RidgeMath.total(day.stretches) { $0.worked } / 60, wanted[2], accuracy: 0.01)
         }
-        XCTAssertEqual(days.reduce(0) { $0 + $1.stretches.count }, expect.stretches)
+        XCTAssertEqual(days.flatMap(\.stretches).count, expect.stretches)
         XCTAssertEqual(try XCTUnwrap(known.middleStretch) / 60, expect.middle, accuracy: 0.01)
         XCTAssertEqual(Double(days.flatMap(\.stretches).filter { $0.held >= RidgeRules.deep }.count) / 24, expect.deepADay, accuracy: 0.001)
         XCTAssertEqual(try XCTUnwrap(known.usualDay) / 60, expect.usualDay, accuracy: 0.01)
@@ -326,8 +326,9 @@ final class RidgeTests: XCTestCase {
         XCTAssertEqual(RidgeClock.window(office), 5 * hour...13 * hour)
         let (days, _, _) = try sample()
         let window = try XCTUnwrap(RidgeClock.window(days))
-        let inside = days.reduce(0) { $0 + $1.worked(until: window.upperBound) - $1.worked(until: window.lowerBound) }
-        XCTAssertGreaterThan(inside / days.reduce(0) { $0 + $1.worked }, 0.95)
+        let after = RidgeMath.total(days) { $0.worked(until: window.upperBound) }
+        let before = RidgeMath.total(days) { $0.worked(until: window.lowerBound) }
+        XCTAssertGreaterThan(after - before, 0.95 * RidgeMath.total(days) { $0.worked })
     }
 
     // MARK: - From the app's own data

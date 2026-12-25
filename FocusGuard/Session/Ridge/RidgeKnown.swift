@@ -65,16 +65,16 @@ struct RidgeKnown: Equatable, Sendable {
     /// The usual time at work by `seconds` into the day.
     func usual(by seconds: TimeInterval) -> TimeInterval? {
         guard knowsUsual else { return nil }
-        return days.reduce(0) { $0 + $1.worked(until: seconds) } / Double(days.count)
+        return RidgeMath.average(days) { $0.worked(until: seconds) }
     }
 
     var usualDay: TimeInterval? {
-        knowsUsual ? days.reduce(0) { $0 + $1.worked } / Double(days.count) : nil
+        knowsUsual ? RidgeMath.average(days) { $0.worked } : nil
     }
 
     /// How long answers sit on a usual day.
     var usualSat: TimeInterval {
-        days.isEmpty ? 0 : days.reduce(0) { $0 + $1.sat } / Double(days.count)
+        RidgeMath.average(days) { $0.sat }
     }
 
     /// The middle stretch, of those over 5 minutes.

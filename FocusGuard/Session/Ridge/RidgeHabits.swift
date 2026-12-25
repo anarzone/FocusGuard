@@ -63,7 +63,9 @@ struct RidgeLeadsOff: Equatable, Sendable {
                 leads[key, default: RidgeDay.Lead()].to.merge(lead.to, uniquingKeysWith: +)
             }
         }
-        let of = days.reduce(0) { $0 + $1.distractions }, all = opened.values.reduce(0, +)
+        let all: Int = opened.values.reduce(0, +)
+        var of = 0
+        for day in days { of += day.distractions }
         guard of > 0, all > 0 else { return nil }
         func chance(_ key: String) -> Double { Double(opened[key] ?? 0) / Double(all) }
         let often = leads.filter { (key: String, lead: RidgeDay.Lead) -> Bool in
@@ -97,7 +99,7 @@ struct RidgeHabit<Found: Equatable & Sendable>: Equatable, Sendable {
 
     var held: Int { checks.filter(\.held).count }
     /// How many of those days chance would have been right on.
-    var byChance: Double { checks.reduce(0) { $0 + $1.chance } }
+    var byChance: Double { RidgeMath.total(checks) { $0.chance } }
     var isTold: Bool {
         found != nil && checks.count >= RidgeRules.enoughChecked && RidgeMath.luck(checks) <= RidgeRules.luck
     }
@@ -113,6 +115,18 @@ struct RidgeHabit<Found: Equatable & Sendable>: Equatable, Sendable {
 }
 
 enum RidgeMath {
+    /// Adds up one number of each item. Its types are spelled out, so older
+    /// compilers don't have to work them out inside longer sums.
+    static func total<Item>(_ items: some Sequence<Item>, _ value: (Item) -> Double) -> Double {
+        var sum = 0.0
+        for item in items { sum += value(item) }
+        return sum
+    }
+
+    static func average<Item>(_ items: [Item], _ value: (Item) -> Double) -> Double {
+        items.isEmpty ? 0 : total(items, value) / Double(items.count)
+    }
+
     /// How likely chance alone is right at least as often as `checks` were.
     static func luck(_ checks: [RidgeCheck]) -> Double {
         var odds = [1.0]

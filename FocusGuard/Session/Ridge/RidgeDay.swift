@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the rules read about one day: times, kinds, and a key for each app or
-/// site. No titles and no addresses can get in here. Times are seconds from
+/// site. No window titles and no addresses. Times are seconds from
 /// the day's start, which is the hour nothing ever happens at, not midnight.
 struct RidgeInput: Equatable, Sendable {
     enum Kind: Int, Sendable {
@@ -142,13 +142,11 @@ extension RidgeDay {
             day.leads[before.key] = lead
             day.distractions += 1
         }
-        day.worked = day.hours.reduce(0) { $0 + $1.worked }
+        day.worked = RidgeMath.total(day.hours) { $0.worked }
         let priced = Priced.make(input.pieces, runs: input.runs)
         day.stretches = stretches(priced)
-        day.sat = input.sat ?? priced.reduce(0) { total, piece in
-            guard piece.kind == .away(.distraction), piece.afterAnswer, piece.seconds > RidgeRules.shortestSat else { return total }
-            return total + piece.seconds
-        }
+        let sat = priced.filter { $0.kind == .away(.distraction) && $0.afterAnswer && $0.seconds > RidgeRules.shortestSat }
+        day.sat = input.sat ?? RidgeMath.total(sat) { $0.seconds }
         // One still going from the day before is that day's.
         day.runs = input.runs.filter { $0.start >= 0 }.count
         day.tries = input.tries

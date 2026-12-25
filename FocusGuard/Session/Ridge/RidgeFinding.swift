@@ -35,7 +35,7 @@ struct RidgeFinding: Equatable, Sendable, Identifiable {
         func aWeek(_ seconds: TimeInterval) -> TimeInterval { weeks > 0 ? seconds / weeks : 0 }
         var found: [RidgeFinding] = []
         if known.question != nil { found.append(RidgeFinding(kind: .question, weekly: 0)) }
-        if day.sat > 0 { found.append(RidgeFinding(kind: .sat, weekly: aWeek(known.days.reduce(0) { $0 + $1.sat }))) }
+        if day.sat > 0 { found.append(RidgeFinding(kind: .sat, weekly: aWeek(RidgeMath.total(known.days) { $0.sat }))) }
         if known.leadsOff.isTold, let lead = known.leadsOff.found {
             found.append(RidgeFinding(kind: .leadsOff, weekly: aWeek(lead.seconds)))
         }

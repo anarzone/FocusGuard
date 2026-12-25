@@ -365,7 +365,13 @@ actor StatsStore {
         let today = calendar.startOfDay(for: now)
         let days = days(context, now: now, calendar: calendar).days(from: calendar.startOfDay(-Self.ridgeLookback, from: today), to: today)
         let active = pastSummaries(context, days: days, calendar: calendar).filter { $0.breakdown.total >= RidgeRules.workingDayTracked }
-        let byHour = (0..<24).map { hour in active.reduce(0) { $0 + $1.focusByHour[hour] + $1.driftByHour[hour] } }
+        var byHour = [TimeInterval](repeating: 0, count: 24)
+        for day in active {
+            for hour in 0..<24 {
+                byHour[hour] += day.focusByHour[hour]
+                byHour[hour] += day.driftByHour[hour]
+            }
+        }
         return RidgeClock.startHour(byHour, days: active.count, keeping: ridgeHour)
     }
 

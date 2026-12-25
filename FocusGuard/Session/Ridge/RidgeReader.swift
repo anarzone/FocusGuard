@@ -35,9 +35,7 @@ enum RidgeReader {
     /// How long tools' answers sat in `span`: the waits' own number, the one
     /// the Analyzer shows.
     static func sat(_ waits: [WaitRecord], in span: DateInterval) -> TimeInterval {
-        waits.reduce(0) { total, wait in
-            wait.start >= span.start && wait.start < span.end ? total + (wait.late ?? 0) : total
-        }
+        RidgeMath.total(waits.filter { $0.start >= span.start && $0.start < span.end }) { $0.late ?? 0 }
     }
 }
 
