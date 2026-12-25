@@ -375,7 +375,61 @@ final class IslandTests: XCTestCase {
         XCTAssertEqual(surface.hides, 1)
         conditions.inCall = false
         wait(1)
+        XCTAssertNil(currentKind, "Not until the call has really ended")
+        wait(IslandRules.quietSettles)
         XCTAssertEqual(currentKind, .limit)
+    }
+
+    /// Friday 25 December: a quiet condition flickered and the week card came up 11 times.
+    func testAFlickeringQuietTimeBringsACardBackOnceAtMost() {
+        var shown = 0
+        conditions.idleSeconds = 10
+        island.didShow = { _ in shown += 1 }
+        island.post(moment(.weekReady))
+        XCTAssertEqual(shown, 1)
+        for _ in 0..<20 {
+            conditions.isAway = true
+            wait(5)
+            conditions.isAway = false
+            wait(13)
+        }
+        XCTAssertEqual(shown, 1, "Never quiet for long enough to come back")
+        for _ in 0..<20 {
+            conditions.isAway = true
+            wait(5)
+            conditions.isAway = false
+            wait(IslandRules.quietSettles + 5)
+        }
+        XCTAssertEqual(shown, 2, "One return, then it's in Recent")
+        XCTAssertTrue(island.queue.isEmpty)
+    }
+
+    func testACardThatComesBackKeepsTheTimeItHadLeft() throws {
+        let full = try XCTUnwrap(IslandRules.timing(.limit).onScreen)
+        island.post(moment(.limit))
+        wait(full - 8)
+        conditions.inCall = true
+        wait(1)
+        conditions.inCall = false
+        wait(IslandRules.quietSettles)
+        XCTAssertEqual(currentKind, .limit)
+        wait(8)
+        XCTAssertNil(currentKind)
+    }
+
+    func testACardSeenBeforeAQuitComesBackOnceAtMost() {
+        conditions.idleSeconds = 10
+        island.post(moment(.weekReady))
+        XCTAssertEqual(currentKind, .weekReady)
+        XCTAssertEqual(island.queue.saved.first?.timesShown, 1)
+        var next = IslandQueue()
+        next.restore(island.queue.saved, now: conditions.now)
+        XCTAssertEqual(next.waiting.count, 1, "Its one return")
+        var seenTwice = island.queue.saved
+        seenTwice[0].timesShown = 2
+        var last = IslandQueue()
+        last.restore(seenTwice, now: conditions.now)
+        XCTAssertTrue(last.isEmpty)
     }
 
     func testABlockScreenHoldsEverything() {

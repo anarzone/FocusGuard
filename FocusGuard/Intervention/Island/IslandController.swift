@@ -91,6 +91,11 @@ final class IslandController {
             learning.save(defaults)
             defaults.set(true, forKey: IslandLearning.caughtUpKey)
         }
+        if DecisionLog.shared.isKept, !defaults.bool(forKey: IslandLearning.repairedKey) {
+            learning.repair(from: DecisionLog.shared.entries, now: clock(), calendar: calendar)
+            learning.save(defaults)
+            defaults.set(true, forKey: IslandLearning.repairedKey)
+        }
         self.learning = learning
         self.calendar = calendar
         surface.attach(self)
@@ -114,25 +119,28 @@ final class IslandController {
     /// On screen and not answered yet: going away like this is letting it pass.
     private var unanswered: IslandMoment?
 
-    func post(_ moment: IslandMoment) {
+    /// False when it won't show at all: held, or too soon after another.
+    @discardableResult
+    func post(_ moment: IslandMoment) -> Bool {
         let now = clock()
         // Another suggestion right after one about the same stretch says the
         // same thing twice. The wait card's own updates (done, needs you) pass.
         if moment.kind.isSuggestion, !moment.requested, let last = lastSuggestion, last.kind != moment.kind,
            now.timeIntervalSince(last.at) < IslandRules.betweenSuggestions {
             DecisionLog.shared.record(.island, "skipped", detail: moment.kind.rawValue)
-            return
+            return false
         }
         // A kind the user keeps letting go by waits: once a day, or a pause.
         // An update to one already here isn't a new card.
         if !moment.requested, !queue.has(key: moment.key), learning.holds(moment.kind, now: now, calendar: calendar) != nil {
             DecisionLog.shared.record(.island, "held", detail: moment.kind.rawValue)
-            return
+            return false
         }
         if queue.post(moment, now: now), let entry = queue.current {
             surface.update(entry.moment, open: entry.isOpen, now: now)
         }
         tick()
+        return true
     }
 
     /// Taken away by what it was about: the offer stopped being true. That
@@ -152,7 +160,8 @@ final class IslandController {
 
     /// Once a second while there's anything to do, and after every change.
     func tick() {
-        switch queue.step(conditions(), allowed: isAllowed) {
+        let conditions = conditions()
+        switch queue.step(conditions, allowed: isAllowed) {
         case .showed(let moment):
             DecisionLog.shared.record(.island, "shown", detail: moment.kind.rawValue)
             // One pushed off by a more urgent card wasn't let go by: it says nothing.
@@ -167,6 +176,11 @@ final class IslandController {
         case .hid:
             // Its time on screen ran out with no answer.
             if let gone = unanswered { notePassed(gone) }
+            surface.hide()
+        case .putOff(let moment):
+            // A call, a lock or stepping away took it, not the user.
+            unanswered = nil
+            DecisionLog.shared.record(.island, "putOff", detail: "\(moment.kind.rawValue):\(IslandRules.quietReason(conditions) ?? "-")")
             surface.hide()
         case .none:
             refresh()
@@ -222,6 +236,9 @@ final class IslandController {
     }
 
     // MARK: - Learning
+
+    /// It's on screen, or just was, with no answer yet.
+    func isUnanswered(_ kind: IslandKind) -> Bool { unanswered?.kind == kind }
 
     /// Used or let go by, said once per card.
     func noteAnswer(_ kind: IslandKind, used: Bool) {
@@ -293,9 +310,9 @@ final class IslandPickUpPresenter: PickUpPresenting {
         self.island = island
     }
 
-    func show(_ card: PickUpCard, coordinator: PickUpCoordinator) {
+    func show(_ card: PickUpCard, coordinator: PickUpCoordinator) -> Bool {
         island.pickUpCoordinator = coordinator
-        island.post(.pickUp(card))
+        return island.post(.pickUp(card))
     }
 
     func close() {
@@ -303,6 +320,8 @@ final class IslandPickUpPresenter: PickUpPresenting {
     }
 
     func answered(used: Bool) {
+        // One that waited behind a call and never came up wasn't let go by.
+        guard used || island.isUnanswered(.pickUp) else { return }
         // Its buttons are its own, not the island's: said here for the log.
         DecisionLog.shared.record(.island, used ? "pressed" : "dismissed", detail: IslandKind.pickUp.rawValue)
         island.noteAnswer(.pickUp, used: used)

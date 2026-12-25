@@ -46,8 +46,15 @@ final class PickUpTests: XCTestCase {
     private final class FakePresenter: PickUpPresenting {
         var shown: [PickUpCard] = []
         var closes = 0
-        func show(_ card: PickUpCard, coordinator: PickUpCoordinator) { shown.append(card) }
+        /// Cards of this kind are held for now.
+        var holds = false
+        var answers: [Bool] = []
+        func show(_ card: PickUpCard, coordinator: PickUpCoordinator) -> Bool {
+            if !holds { shown.append(card) }
+            return !holds
+        }
         func close() { closes += 1 }
+        func answered(used: Bool) { answers.append(used) }
     }
 
     private func event(_ bundleId: String = "com.example.code", _ app: String = "Xcode", title: String? = "AuthSession.swift",
@@ -557,6 +564,15 @@ final class PickUpTests: XCTestCase {
         XCTAssertNotNil(rig.coordinator.card)
         rig.coordinator.observe(moment(at: 400 + 120, front: snapshot("com.example.notes")))
         XCTAssertNil(rig.coordinator.card)
+    }
+
+    func testAHeldCardIsNoCardAndNobodyLetItGoBy() async throws {
+        let (rig, _) = try rig()
+        rig.presenter.holds = true
+        await comeBack(rig)
+        XCTAssertNil(rig.coordinator.card, "It never came up")
+        rig.coordinator.observe(moment(at: 400 + PickUpRules.cardLifetime + 60, front: snapshot("com.example.notes")))
+        XCTAssertEqual(rig.presenter.answers, [], "Nothing to answer")
     }
 
     func testTheCardClosesWhenACallOrAScreenComesUp() async throws {

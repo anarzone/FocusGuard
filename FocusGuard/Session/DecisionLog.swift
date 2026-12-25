@@ -44,6 +44,20 @@ final class DecisionLog {
         var average: TimeInterval { count > 0 ? total / Double(count) : 0 }
     }
 
+    /// Waits on tools come by the hundred each day. Over the limit the oldest
+    /// of those go first, so what the user did with the cards stays for all
+    /// `keptDays`.
+    static func trimmed(_ entries: [Entry]) -> [Entry] {
+        var extra = entries.count - keptEntries
+        guard extra > 0 else { return entries }
+        let kept = entries.filter { entry in
+            guard extra > 0, entry.kind == .wait else { return true }
+            extra -= 1
+            return false
+        }
+        return Array(kept.suffix(keptEntries))
+    }
+
     /// Entries older than this go.
     static let keptDays = 90
     static let keptEntries = 5_000
@@ -191,7 +205,7 @@ final class DecisionLog {
     private func prune() {
         let cutoff = now().addingTimeInterval(-Double(Self.keptDays) * 86_400)
         entries.removeAll { $0.at < cutoff }
-        if entries.count > Self.keptEntries { entries.removeFirst(entries.count - Self.keptEntries) }
+        entries = Self.trimmed(entries)
         let oldest = Self.dayKey(cutoff)
         timings = timings.filter { $0.key >= oldest }
     }
