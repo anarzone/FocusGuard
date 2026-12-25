@@ -126,6 +126,76 @@ final class Classifier {
         return true
     }
 
+    // MARK: - Sorting that can be taken back
+
+    /// How things were before an app or site was sorted.
+    struct SortUndo {
+        fileprivate let pattern: String
+        fileprivate let kind: RuleMatchKind
+        /// Its rules as they were, built-in ones too: sorting rewrites those in
+        /// place. Empty: there was none.
+        fileprivate let rules: [(classification: Classification, priority: Int)]
+        /// Its past activity that counted as something else.
+        fileprivate let events: [PersistentIdentifier: Int]
+        fileprivate let at: Date
+    }
+
+    /// Sorts an app or a site as `setOverride` does and hands back the way it
+    /// was. Nil when Strict's lock refuses.
+    func sort(_ key: String, isSite: Bool, as classification: Classification, now: Date = .now) -> SortUndo? {
+        let kind: RuleMatchKind = isSite ? .host : .bundleId
+        let raw = classification.rawValue
+        var before: [PersistentIdentifier: Int] = [:]
+        for event in activity(of: key, kind) where event.classificationRaw != raw {
+            before[event.persistentModelID] = event.classificationRaw
+        }
+        let undo = SortUndo(pattern: key, kind: kind, rules: rules(for: key, kind).map { ($0.classification, $0.priority) },
+                            events: before, at: now)
+        return setOverride(bundleId: isSite ? nil : key, host: isSite ? key : nil, classification: classification) ? undo : nil
+    }
+
+    /// Puts the rule and the past activity back. What was tracked since then
+    /// counts by the rules as they are again.
+    func undo(_ sort: SortUndo) {
+        for (index, rule) in rules(for: sort.pattern, sort.kind).enumerated() {
+            if index < sort.rules.count {
+                rule.classification = sort.rules[index].classification
+                rule.priority = sort.rules[index].priority
+            } else {
+                context.delete(rule)
+            }
+        }
+        try? context.save()
+        lastFetch = nil
+        for event in activity(of: sort.pattern, sort.kind) {
+            if let raw = sort.events[event.persistentModelID] {
+                event.classificationRaw = raw
+            } else if event.startedAt >= sort.at {
+                event.classification = classify(bundleId: event.bundleIdentifier, windowTitle: event.windowTitle, url: event.url)
+            }
+        }
+        try? context.save()
+        invalidate()
+    }
+
+    private func rules(for pattern: String, _ kind: RuleMatchKind) -> [AppRule] {
+        let kindRaw = kind.rawValue
+        let descriptor = FetchDescriptor<AppRule>(predicate: #Predicate { $0.pattern == pattern && $0.matchKindRaw == kindRaw },
+                                                  sortBy: [SortDescriptor(\.createdAt)])
+        return (try? context.fetch(descriptor)) ?? []
+    }
+
+    private func activity(of pattern: String, _ kind: RuleMatchKind) -> [ActivityEvent] {
+        guard kind == .host else {
+            return (try? context.fetch(FetchDescriptor<ActivityEvent>(predicate: #Predicate { $0.bundleIdentifier == pattern }))) ?? []
+        }
+        let events = (try? context.fetch(FetchDescriptor<ActivityEvent>(predicate: #Predicate { $0.url != nil }))) ?? []
+        return events.filter { event in
+            guard let host = event.url.flatMap({ URL(string: $0)?.host?.lowercased() }) else { return false }
+            return Self.host(host, matches: pattern)
+        }
+    }
+
     /// Whether this app or site is classified as a distraction right now.
     func isBlocked(_ pattern: String, _ kind: RuleMatchKind) -> Bool {
         switch kind {

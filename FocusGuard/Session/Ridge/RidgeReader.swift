@@ -19,6 +19,13 @@ enum RidgeReader {
                           until: isOver ? nil : span.duration)
     }
 
+    /// What the day's apps and sites are called.
+    static func names(_ events: [CoachEvent]) -> [String: RidgeName] {
+        var names: [String: RidgeName] = [:]
+        for event in events { names[event.target] = RidgeName(name: event.name, isSite: event.isSite) }
+        return names
+    }
+
     private static func kind(_ classification: Classification) -> RidgeInput.Kind {
         switch classification {
         case .focus:       return .work
