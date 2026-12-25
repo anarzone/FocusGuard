@@ -547,6 +547,23 @@
         }
       }
     },
+    "%@ is still working. Your %@ still count." : {
+      "comment" : "A tool, then a duration such as 28m",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ hələ işləyir. %2$@ vaxtınız hələ sayılır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ arbeitet noch. Deine %2$@ zählen weiter."
+          }
+        }
+      }
+    },
     "%@ is usually done within a minute from here. Stay and you’ll catch it." : {
       "comment" : "Wait card. The tool, which is about to finish going by its past runs",
       "localizations" : {

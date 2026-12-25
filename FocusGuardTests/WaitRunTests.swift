@@ -44,6 +44,17 @@ final class WaitRunTests: XCTestCase {
 
     // MARK: - Timing runs
 
+    /// For the panel: being away while a tool works costs nothing, but only
+    /// if it was already working when the user left.
+    func testAToolLeftWorkingIsNamedUntilItsDone() {
+        var watcher = WaitWatcher()
+        watcher.started(tool: claudeCode, project: "curiplay", session: "a", front: term, at: now)
+        XCTAssertEqual(watcher.working(since: at(30), now: at(60)), claudeCode)
+        XCTAssertNil(watcher.working(since: at(-10), now: at(60)), "It started after they left")
+        _ = watcher.finished(tool: claudeCode, project: "curiplay", session: "a", needsInput: false, at: at(90))
+        XCTAssertNil(watcher.working(since: at(30), now: at(95)))
+    }
+
     func testEveryRunIsTimedWaitedOnOrNot() {
         var watcher = WaitWatcher()
         XCTAssertTrue(watcher.started(tool: claudeCode, project: "curiplay", session: "a", front: term, at: now))

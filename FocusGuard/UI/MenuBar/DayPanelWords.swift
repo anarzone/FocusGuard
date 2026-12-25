@@ -23,11 +23,14 @@ struct DayPanelWords: Equatable {
         return DayPanelWords(big: SessionClock.format(shown), under: under)
     }
 
-    /// Off to a distraction for `away` seconds. A minute doesn't end anything.
-    static func drifted(away: TimeInterval, unbroken: TimeInterval?) -> DayPanelWords {
+    /// Off to a distraction for `away` seconds. A minute doesn't end anything,
+    /// and while a tool the user left `working` still is, nothing does.
+    static func drifted(away: TimeInterval, unbroken: TimeInterval?, working: String? = nil) -> DayPanelWords {
         let left = Int((RidgeRules.grace - away).rounded(.up))
         let under: String
-        if let unbroken, unbroken >= 60 {
+        if let unbroken, unbroken >= 60, let working {
+            under = String(localized: "\(working) is still working. Your \(duration(unbroken)) still count.", comment: "A tool, then a duration such as 28m")
+        } else if let unbroken, unbroken >= 60 {
             under = left > 0
                 ? String(localized: "Come back within \(left) seconds and your \(duration(unbroken)) still count.",
                          comment: "Plural on seconds; the second is a duration such as 28m")

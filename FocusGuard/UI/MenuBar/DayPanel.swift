@@ -65,7 +65,9 @@ struct DayPanel: View {
             return .ready(worked: worked, goal: goalSeconds)
         case .session(let session, let drift):
             if appState.habits.currentCall == nil, let drift {
-                return .drifted(away: now.timeIntervalSince(drift.since), unbroken: report?.today.stretches.last?.held)
+                let away = report?.away(since: drift.since, now: now, runs: WaitLog.shared.runs)
+                return .drifted(away: away?.seconds ?? now.timeIntervalSince(drift.since), unbroken: away?.held,
+                                working: appState.waits.working(since: drift.since, now: now))
             }
             let ran = appState.sessionManager.runningSeconds(for: session, now: now)
             let shown = session.plannedDurationMinutes.map { Double($0 * 60) - ran } ?? ran

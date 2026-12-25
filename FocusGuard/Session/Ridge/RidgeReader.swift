@@ -69,9 +69,27 @@ struct RidgeReport: Equatable, Sendable {
     }
 
     /// How long the user has been at it without a break, if they still are.
-    var unbroken: TimeInterval? {
-        guard let last = today.stretches.last, at.timeIntervalSince(start) - last.end <= RidgeRules.grace else { return nil }
-        return last.held
+    var unbroken: TimeInterval? { open(at: at)?.held }
+
+    /// The stretch that was going at `date`.
+    private func open(at date: Date) -> RidgeStretch? {
+        guard let last = today.stretches.last, date.timeIntervalSince(start) - last.end <= RidgeRules.grace else { return nil }
+        return last
+    }
+
+    /// Off on a distraction since `left`: what was held until then, and how
+    /// long the user has been away from it. By the rules' own count: from the
+    /// end of the work, or from when a tool they'd left working was done.
+    func away(since left: Date, now: Date, runs: [RunRecord]) -> (seconds: TimeInterval, held: TimeInterval?) {
+        let stretch = open(at: left)
+        var from = left
+        // Read since they left, so it knows when the work really ended.
+        if let stretch, at >= left { from = min(left, start.addingTimeInterval(stretch.end)) }
+        for run in runs.suffix(50) where run.start <= left {
+            let done = run.start.addingTimeInterval(run.seconds)
+            if done > left, done <= now { from = max(from, done) }
+        }
+        return (max(0, now.timeIntervalSince(from)), stretch?.held)
     }
 
     /// For the decision log: how the rules do on the real days. Counts only,

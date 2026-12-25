@@ -27,6 +27,7 @@ final class DayPanelTests: XCTestCase {
         XCTAssertEqual(DayPanelWords.drifted(away: 59, unbroken: 28 * minute).under, "Come back within 1 second and your 28m still count.")
         XCTAssertEqual(DayPanelWords.drifted(away: 60, unbroken: 28 * minute).under, "That ended your 28m. Go back to start again.")
         XCTAssertEqual(DayPanelWords.drifted(away: 10, unbroken: nil).under, "Go back to your session.")
+        XCTAssertEqual(DayPanelWords.drifted(away: 300, unbroken: 28 * minute, working: "Codex").under, "Codex is still working. Your 28m still count.")
     }
 
     func testAFinishedSessionAndABreak() {
@@ -100,6 +101,26 @@ final class DayPanelTests: XCTestCase {
         XCTAssertEqual(report(at: 0.5, pieces: work).unbroken, 1800)
         XCTAssertEqual(report(at: 0.51, pieces: work).unbroken, 1800, "36 seconds later it still is")
         XCTAssertNil(report(at: 0.6, pieces: work).unbroken)
+    }
+
+    /// What it says while the user is away has to agree with the rules.
+    func testAwayCountsFromTheEndOfTheWorkOrOfTheTool() {
+        let work = [RidgeInput.Piece(start: 0, end: 1800, kind: .work, key: "xcode"), .init(start: 1800, end: 1830, kind: .neutral, key: "notes")]
+        let read = report(at: 0.52, pieces: work), left = read.start.addingTimeInterval(1830)
+        XCTAssertEqual(read.away(since: left, now: left.addingTimeInterval(20), runs: []).seconds, 50, accuracy: 0.1, "Notes counted as away too")
+        XCTAssertEqual(read.away(since: left, now: left.addingTimeInterval(20), runs: []).held, 1800)
+
+        let run = RunRecord(start: left.addingTimeInterval(-300), tool: "Codex", project: nil, seconds: 400)
+        XCTAssertEqual(read.away(since: left, now: left.addingTimeInterval(130), runs: [run]).seconds, 30, accuracy: 0.1, "From its answer on")
+        let later = RunRecord(start: left.addingTimeInterval(5), tool: "Codex", project: nil, seconds: 60)
+        XCTAssertEqual(read.away(since: left, now: left.addingTimeInterval(80), runs: [later]).seconds, 110, accuracy: 0.1, "One begun later frees nothing")
+
+        // The work ended long before this session drifted.
+        XCTAssertNil(read.away(since: left.addingTimeInterval(3600), now: left.addingTimeInterval(3610), runs: []).held)
+        // Read before they left: it can't know when the work ended, so it counts from there.
+        let before = report(at: 0.499, pieces: [.init(start: 0, end: 1790, kind: .work, key: "xcode")])
+        let gone = before.start.addingTimeInterval(1800)
+        XCTAssertEqual(before.away(since: gone, now: gone.addingTimeInterval(20), runs: []).seconds, 20, accuracy: 0.1)
     }
 
     func testTheSkyFollowsTheHourAndIsDarkInDarkMode() {

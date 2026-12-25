@@ -208,6 +208,12 @@ struct WaitWatcher: Equatable {
     /// Runs that started and haven't finished, for the tests.
     var runCount: Int { running.count }
 
+    /// A tool that was working at `start` and still is: being away while it
+    /// does costs nothing.
+    func working(since start: Date, now: Date) -> String? {
+        running.values.filter { $0.since <= start && $0.isLive(at: now) }.min { $0.since < $1.since }?.tool
+    }
+
     private static func key(_ tool: String, _ project: String?) -> String { "\(tool)|\(project ?? "")" }
     private static func key(_ tool: String, session: String) -> String { "\(tool)#\(session)" }
 

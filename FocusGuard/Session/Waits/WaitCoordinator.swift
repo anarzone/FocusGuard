@@ -76,6 +76,7 @@ final class WaitCoordinator {
 
     /// The user left a tool that's working and isn't back yet.
     var isWaiting: Bool { watcher.isWaiting }
+    func working(since start: Date, now: Date) -> String? { watcher.working(since: start, now: now) }
 
     /// A wait card was answered: going back (true) or closing it (false).
     func answered(wentBack: Bool) {
