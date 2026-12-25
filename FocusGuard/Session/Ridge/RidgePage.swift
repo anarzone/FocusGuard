@@ -15,12 +15,15 @@ struct RidgePage: Equatable, Sendable {
     let end: Date
     let isToday: Bool
     let pieces: [RidgeInput.Piece]
+    var runs: [RidgeInput.Run] = []
     let names: [String: RidgeName]
 
     /// What the pointer is over, at a moment of the day.
     enum Look: Equatable, Sendable {
         /// This long into a stretch, in this app. Nil: a short look elsewhere.
         case held(TimeInterval, app: String?)
+        /// Elsewhere for this long while a tool worked: it cost nothing.
+        case waited(key: String, TimeInterval)
         /// Elsewhere, for this long in all.
         case away(key: String, kind: RidgeInput.Kind, TimeInterval)
     }
@@ -28,11 +31,26 @@ struct RidgePage: Equatable, Sendable {
     /// - Parameter seconds: from the day's start.
     func look(at seconds: TimeInterval) -> Look? {
         let piece = pieces.first { $0.start <= seconds && $0.end > seconds }
-        if let stretch = day.stretches.first(where: { $0.start <= seconds && $0.end >= seconds }) {
-            return .held(seconds - stretch.start, app: piece?.kind == .work ? piece?.key : nil)
+        if day.stretches.contains(where: { $0.start <= seconds && $0.end >= seconds }) {
+            if let piece, piece.kind != .work, piece.seconds > RidgeRules.grace { return .waited(key: piece.key, piece.seconds) }
+            // As the rules had it by then: waiting for a tool isn't time held.
+            let held = cut(at: seconds).day.stretches.last?.held ?? 0
+            return .held(held, app: piece?.kind == .work ? piece?.key : nil)
         }
         guard let piece, piece.kind != .work, piece.seconds > RidgeRules.grace else { return nil }
         return .away(key: piece.key, kind: piece.kind, piece.seconds)
+    }
+
+    /// The day as it stood at a moment of it, for looking back through it.
+    func cut(at seconds: TimeInterval) -> RidgePage {
+        let until = min(max(0, seconds), end.timeIntervalSince(start))
+        let before = pieces.filter { $0.start < until }.map { piece in
+            RidgeInput.Piece(start: piece.start, end: min(piece.end, until), kind: piece.kind, key: piece.key)
+        }
+        var input = RidgeInput(day: day.day, pieces: before, runs: runs.filter { $0.start < until })
+        input.until = until
+        return RidgePage(day: .read(input), start: start, end: start.addingTimeInterval(until), isToday: isToday, pieces: before, runs: runs,
+                         names: names)
     }
 
     /// When an app was worked in, for lighting it up in the picture.

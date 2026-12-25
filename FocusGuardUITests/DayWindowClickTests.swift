@@ -1,0 +1,114 @@
+import AppKit
+import XCTest
+
+/// Clicks the new window: a day back and forth, the week, the question, an
+/// earlier page and back, and a session from start to end.
+final class DayWindowClickTests: XCTestCase {
+    private var app: XCUIApplication!
+    private var window: XCUIElement { app.windows["FocusGuard"] }
+
+    private func launch(_ more: [String] = []) {
+        app = XCUIApplication()
+        app.launchArguments = ["-FocusGuardUITesting", "-FocusGuardUITestSeed", "month", "-window.classic", "<false/>",
+                               "-calendarAutostart.enabled", "NO", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + more
+        app.launch()
+        XCTAssertTrue(window.waitForExistence(timeout: 20), "The window didn't open")
+    }
+
+    override func setUp() { continueAfterFailure = false }
+    override func tearDown() { app?.terminate() }
+
+    private func button(_ label: String) -> XCUIElement { window.buttons[label].firstMatch }
+
+    private func click(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) throws {
+        XCTAssertTrue(element.waitForExistence(timeout: 8), "\(element) is missing", file: file, line: line)
+        let screen = NSScreen.main?.frame.width ?? .greatestFiniteMagnitude
+        try XCTSkipIf(element.frame.midX > screen, "\(element.label) is past the edge of this \(Int(screen))-point screen")
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+    }
+
+    private func waitForText(_ words: String, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        let found = window.staticTexts.matching(NSPredicate(format: "value CONTAINS[c] %@ OR label CONTAINS[c] %@", words, words)).firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: 8), message, file: file, line: line)
+    }
+
+    private func shoot(_ name: String) {
+        let shot = XCTAttachment(screenshot: window.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    func testADayBackAndForthAndTheWeek() throws {
+        launch()
+        waitForText("Today,", "It doesn't open on today")
+        waitForText("Where it went", "No list of apps")
+        XCTAssertFalse(button("Day after").isEnabled, "Nothing after today")
+        try click(button("Day before"))
+        waitForText("your usual day.", "An earlier day isn't compared with a usual one")
+        try click(button("Day after"))
+        waitForText("Today,", "Back on today")
+        try click(button("Week"))
+        waitForText("Where the week went", "The week didn't open")
+        waitForText("What it knows about you", "It doesn't say what it knows")
+        shoot("day-window-week")
+        try click(button("Day"))
+        waitForText("Where it went", "Back on the day")
+    }
+
+    func testTheQuestionIsAnsweredAndTakenBack() throws {
+        launch()
+        waitForText("Is notion.so work?", "It doesn't ask")
+        shoot("day-window-question")
+        try click(button("It's work"))
+        waitForText("notion.so counts as work now", "The answer didn't take")
+        try click(button("Undo"))
+        waitForText("Is notion.so work?", "Undo didn't bring the question back")
+    }
+
+    func testAnEarlierPageAndBack() throws {
+        launch()
+        try click(window.menuButtons["More"].firstMatch)
+        for title in ["The day in numbers", "Reports", "Apps & Sites", "Use the earlier window"] {
+            XCTAssertTrue(app.menuItems[title].firstMatch.waitForExistence(timeout: 6), "\(title) is missing")
+        }
+        try click(app.menuItems["The day in numbers"].firstMatch)
+        waitForText("Sessions", "The earlier page didn't open")
+        try click(button("My day"))
+        waitForText("Where it went", "Back didn't take")
+    }
+
+    /// Started from the week, the session's countdown is what shows.
+    func testASessionStartedFromTheWeekShowsItsCountdown() throws {
+        launch()
+        try click(button("Week"))
+        waitForText("Where the week went", "The week didn't open")
+        try click(button("Start focus"))
+        waitForText("Focusing", "The session didn't start")
+        waitForText("Where it went", "It stayed on the week")
+        try click(button("End now"))
+    }
+
+    func testTheEarlierWindowAndBack() throws {
+        launch()
+        try click(window.menuButtons["More"].firstMatch)
+        try click(app.menuItems["Use the earlier window"].firstMatch)
+        try click(button("Use the new window"))
+        waitForText("Where it went", "The new window didn't come back")
+    }
+
+    func testASessionFromStartToEnd() throws {
+        launch()
+        try click(button("25 minutes"))
+        try click(button("Start focus"))
+        XCTAssertTrue(button("Pause").waitForExistence(timeout: 8), "The session didn't start")
+        shoot("day-window-session")
+        try click(button("Pause"))
+        XCTAssertTrue(button("Resume").waitForExistence(timeout: 6), "Pause didn't take")
+        try click(button("Resume"))
+        try click(button("End now"))
+        XCTAssertTrue(button("Go again").waitForExistence(timeout: 6), "End now didn't end it")
+        try click(button("Done"))
+        XCTAssertTrue(button("Start focus").waitForExistence(timeout: 6), "Done didn't clear it")
+    }
+}

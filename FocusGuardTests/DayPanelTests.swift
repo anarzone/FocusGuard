@@ -91,8 +91,10 @@ final class DayPanelTests: XCTestCase {
     }
 
     func testARecapInOneLine() {
-        XCTAssertEqual(DayPanelWords.recap(longest: 28 * minute, drift: ("x.com", 4 * minute)), "Longest stretch 28m. Most drift: x.com, 4m.")
-        XCTAssertEqual(DayPanelWords.recap(longest: 45 * minute, drift: nil), "Longest stretch 45m. No drift.")
+        XCTAssertEqual(DayPanelWords.recap(longest: 28 * minute, focused: 40 * minute, drift: ("x.com", 4 * minute)), "Longest stretch 28m. Most drift: x.com, 4m.")
+        XCTAssertEqual(DayPanelWords.recap(longest: 45 * minute, focused: 45 * minute, drift: nil), "Longest stretch 45m. No drift.")
+        XCTAssertEqual(DayPanelWords.recap(longest: 50, focused: 12 * minute, drift: ("x.com", 4 * minute)), "12m of work, never a whole minute at a time.")
+        XCTAssertEqual(DayPanelWords.recap(longest: 0, focused: 0, drift: nil), "No work was tracked in it.")
     }
 
     // MARK: - The picture

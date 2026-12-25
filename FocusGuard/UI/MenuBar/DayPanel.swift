@@ -214,7 +214,7 @@ struct DayPanel: View {
         if FeatureFlags.taskGoals, entitlements.isUnlocked(.taskGoals), let next = appState.integrations.nextTasks[recap.session.id] {
             NextTaskRow(item: next, minutes: minutes) { start(task: next) }
         }
-        note(DayPanelWords.recap(longest: recap.longestZone, drift: recap.topDrift))
+        note(DayPanelWords.recap(longest: recap.longestZone, focused: recap.focused, drift: recap.topDrift))
         HStack(spacing: 8) {
             DayButton(title: String(localized: "Go again", comment: "Button: another session like the last"), look: .quiet) {
                 appState.sessionManager.startSession(label: recap.session.label, plannedDurationMinutes: recap.plannedMinutes)

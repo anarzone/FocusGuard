@@ -31,6 +31,9 @@ enum RidgeRules {
     /// An answer that sat for less was there when the user came back.
     static let shortestSat: TimeInterval = 12
 
+    /// Answers that sat for less than this on a day aren't worth a word.
+    static let satWorthSaying: TimeInterval = 60
+
     // MARK: Best hours
 
     /// An hour gets a rate from this much tracked on an average day.

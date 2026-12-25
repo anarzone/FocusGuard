@@ -48,7 +48,7 @@ final class Classifier {
     /// wins over its whole site's.
     @discardableResult
     func setOverride(bundleId: String? = nil, host: String? = nil, urlPrefix: String? = nil,
-                     classification: Classification) -> Bool {
+                     classification: Classification, past: [ActivityEvent]? = nil) -> Bool {
         let pattern: String
         let kind: RuleMatchKind
         if let bundleId, !bundleId.isEmpty {
@@ -89,25 +89,14 @@ final class Classifier {
         let raw = classification.rawValue
         switch kind {
         case .bundleId:
-            let bundleDescriptor = FetchDescriptor<ActivityEvent>(
-                predicate: #Predicate { $0.bundleIdentifier == pattern }
-            )
-            let events = (try? context.fetch(bundleDescriptor)) ?? []
-            for e in events { e.classificationRaw = raw }
+            for e in past ?? activity(of: pattern, .bundleId) { e.classificationRaw = raw }
         case .host:
             // Host match is "url contains host" — predicate runs over all
             // events with a non-nil URL and we filter in Swift. Cheap enough
             // since reclassification is a rare action.
-            let urlDescriptor = FetchDescriptor<ActivityEvent>(
-                predicate: #Predicate { $0.url != nil }
-            )
-            let events = (try? context.fetch(urlDescriptor)) ?? []
-            for e in events {
-                if let url = e.url, let host = URL(string: url)?.host?.lowercased(),
-                   Self.host(host, matches: pattern) {
-                    // A video judged on its own keeps its verdict.
-                    e.classificationRaw = pageVerdict(url)?.rawValue ?? raw
-                }
+            for e in past ?? activity(of: pattern, .host) {
+                // A video judged on its own keeps its verdict.
+                e.classificationRaw = e.url.flatMap(pageVerdict)?.rawValue ?? raw
             }
         case .urlPrefix:
             let urlDescriptor = FetchDescriptor<ActivityEvent>(
@@ -145,13 +134,15 @@ final class Classifier {
     func sort(_ key: String, isSite: Bool, as classification: Classification, now: Date = .now) -> SortUndo? {
         let kind: RuleMatchKind = isSite ? .host : .bundleId
         let raw = classification.rawValue
+        // Read once, for `setOverride` too: a site's takes going through every visit.
+        let past = activity(of: key, kind)
         var before: [PersistentIdentifier: Int] = [:]
-        for event in activity(of: key, kind) where event.classificationRaw != raw {
+        for event in past where event.classificationRaw != raw {
             before[event.persistentModelID] = event.classificationRaw
         }
         let undo = SortUndo(pattern: key, kind: kind, rules: rules(for: key, kind).map { ($0.classification, $0.priority) },
                             events: before, at: now)
-        return setOverride(bundleId: isSite ? nil : key, host: isSite ? key : nil, classification: classification) ? undo : nil
+        return setOverride(bundleId: isSite ? nil : key, host: isSite ? key : nil, classification: classification, past: past) ? undo : nil
     }
 
     /// Puts the rule and the past activity back. What was tracked since then

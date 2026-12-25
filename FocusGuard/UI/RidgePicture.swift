@@ -13,6 +13,8 @@ struct RidgeSky: Equatable {
     var projects: [Color]
 
     static let drift = Color(red: 0xE8 / 255, green: 0x57 / 255, blue: 0x3A / 255)
+    /// Bars of work beside the picture: the mountains' own colour.
+    static let bar = Theme.dynamicColor(light: hex(0x22396A), dark: hex(0x6F98F5))
     static let sun = Color(red: 0xFF / 255, green: 0xC5 / 255, blue: 0x33 / 255)
 
     private static func hex(_ value: UInt32) -> Color {
@@ -55,6 +57,8 @@ struct RidgePicture: View, Animatable {
     var risen = 1.0
     var goalReached = false
     var sky = RidgeSky.day
+    /// Moments lit up behind the mountains.
+    var lights: [RidgeTrace.Span] = []
     /// Projects by their colour, most work first.
     var projects: [String] = []
     /// Where the water starts, as a share of the height.
@@ -81,6 +85,7 @@ struct RidgePicture: View, Animatable {
                          with: .linearGradient(Gradient(colors: [sky.top, sky.bottom]), startPoint: .zero,
                                                endPoint: CGPoint(x: 0, y: shape.horizon)))
             context.fill(Path(CGRect(x: 0, y: shape.horizon, width: size.width, height: size.height - shape.horizon)), with: .color(sky.water))
+            for span in lights { context.fill(shape.light(span), with: .color(.white.opacity(sky == .night ? 0.22 : 0.55))) }
             if !usual.isEmpty { context.fill(still.area(RidgeTrace.smoothed(usual, by: 14)), with: .color(sky.far)) }
 
             let heights = RidgeTrace.smoothed(day.trace.heights, by: softness)
@@ -191,6 +196,12 @@ struct RidgePicture: View, Animatable {
                               control2: CGPoint(x: middle + half * 0.4, y: horizon))
                 path.closeSubpath()
             }
+        }
+
+        /// A column of light over a moment of the day.
+        func light(_ span: RidgeTrace.Span) -> Path {
+            let left = x(span.start), width = max(5, x(span.end) - left)
+            return Path(roundedRect: CGRect(x: left, y: horizon - rise * 1.04, width: width, height: rise * 1.04), cornerRadius: 5)
         }
 
         /// Time away, as a line on the shore.

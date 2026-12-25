@@ -101,6 +101,11 @@ struct SessionRecap {
     /// How long the menu keeps showing the recap before going back to Ready.
     static let shelfLife: TimeInterval = 15 * 60
 
+    /// All the work tracked in it.
+    @MainActor var focused: TimeInterval {
+        RidgeMath.total(session.events.filter { $0.classification == .focus }) { max(0, $0.endedAt.timeIntervalSince($0.startedAt)) }
+    }
+
     @MainActor
     init(session: Session, bestZoneToday: TimeInterval) {
         let endedAt = session.endedAt ?? .now
