@@ -64,6 +64,19 @@ final class IslandLearningTests: XCTestCase {
         XCTAssertEqual(learning.entries["pickUp"]?.pauses, 2)
     }
 
+    func testTheRepairCountsOnlyWhatWasSeen() {
+        var learning = IslandLearning()
+        learning.entries["pickUp"] = .init(streak: 1, pausedUntil: day(40), onProbation: true, pauses: 39)
+        learning.entries["weekReady"] = .init(pausedUntil: day(40), onProbation: true, pauses: 5)
+        learning.entries["autoStart"] = .init(streak: 5)
+        let log = (0..<11).map { DecisionLog.Entry(at: day(0).addingTimeInterval(Double($0) * 20), kind: .island, outcome: "shown", detail: "weekReady") }
+            + (0..<32).map { DecisionLog.Entry(at: day($0 / 4), kind: .island, outcome: "dismissed", detail: "pickUp") }
+        learning.repair(from: log, now: day(1), calendar: calendar)
+        XCTAssertEqual(learning.entries["weekReady"], .init(streak: 1, pauses: 1), "11 times in one day is one miss")
+        XCTAssertEqual(learning.entries["pickUp"], .init(streak: 0, onProbation: true, pauses: 1), "Never seen: only its real pause stays")
+        XCTAssertEqual(learning.entries["autoStart"]?.streak, 5, "The others counted right")
+    }
+
     func testUsingItOnceBringsItBack() {
         var learning = IslandLearning()
         for index in 0..<6 {
@@ -274,6 +287,30 @@ final class IslandLearningControllerTests: XCTestCase {
         now = now.addingTimeInterval(60)
         island.tick()
         XCTAssertEqual(island.learning.entries["autoStart"]?.streak, 0, "The offer stopped being true; the user said nothing")
+    }
+
+    func testAQuietTimeTakingItOffCountsForNothing() {
+        var away = false
+        island.conditions = { [unowned self] in
+            var conditions = IslandConditions(now: self.now, frontApp: "com.example.code", idleSeconds: 10)
+            conditions.isAway = away
+            return conditions
+        }
+        island.post(offer(.weekReady))
+        away = true
+        now = now.addingTimeInterval(3)
+        island.tick()
+        XCTAssertNil(island.queue.current)
+        XCTAssertEqual(island.learning.entries["weekReady"]?.streak, 0, "Stepping away isn't letting it go by")
+    }
+
+    func testAPickUpCardThatNeverCameUpWasntLetGoBy() {
+        let presenter = IslandPickUpPresenter(island: island)
+        presenter.answered(used: false)
+        XCTAssertNil(island.learning.entries["pickUp"])
+        island.post(offer(.pickUp))
+        presenter.answered(used: false)
+        XCTAssertEqual(island.learning.entries["pickUp"]?.streak, 1)
     }
 
     func testPickUpLearnsFromItsOwnButtons() {

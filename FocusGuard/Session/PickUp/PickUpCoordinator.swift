@@ -3,7 +3,8 @@ import Foundation
 /// Shows and hides the floating card (`PickUpPanelController`).
 @MainActor
 protocol PickUpPresenting: AnyObject {
-    func show(_ card: PickUpCard, coordinator: PickUpCoordinator)
+    /// False when it won't show: cards of this kind are held for now.
+    func show(_ card: PickUpCard, coordinator: PickUpCoordinator) -> Bool
     func close()
     /// A card offered on a return was used (true) or let go by (false): the
     /// cards learn from it (`IslandLearning`). Not said when the user went
@@ -125,7 +126,8 @@ final class PickUpCoordinator {
         pickedPlaceID = next.kind == .menu ? next.places.first?.id : nil
         shownAt = now
         isBeingRead = false
-        presenter?.show(next, coordinator: self)
+        // Held: there's no card, so nothing runs out and nobody let it go by.
+        guard presenter?.show(next, coordinator: self) ?? true else { return clear() }
         scheduleExpiry(of: next)
     }
 
@@ -163,13 +165,17 @@ final class PickUpCoordinator {
 
     /// Closes it, whatever the reason.
     private func dismiss() {
+        clear()
+        presenter?.close()
+    }
+
+    private func clear() {
         expiry?.cancel()
         expiry = nil
         card = nil
         pickedPlaceID = nil
         shownAt = nil
         isBeingRead = false
-        presenter?.close()
     }
 
     // MARK: - The menu

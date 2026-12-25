@@ -128,6 +128,8 @@ final class IslandQuietAndRecentTests: XCTestCase {
         XCTAssertEqual(surface.hides, 1)
         conditions.isSharingScreen = false
         wait(1)
+        XCTAssertNil(currentKind, "not at the first quiet second: it may flicker")
+        wait(IslandRules.quietSettles)
         XCTAssertEqual(currentKind, .drift)
     }
 
@@ -200,6 +202,8 @@ final class IslandQuietAndRecentTests: XCTestCase {
         XCTAssertEqual(island.queue.waiting.map(\.moment.key), [shown.key], "and waits")
         conditions.isAway = false
         wait(1)
+        XCTAssertNil(currentKind, "not at the first quiet second: it may flicker")
+        wait(IslandRules.quietSettles)
         XCTAssertEqual(currentKind, .limit)
     }
 

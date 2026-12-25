@@ -47,6 +47,12 @@ enum IslandRules {
     static let afterOpening: TimeInterval = 60
     /// How long Friday's card stays as a pill after folding away.
     static let tuckedFor: TimeInterval = 30 * 60
+    /// A card already seen and put off by a quiet time waits until it's been
+    /// over this long: a microphone or a share that flickers doesn't bring it
+    /// back each time.
+    static let quietSettles: TimeInterval = 20
+    /// How often a card already seen may come back after something put it off.
+    static let mostReturns = 1
     /// After one suggestion, how long before another of a different kind.
     static let betweenSuggestions: TimeInterval = 10 * 60
     private static let minute: TimeInterval = 60
@@ -99,6 +105,16 @@ enum IslandRules {
         return conditions.inCall || conditions.isAway || conditions.isSharingScreen || conditions.isFocusQuiet
     }
 
+    /// What's keeping cards quiet, for the log. Nil: nothing.
+    static func quietReason(_ conditions: IslandConditions) -> String? {
+        if conditions.isAsleepOrLocked { return "locked" }
+        if conditions.screenUp { return "screen" }
+        if conditions.inCall { return "call" }
+        if conditions.isAway { return "away" }
+        if conditions.isSharingScreen { return "sharing" }
+        return conditions.isFocusQuiet ? "focus" : nil
+    }
+
     static func isQuiet(_ conditions: IslandConditions) -> Bool {
         conditions.isAsleepOrLocked || conditions.screenUp || conditions.inCall || conditions.isAway
             || conditions.isSharingScreen || conditions.isFocusQuiet
@@ -125,6 +141,12 @@ struct IslandQueue {
         var openedByHand = false
         /// It has been on screen.
         var wasShown = false
+        /// Times it came back after something put it off.
+        var returns = 0
+        /// Time on screen it had left when it was put off.
+        var timeLeft: TimeInterval?
+        /// Seen, then held by a quiet time: the last look that held it.
+        var heldAt: Date?
 
         var isOpen: Bool { moment.startsOpen || hoveredSince != nil || openedByHand }
     }
@@ -132,7 +154,10 @@ struct IslandQueue {
     enum Change: Equatable {
         case none
         case showed(IslandMoment)
+        /// Its time ran out, or it stopped mattering.
         case hid
+        /// A quiet time took it off the screen: the user said nothing about it.
+        case putOff(IslandMoment)
     }
 
     /// What's kept across a quit: everything here, on screen or not, comes back waiting.
@@ -140,6 +165,8 @@ struct IslandQueue {
         let moment: IslandMoment
         let arrived: Date
         let expires: Date
+        /// Times it has been on screen; nil from before this was kept.
+        var timesShown: Int?
     }
 
     private(set) var current: Entry?
@@ -208,7 +235,8 @@ struct IslandQueue {
     var saved: [Saved] {
         ([current].compactMap { $0 } + waiting)
             .filter { $0.moment.kind.survivesRelaunch }
-            .map { Saved(moment: $0.moment, arrived: $0.arrived, expires: $0.expires) }
+            .map { Saved(moment: $0.moment, arrived: $0.arrived, expires: $0.expires,
+                         timesShown: $0.wasShown ? $0.returns + 1 : nil) }
     }
 
     /// Brings back what was here at the last quit. It keeps its arrival and
@@ -217,10 +245,13 @@ struct IslandQueue {
         for item in saved where !waiting.contains(where: { $0.moment.key == item.moment.key }) {
             var moment = item.moment
             moment.shownAtPause = false
+            let shown = item.timesShown ?? 0
             if now >= item.expires {
                 timedOut.append(item)
-            } else {
-                waiting.append(Entry(moment: moment, arrived: item.arrived, expires: item.expires))
+            } else if shown <= IslandRules.mostReturns {
+                // Seen before the quit: this is its one return.
+                waiting.append(Entry(moment: moment, arrived: item.arrived, expires: item.expires,
+                                     wasShown: shown > 0, returns: max(0, shown - 1)))
             }
         }
     }
@@ -294,15 +325,20 @@ struct IslandQueue {
             current = nil
             closedAt = now
         }
+        var putOff: IslandMoment?
         if let entry = current, IslandRules.holds(entry.moment, conditions) {
-            waitAgain(entry)
+            waitAgain(entry, now: now)
             current = nil
+            putOff = entry.moment
+        }
+        for index in waiting.indices where waiting[index].wasShown && IslandRules.holds(waiting[index].moment, conditions) {
+            waiting[index].heldAt = now
         }
 
         if let next = nextReady(conditions) {
             if let entry = current {
                 if IslandRules.rank(next.moment.kind) < IslandRules.rank(entry.moment.kind) {
-                    waitAgain(entry)
+                    waitAgain(entry, now: now)
                     show(next, now: now)
                 }
             } else if IslandRules.timing(next.moment.kind).atOnce || next.moment.requested || !isInGap(now: now) {
@@ -311,6 +347,7 @@ struct IslandQueue {
         }
 
         if let moment = current?.moment, moment.key != before { return .showed(moment) }
+        if current == nil, let putOff { return .putOff(putOff) }
         return current == nil && before != nil ? .hid : .none
     }
 
@@ -323,10 +360,13 @@ struct IslandQueue {
         closedAt.map { now.timeIntervalSince($0) < IslandRules.gapBetween } ?? false
     }
 
-    private mutating func waitAgain(_ entry: Entry) {
+    private mutating func waitAgain(_ entry: Entry, now: Date) {
         // Seen already, and only about that moment: it's done, not postponed.
         if entry.wasShown, entry.moment.kind.isMomentary { return }
+        // It has had its second chance: it's in the menu's Recent list.
+        if entry.returns >= IslandRules.mostReturns { return }
         var entry = entry
+        entry.timeLeft = entry.shownUntil.map { max(IslandRules.afterHover, $0.timeIntervalSince(now)) }
         entry.shownUntil = nil
         entry.hoveredSince = nil
         entry.openedByHand = false
@@ -338,8 +378,11 @@ struct IslandQueue {
         waiting.removeAll { $0.moment.key == entry.moment.key }
         // It really was held: one that came during a pause only happened to.
         entry.moment.shownAtPause = isPause(now: now) && now > entry.arrived
-        entry.shownUntil = IslandRules.timing(entry.moment.kind).onScreen.map { now.addingTimeInterval($0) }
+        // Back again: it keeps the time it had left.
+        entry.shownUntil = IslandRules.timing(entry.moment.kind).onScreen.map { now.addingTimeInterval(entry.timeLeft ?? $0) }
+        if entry.wasShown { entry.returns += 1 }
         entry.wasShown = true
+        entry.heldAt = nil
         current = entry
     }
 
@@ -366,6 +409,7 @@ struct IslandQueue {
         return waiting
             .filter { entry in
                 guard !IslandRules.holds(entry.moment, conditions) else { return false }
+                if let held = entry.heldAt, now.timeIntervalSince(held) < IslandRules.quietSettles { return false }
                 return entry.moment.requested || IslandRules.timing(entry.moment.kind).atOnce || pause
                     || IslandRules.hasWaitedLongEnough(entry.moment, arrived: entry.arrived, expires: entry.expires, now: now)
             }

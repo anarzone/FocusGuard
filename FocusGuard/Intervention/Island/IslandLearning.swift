@@ -143,6 +143,27 @@ struct IslandLearning: Codable, Equatable, Sendable {
 
     static let caughtUpKey = "island.learning.caughtUp"
 
+    /// Until build 216, two things counted as let go by that weren't: a
+    /// "Back to…" card held before it ever showed, and Friday's card each
+    /// time a quiet moment took it off the screen. Once, both are counted
+    /// again from what was really seen: at most one miss a day.
+    mutating func repair(from log: [DecisionLog.Entry], now: Date, calendar: Calendar = .current) {
+        for kind in [IslandKind.pickUp, .weekReady] {
+            guard var entry = entries[kind.rawValue] else { continue }
+            let mine = log.filter { $0.kind == .island && $0.detail == kind.rawValue }
+            let lastUsed = mine.filter { $0.outcome == "pressed" }.map(\.at).max() ?? .distantPast
+            let days = Set(mine.filter { $0.outcome == "shown" && $0.at > lastUsed }.map { calendar.startOfDay(for: $0.at) })
+            // Paused before the log begins: that pause has long run out, so it's on probation.
+            entry.onProbation = days.isEmpty && entry.pauses > 0
+            entry.pauses = min(entry.pauses, 1)
+            entry.pausedUntil = nil
+            entry.streak = min(days.count, Self.pauseAfter - 1)
+            entries[kind.rawValue] = entry
+        }
+    }
+
+    static let repairedKey = "island.learning.repaired216"
+
     // MARK: Kept on this Mac
 
     static let key = "island.learning"

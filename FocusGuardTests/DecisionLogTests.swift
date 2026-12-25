@@ -8,6 +8,16 @@ final class DecisionLogTests: XCTestCase {
     private var clock = Date(timeIntervalSince1970: 1_800_000_000)
     private lazy var log = DecisionLog(url: nil, now: { [unowned self] in clock })
 
+    func testOverTheLimitTheOldestWaitsGoFirst() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let cards = (0..<10).map { DecisionLog.Entry(at: start.addingTimeInterval(Double($0)), kind: .island, outcome: "shown") }
+        let waits = (0..<DecisionLog.keptEntries).map { DecisionLog.Entry(at: start.addingTimeInterval(Double(100 + $0)), kind: .wait, outcome: "started") }
+        let kept = DecisionLog.trimmed(cards + waits)
+        XCTAssertEqual(kept.count, DecisionLog.keptEntries)
+        XCTAssertEqual(Array(kept.prefix(10)), cards, "What the user did with the cards stays")
+        XCTAssertEqual(kept.last, waits.last)
+    }
+
     func testAPickedSuggestionCountsOnlyIfTheGoalIsStillIt() {
         log.noteOffered(["lastGoal", "task.linear"])
         log.notePicked(kind: "task.linear", position: 1, text: "ENG-142 Fix login")
