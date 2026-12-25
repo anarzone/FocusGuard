@@ -87,6 +87,9 @@ final class MusicPlayer {
 
     @ObservationIgnored private var lastRefresh: Date = .distantPast
     @ObservationIgnored private var refreshing = false
+    @ObservationIgnored private var isAllowed = false
+    /// Whether macOS already lets FocusGuard control the app, without asking.
+    @ObservationIgnored var isAllowedToRead: (_ bundleID: String) async -> Bool = AppleScript.isAllowed
     @ObservationIgnored private var pendingVolume: Int?
     @ObservationIgnored private var sendingVolume = false
     /// Apple Music artwork for the current track, written to a cache file.
@@ -107,7 +110,11 @@ final class MusicPlayer {
     // MARK: - Reading
 
     /// Re-reads the player at most every `interval` seconds, while the app runs.
-    func refresh(every interval: TimeInterval = 2) {
+    ///
+    /// - Parameter mayAsk: whether macOS may ask the user to allow it. Only
+    ///   when they did something with music: a session starting while Music
+    ///   happens to be open is no reason for a permission question.
+    func refresh(every interval: TimeInterval = 2, mayAsk: Bool = false) {
         guard Date().timeIntervalSince(lastRefresh) >= interval, !refreshing else { return }
         guard isRunning else {
             nowPlaying = nil
@@ -116,6 +123,10 @@ final class MusicPlayer {
         lastRefresh = .now
         refreshing = true
         Task {
+            guard await mayRead(asking: mayAsk) else {
+                refreshing = false
+                return
+            }
             let result = await AppleScript.run(MusicScripts.read(service))
             apply(result)
             if case .output(let text) = result {
@@ -136,7 +147,14 @@ final class MusicPlayer {
     func requestPermission() {
         guard isRunning else { return }
         lastRefresh = .distantPast
-        refresh()
+        refresh(mayAsk: true)
+    }
+
+    /// Once allowed, it isn't looked up again.
+    func mayRead(asking: Bool) async -> Bool {
+        if asking || isAllowed { return true }
+        isAllowed = await isAllowedToRead(service.bundleID)
+        return isAllowed
     }
 
     private func appleMusicArtwork(for track: NowPlaying) async -> URL? {
@@ -397,6 +415,18 @@ enum AppleScript {
         await withCheckedContinuation { continuation in
             AppleScriptQueue.shared.async {
                 continuation.resume(returning: execute(source))
+            }
+        }
+    }
+
+    /// Whether the user already allowed sending Apple events to a running
+    /// app. Never asks them. Off the main thread: it can take a while.
+    static func isAllowed(_ bundleID: String) async -> Bool {
+        await withCheckedContinuation { continuation in
+            AppleScriptQueue.shared.async {
+                let target = NSAppleEventDescriptor(bundleIdentifier: bundleID)
+                let status = target.aeDesc.map { AEDeterminePermissionToAutomateTarget($0, typeWildCard, typeWildCard, false) }
+                continuation.resume(returning: status == noErr)
             }
         }
     }
