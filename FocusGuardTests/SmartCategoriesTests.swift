@@ -489,6 +489,23 @@ final class SmartCategoriesTests: XCTestCase {
         XCTAssertEqual(engine.suggestion(for: "com.example.Chat"), guess, "It waits for them again")
     }
 
+    /// "Leave it" was said before smart categories got to it.
+    func test_leftAlone_isNeitherSortedNorSuggested() async {
+        use("com.example.Feed", name: "Feed", minutes: 40)
+        answers = ["Feed": ("distracting", 97, "Scrolled late at night")]
+        var left: Set<String> = ["com.example.Feed"]
+        let engine = SmartCategories(container: container, classifier: classifier, optedOut: { [] },
+                                     isUnlocked: { _ in true }, startTrial: { _ in },
+                                     model: { [unowned self] in self.model }, leftAlone: { left },
+                                     defaults: defaults, now: { [unowned self] in self.now }, flagOn: true)
+        await engine.run()
+        XCTAssertNil(rule("com.example.Feed"))
+        XCTAssertNil(engine.record(for: "com.example.Feed"))
+        left = []
+        await engine.run()
+        XCTAssertEqual(rule("com.example.Feed")?.classification, .distraction)
+    }
+
     func test_undo_waitsWhileStrictKeepsItBlocked() async {
         use("com.example.Feed", name: "Feed", minutes: 40)
         answers = ["Feed": ("distracting", 97, "Scrolled late at night")]

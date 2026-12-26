@@ -52,7 +52,10 @@ final class AppsPageTests: XCTestCase {
         let queue = AppsQueue([brief], waiting: [item("Old", minutes: 0)], range: .week)
         XCTAssertEqual(queue.guesses.map(\.name), ["Brief", "Old"])
         XCTAssertTrue(queue.worth.isEmpty && queue.small.isEmpty)
-        XCTAssertEqual(AppsQueue([brief], leftAlone: ["app.Brief"], range: .week), AppsQueue([], range: .week))
+        let left = AppsQueue([brief], leftAlone: ["app.Brief"], range: .week)
+        XCTAssertTrue(left.worth.isEmpty && left.guesses.isEmpty && left.small.isEmpty)
+        XCTAssertEqual(left.leftAsIs, 1)
+        XCTAssertEqual(AppsPageWords.rest(left), "The rest is sorted. You left 1 as is.")
     }
 
     func testItNeverAsksAboutItself() {

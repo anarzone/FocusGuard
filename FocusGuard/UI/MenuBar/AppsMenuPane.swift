@@ -17,6 +17,9 @@ struct AppsMenuPane: View {
     @State private var showsSmart = false
     @State private var search = ""
     @State private var filter: Classification?
+    /// The card's, kept when the last one is answered: the list under it
+    /// mustn't move while they're still clicking.
+    @State private var cardHeight: CGFloat?
     @FocusState private var isSearching: Bool
     @AppStorage(WindowDefaultsKey.appsSorted, store: UITestMode.defaults) private var appsSorted = false
     @Environment(\.isOnScreen) private var isOnScreen
@@ -45,10 +48,10 @@ struct AppsMenuPane: View {
         }
         .background { keys }
         .background(KeyWindowRequester())
-        .task {
-            model.start(.worth)
-            await model.load(appState)
-        }
+        .task { model.start(.worth) }
+        .onChange(of: OnScreen.shared.menuShownAt) { model.reopened() }
+        // What's typed is looked for everywhere, not in one column.
+        .onChange(of: words.isEmpty) { if !words.isEmpty { filter = nil } }
         .onReceive(NotificationCenter.default.publisher(for: .activityTotalsChanged)) { _ in model.totalsChanged(appState) }
         .repeating(every: .seconds(20), while: isOnScreen, id: 0) { await model.load(appState) }
         .onChange(of: model.hasAnswered) { if model.hasAnswered { appsSorted = true } }
@@ -59,7 +62,14 @@ struct AppsMenuPane: View {
     private var header: some View {
         PaneTitle(title: String(localized: "Apps & sites"), close: close) {
             if FeatureFlags.smartCategories {
-                RoundIconButton(systemImage: "sparkles", label: String(localized: "Smart suggestions")) { showsSmart = true }
+                let waiting = appState.smartShown?.needsYou.count ?? 0
+                HStack(spacing: 5) {
+                    if waiting > 0 {
+                        Text(waiting, format: .number).font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(Theme.secondaryText)
+                            .help("Guesses that wait for your yes").accessibilityLabel("Guesses that wait for your yes: \(waiting)")
+                    }
+                    RoundIconButton(systemImage: "sparkles", label: String(localized: "Smart suggestions")) { showsSmart = true }
+                }
             }
         }
     }
@@ -89,6 +99,7 @@ struct AppsMenuPane: View {
     @ViewBuilder private var card: some View {
         if let looked = model.looked {
             AppsMenuCard(appState: appState, model: model, item: looked, isAsked: model.isAsking, known: appState.day?.known, open: { show(looked) })
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
         } else if model.hasLoaded {
             allSorted
         }
@@ -107,13 +118,13 @@ struct AppsMenuPane: View {
             Text(AppsAllSorted.text(model)).font(.system(size: 12)).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
             if model.skippedCount > 0 { again(String(localized: "Go through them again"), model.pass) }
             if !queue.guesses.isEmpty, model.pass != .guesses {
-                again(String(localized: "Go through its \(queue.guesses.count) guesses", comment: "Plural on the number of apps and sites it has a guess about"), .guesses)
+                again(String(localized: "Go through its guesses (\(queue.guesses.count))", comment: "How many apps and sites it has a guess about"), .guesses)
             }
             if !queue.small.isEmpty, model.pass != .small {
                 again(String(localized: "Sort those \(queue.small.count) too", comment: "Plural on the number of apps and sites"), .small)
             }
         }
-        .appsMenuCard()
+        .appsMenuCard(height: cardHeight)
     }
 
     private func again(_ title: String, _ pass: AppsQueue.Pass) -> some View {
@@ -129,7 +140,7 @@ struct AppsMenuPane: View {
         dismiss()
         onOpenMain(.apps)
         // A window just made listens a moment later.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { NotificationCenter.default.post(name: .showInApps, object: item.id) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { NotificationCenter.default.post(name: .showInApps, object: item) }
     }
 
     // MARK: - Today
@@ -178,7 +189,7 @@ struct AppsMenuPane: View {
     /// As wide as the words are, in whichever language.
     private static let widths: [CGFloat] = AppsSlots.order.map { c in
         let word = AppsPageWords.short(c) as NSString
-        return ceil(word.size(withAttributes: [.font: NSFont.systemFont(ofSize: 11, weight: .bold)]).width) + 16
+        return ceil(word.size(withAttributes: [.font: NSFont.systemFont(ofSize: 11, weight: .bold)]).width) + 12
     }
 
     private func title(_ c: Classification?, _ words: String, of count: Int) -> some View {
@@ -193,24 +204,27 @@ struct AppsMenuPane: View {
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
-    /// The host in what was typed, when that's an address not used today.
-    private var site: String? { RuleGuess.kind(words) == .host ? DailyLimitsEngine.siteTarget(words) : nil }
+    /// What they said about an address before, though it wasn't used today.
+    private func said(_ address: (pattern: String, kind: RuleMatchKind)) -> Classification? {
+        model.rules.first { $0.kind == address.kind && $0.pattern == address.pattern }?.classification
+    }
 
     @ViewBuilder private var nothing: some View {
-        if let site {
+        if let address = RuleGuess.address(words) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("What is \(site) to you?", comment: "A site").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.primaryText)
-                AppsChoices(name: site, current: nil, isCompact: true) { add(site, as: $0) }
+                Text("What is \(address.pattern) to you?", comment: "A site").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.primaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                AppsChoices(name: address.pattern, current: said(address), isCompact: true) { add(address, as: $0) }
             }
             .padding(.horizontal, 6).padding(.top, 8)
         } else {
-            Text(!words.isEmpty ? String(localized: "Nothing matches.") : filter != nil ? String(localized: "Nothing here.") : model.hasLoaded ? AppsRange.today.nothingTracked : "")
+            Text(!words.isEmpty ? String(localized: "Nothing matches. To add a site, type its address, like reddit.com.") : filter != nil ? String(localized: "Nothing here.") : model.hasLoaded ? AppsRange.today.nothingTracked : "")
                 .font(.system(size: 12)).foregroundStyle(Theme.secondaryText).padding(.horizontal, 6)
         }
     }
 
-    private func add(_ site: String, as c: Classification) {
-        model.add(site: site, as: c, appState)
+    private func add(_ address: (pattern: String, kind: RuleMatchKind), as c: Classification) {
+        model.add(address.pattern, address.kind, as: c, appState)
         search = ""
     }
 
@@ -223,8 +237,8 @@ struct AppsMenuPane: View {
                 TextField("Search, or add a site", text: $search)
                     .textFieldStyle(.plain).font(.system(size: 12))
                     .focused($isSearching)
-                    // Return on a site that isn't there: a distraction, as before.
-                    .onSubmit { if shown.isEmpty, let site { add(site, as: .distraction) } }
+                    // Return on a site nothing is known about: a distraction, as before.
+                    .onSubmit { if shown.isEmpty, let address = RuleGuess.address(words), said(address) == nil { add(address, as: .distraction) } }
                 if !search.isEmpty {
                     Button { search = "" } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 11)).foregroundStyle(Theme.tertiaryText) }
                         .buttonStyle(.plain).accessibilityLabel("Clear the search")
@@ -278,9 +292,9 @@ struct AppsMenuPane: View {
 }
 
 private extension View {
-    func appsMenuCard() -> some View {
+    func appsMenuCard(height: CGFloat? = nil) -> some View {
         padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: height, alignment: height == nil ? .topLeading : .leading)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.cardBackground))
     }
 }
@@ -312,37 +326,41 @@ private struct AppsMenuCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     Text(AppsPageWords.today(item)).font(.system(size: 12).monospacedDigit()).foregroundStyle(Theme.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 0)
                 if !isAsked {
                     RoundIconButton(systemImage: "xmark", label: String(localized: "Back to sorting", comment: "Button: stop looking at one app")) { model.picked = nil }
                 }
             }
-            // The answers stay where they are from one app to the next; what's
-            // said about it, more or less of it, comes under them.
-            if item.perVideo { PerVideoPill(height: 36) } else {
+            if item.perVideo { PerVideoPill(height: 46) } else {
                 AppsChoices(name: item.name, current: isAsked || item.source == .none ? nil : item.row.classification,
                             guess: isAsked ? (item.source == .none ? item.suggestion?.suggested : item.row.classification) : nil,
                             isLocked: isLocked, isCompact: true) { model.sort(item, as: $0, appState) }
             }
-            if let facts = AppsPageWords.facts(ended: known?.ended(by: item.id), mostly: nil, clock: { _ in "" }) { line(facts) }
-            if let guess = item.suggestion {
-                SmartReasonLine(lead: item.source == .smart ? String(localized: "Sorted for you.") : AppsCategoryWords.looksLike(guess.suggested), reason: guess.reason)
-            } else if !isAsked {
-                line(AppsPageWords.source(item, narrower: model.hasNarrowerRule(item)))
-            }
+            // Always as tall, however much there is to say: neither the answers
+            // nor the list below may move from one app to the next.
+            about.frame(height: 46, alignment: .topLeading)
             actions
         }
         .appsMenuCard()
     }
 
-    private func line(_ text: String) -> some View {
-        Text(text).font(.system(size: 12)).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
+    /// Why it's sorted like that or what it looks like, then what it does to
+    /// the day. Three lines; the rest is under the pointer.
+    private var about: some View {
+        let facts = AppsPageWords.facts(ended: known?.ended(by: item.id), mostly: nil, clock: { _ in "" })
+        let lead = item.suggestion.map { item.source == .smart ? String(localized: "Sorted for you.") : AppsCategoryWords.looksLike($0.suggested) }
+        let reason = item.suggestion?.reason ?? (isAsked ? nil : AppsPageWords.source(item, narrower: model.hasNarrowerRule(item)))
+        let rest = [reason, facts].compactMap { $0 }.map { $0.hasSuffix(".") || $0.hasSuffix("…") ? $0 : $0 + "." }.joined(separator: " ")
+        return (Text(lead.map { $0 + " " } ?? "").fontWeight(.semibold).foregroundStyle(Theme.primaryText) + Text(rest))
+            .font(.system(size: 12)).foregroundStyle(Theme.secondaryText)
+            .lineLimit(3).frame(maxWidth: .infinity, alignment: .leading)
+            .help([lead, rest].compactMap { $0 }.joined(separator: " "))
     }
 
     private var actions: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 10) {
             if isAsked {
                 link(String(localized: "Skip")) { model.skip(item) }.help("Or press space")
                 link(String(localized: "Leave it", comment: "Button: don't sort this app or site")) { model.leave(item, appState) }
@@ -352,7 +370,7 @@ private struct AppsMenuCard: View {
                     link(String(localized: "Undo")) { model.takeBack(appState) }.help("Or press ⌘Z").accessibilityLabel("Undo last")
                 }
                 Spacer(minLength: 0)
-                Text("\(model.answered.count + 1) of \(model.answered.count + model.left.count)", comment: "The second of six apps to sort: 2 of 6")
+                Text("\(model.progress.now) of \(model.progress.of)", comment: "The second of six apps to sort: 2 of 6")
                     .font(.system(size: 12, weight: .medium).monospacedDigit()).foregroundStyle(Theme.secondaryText).fixedSize()
             } else {
                 if let whole = item.widerRule {

@@ -51,6 +51,8 @@ final class SmartCategories {
     @ObservationIgnored private let modelProvider: () -> (any OnDeviceModel)?
     @ObservationIgnored private let isInSession: () -> Bool
     @ObservationIgnored private let isStrictLocked: () -> Bool
+    /// What the user said to leave as it is: neither sorted nor suggested.
+    @ObservationIgnored private let leftAlone: () -> Set<String>
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let flagOn: Bool
@@ -74,6 +76,7 @@ final class SmartCategories {
          model: @escaping () -> (any OnDeviceModel)? = OnDeviceAI.model,
          isInSession: @escaping () -> Bool = { false },
          isStrictLocked: @escaping () -> Bool = { false },
+         leftAlone: @escaping () -> Set<String> = { [] },
          defaults: UserDefaults = .standard,
          now: @escaping () -> Date = Date.init,
          flagOn: Bool = FeatureFlags.smartCategories) {
@@ -85,6 +88,7 @@ final class SmartCategories {
         self.modelProvider = model
         self.isInSession = isInSession
         self.isStrictLocked = isStrictLocked
+        self.leftAlone = leftAlone
         self.defaults = defaults
         self.now = now
         self.flagOn = flagOn
@@ -113,13 +117,14 @@ final class SmartCategories {
 
     /// "Sorted 19 of 21 new apps and sites · 2 need you", or nil.
     var banner: SmartBanner? {
-        SmartBanner(records: Array(store.records.values), closedAt: store.bannerClosedAt, now: now()) { isUnsorted($0) }
+        SmartBanner(records: Array(store.records.values), closedAt: store.bannerClosedAt, now: now()) { [left = leftAlone()] in isUnsorted($0) && !left.contains($0.key) }
     }
 
     /// Unsure guesses, still unsorted, newest first.
     var needsYou: [SmartRecord] {
-        store.records.values
-            .filter { $0.status == .needsYou && isUnsorted($0) }
+        let left = leftAlone()
+        return store.records.values
+            .filter { $0.status == .needsYou && isUnsorted($0) && !left.contains($0.key) }
             .sorted { ($0.decidedAt, $1.key) > ($1.decidedAt, $0.key) }
     }
 
@@ -136,7 +141,7 @@ final class SmartCategories {
         guard let record = store.records[key] else { return nil }
         switch record.status {
         case .applied:  return smartRule(for: record) != nil ? record : nil
-        case .needsYou: return isUnsorted(record) ? record : nil
+        case .needsYou: return isUnsorted(record) && !leftAlone().contains(record.key) ? record : nil
         case .accepted, .dismissed: return nil
         }
     }
@@ -209,8 +214,9 @@ final class SmartCategories {
         let evidence = await Task.detached(priority: .utility) {
             SmartEvidenceBuilder.build(ActivityRecord.recent(in: container, days: days, now: at), optedOut: optedOut)
         }.value
+        let left = leftAlone()
         let candidates = Array(evidence.filter { item in
-            item.seconds >= Self.minimumSeconds && item.bundleId != ActivityTracker.selfBundleId
+            item.seconds >= Self.minimumSeconds && !left.contains(item.key) && item.bundleId != ActivityTracker.selfBundleId
                 && store.records[item.key] == nil && isUnsorted(bundleId: item.bundleId, host: item.host)
         }.prefix(Self.maxPerRun))
         checkedKeys.removeAll()
@@ -221,7 +227,7 @@ final class SmartCategories {
         var made: [SmartRecord] = []
         for verdict in verdicts {
             // The person may have sorted it while the model thought.
-            guard let item = byKey[verdict.key], store.records[item.key] == nil,
+            guard let item = byKey[verdict.key], store.records[item.key] == nil, !leftAlone().contains(item.key),
                   isUnsorted(bundleId: item.bundleId, host: item.host) else { continue }
             let decision = SmartCategorizer.decide(verdict, evidence: item)
             made.append(SmartRecord(key: item.key, name: item.name, bundleId: item.bundleId, host: item.host,

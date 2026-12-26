@@ -64,8 +64,9 @@ struct SmartCategoryStore: Codable, Equatable {
     static func load(from defaults: UserDefaults) -> SmartCategoryStore {
         guard let data = defaults.data(forKey: defaultsKey),
               var store = try? JSONDecoder().decode(SmartCategoryStore.self, from: data) else { return SmartCategoryStore() }
-        // The sample data's apps once got in here from a test copy.
-        if !UITestMode.isOn { store.records = store.records.filter { !$0.key.hasPrefix("com.example.") } }
+        // The sample data's apps once got in here from a test copy. By name:
+        // apps in development often start with com.example too.
+        if !UITestMode.isOn { for name in ["Xcode", "Terminal", "Slack", "Notes"] { store.records["com.example.\(name)"] = nil } }
         return store
     }
 

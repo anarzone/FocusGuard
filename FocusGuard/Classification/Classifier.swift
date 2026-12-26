@@ -267,6 +267,12 @@ final class Classifier {
         }
     }
 
+    /// What the rules for exactly this say. Undoing an earlier change checks it:
+    /// something newer, said elsewhere, isn't undone with it.
+    func ruleState(_ pattern: String, _ kind: RuleMatchKind) -> [String] {
+        rules(for: pattern, kind).map { "\($0.classification.rawValue)/\($0.priority)" }
+    }
+
     /// Whether this app or site is classified as a distraction right now.
     func isBlocked(_ pattern: String, _ kind: RuleMatchKind) -> Bool {
         switch kind {

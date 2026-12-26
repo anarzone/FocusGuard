@@ -126,7 +126,10 @@ enum AppsPageWords {
     /// When every one worth asking about is sorted.
     static func rest(_ queue: AppsQueue) -> String {
         let rest = (queue.small + queue.guesses).filter { $0.row.seconds > 0 }
-        guard !rest.isEmpty else { return String(localized: "Every app and site you used is sorted.") }
+        guard !rest.isEmpty else {
+            return queue.leftAsIs == 0 ? String(localized: "Every app and site you used is sorted.")
+                : String(localized: "The rest is sorted. You left \(queue.leftAsIs) as is.", comment: "How many apps and sites the user chose not to sort")
+        }
         let time = DayPanelWords.duration(max(60, RidgeMath.total(rest) { $0.row.seconds }))
         return String(localized: "\(rest.count) more took \(time) in all, too little to change your numbers.",
                       comment: "Plural on the number of apps and sites; then a duration")

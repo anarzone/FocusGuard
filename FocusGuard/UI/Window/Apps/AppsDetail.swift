@@ -43,7 +43,7 @@ struct AppsDetail: View {
             }
             Spacer(minLength: 0)
             if isAsked {
-                Text("\(model.answered.count + 1) of \(model.answered.count + model.left.count)", comment: "The second of six apps to sort: 2 of 6")
+                Text("\(model.progress.now) of \(model.progress.of)", comment: "The second of six apps to sort: 2 of 6")
                     .font(.system(size: 13, weight: .medium).monospacedDigit()).foregroundStyle(Theme.secondaryText).padding(.top, 3)
             } else {
                 Button { model.picked = nil } label: {
@@ -283,7 +283,7 @@ struct AppsAllSorted: View {
                     DayPill(title: String(localized: "Go through them again"), strong: true) { model.start(model.pass) }
                 }
                 if !queue.guesses.isEmpty, model.pass != .guesses {
-                    DayPill(title: String(localized: "Go through its \(queue.guesses.count) guesses", comment: "Plural on the number of apps and sites it has a guess about")) { model.start(.guesses) }
+                    DayPill(title: String(localized: "Go through its guesses (\(queue.guesses.count))", comment: "How many apps and sites it has a guess about")) { model.start(.guesses) }
                 }
                 if !queue.small.isEmpty, model.pass != .small {
                     DayPill(title: String(localized: "Sort those \(queue.small.count) too", comment: "Plural on the number of apps and sites")) { model.start(.small) }

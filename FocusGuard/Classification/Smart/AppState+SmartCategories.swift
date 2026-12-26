@@ -9,6 +9,7 @@ extension AppState {
                                    model: { UITestMode.isOn ? UITestMode.smartModel : OnDeviceAI.model() },
                                    isInSession: { [weak self] in self?.sessionManager.currentSession != nil },
                                    isStrictLocked: { [weak self] in self?.isStrictLocked ?? false },
+                                   leftAlone: { RidgeMemory.load().leftAlone },
                                    defaults: UITestMode.defaults)
         SmartCategoriesHost.made = made
         return made
