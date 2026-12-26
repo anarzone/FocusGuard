@@ -13,6 +13,8 @@ enum NotificationCommand: Equatable, Codable {
     case takeBreak(minutes: Int)
     /// Nil minutes: the usual length.
     case startSession(minutes: Int?)
+    /// "45 min with your music": the session, and a saved playlist with it.
+    case startWithMusic(minutes: Int?)
     /// The auto-start offer's "Start 50 minutes": counts from `since` while
     /// that focus is still going.
     case startFromOffer(since: Date, minutes: Int?)
@@ -73,6 +75,8 @@ enum NotificationCommand: Equatable, Codable {
             self = .startSession(minutes: info[NotificationInfo.nextMinutes] as? Int)
         case (.breakOver, .extendBreak?):
             self = .takeBreak(minutes: 5)
+        case (.push, .startSession?) where info[NotificationInfo.music] as? Bool == true:
+            self = .startWithMusic(minutes: minutes)
         case (.breakOver, .startSession?), (.push, .startSession?), (.plannedSession, .startSession?), (.limit, .startSession?):
             self = .startSession(minutes: minutes)
         case (.autoStart, .startSession?):

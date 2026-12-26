@@ -139,6 +139,13 @@ final class MusicPlayer {
         }
     }
 
+    /// Whether it plays this moment. Only after a button about music was
+    /// pressed: macOS may ask to allow it.
+    func isPlayingNow() async -> Bool {
+        guard isRunning, case .output(let state) = await AppleScript.run(MusicScripts.state(service)) else { return false }
+        return state == "playing"
+    }
+
     /// Triggers the macOS permission prompt now, if the app is open to ask.
     func requestPermission() {
         guard isRunning else { return }

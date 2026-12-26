@@ -244,7 +244,7 @@ class NotificationPresenter: DistractionNotifier, LimitNotifying {
         let request = Self.request(
             "push", title: line.title, body: line.body,
             category: category(.push, [(.startSession, start), (.notToday, String(localized: "Not today"))]),
-            info: [NotificationInfo.minutes: minutes]
+            info: [NotificationInfo.minutes: minutes, NotificationInfo.music: withMusic]
         )
         return deliver(request, as: .general, moment: pushMoment(line, place: place, minutes: driftMinutes, fill: fill))
     }
@@ -322,6 +322,8 @@ enum NotificationAction: String, CaseIterable {
 enum NotificationInfo {
     /// A session or break length, in minutes.
     static let minutes = "minutes"
+    /// The button promised the user's music.
+    static let music = "music"
     /// "Start another": the next session's length.
     static let nextMinutes = "nextMinutes"
     /// The drifting page.

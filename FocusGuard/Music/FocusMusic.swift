@@ -45,6 +45,8 @@ final class FocusMusic {
     }
 
     private let defaults: UserDefaults
+    /// Tests answer for the music app.
+    @ObservationIgnored lazy var isPlaying: (MusicService) async -> Bool = { [unowned self] in await player(for: $0).isPlayingNow() }
 
     /// Songs per playlist, kept for a few minutes so reopening is instant.
     @ObservationIgnored private var trackCache: [String: (at: Date, list: TrackList)] = [:]
@@ -149,6 +151,24 @@ final class FocusMusic {
         guard let playlist = selected, player(for: playlist.service).isInstalled else { return }
         sessionService = playlist.service
         start(playlist.uri, track: nil)
+    }
+
+    /// What "with your music" plays: the sessions' playlist, or with none
+    /// picked the one saved last. Nil: there's nothing to promise.
+    var asked: SavedPlaylist? {
+        let playable = playlists.filter { player(for: $0.service).isInstalled }
+        return playable.first { $0.uri == selectedURI } ?? playable.last
+    }
+
+    /// The button said "with your music", so it plays even where sessions
+    /// start without any. What's already playing is their music: it stays.
+    func playAsAsked() async {
+        // One picked for sessions plays when the session starts.
+        guard selected == nil, let playlist = asked else { return }
+        for service in MusicService.allCases where service == playlist.service || player(for: service).isUsed {
+            if await isPlaying(service) { return }
+        }
+        play(playlist.uri, inSession: true)
     }
 
     /// Plays a saved playlist now. During a session it becomes the
