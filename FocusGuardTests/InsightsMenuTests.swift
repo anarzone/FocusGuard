@@ -166,12 +166,12 @@ final class InsightsMenuTests: XCTestCase {
         let source = Source(container, stats, defaults), model = InsightsMenuModel(), now = at(25, 12), today = at(25, 0)
         await model.load(source, now: now, calendar: calendar)
         XCTAssertEqual(model.day?.page.isToday, true)
-        XCTAssertEqual(model.shown(now: now, calendar: calendar)?.to, now)
+        XCTAssertEqual(model.shown(now: now)?.to, now)
         model.step(-1, today: today, calendar: calendar)
         await model.load(source, now: now, calendar: calendar)
         XCTAssertEqual(try XCTUnwrap(model.day).page.day.worked, 3600, accuracy: 1)
         XCTAssertEqual(model.apps.map(\.name), ["Editor"])
-        let shown = try XCTUnwrap(model.shown(now: now, calendar: calendar))
+        let shown = try XCTUnwrap(model.shown(now: now))
         XCTAssertEqual(shown.to.timeIntervalSince(shown.from), 86_400, accuracy: 1, "The whole day")
         XCTAssertTrue(model.canGoBack(historyStart: nil, now: now, calendar: calendar))
         XCTAssertFalse(model.canGoBack(historyStart: at(24, 0), now: now, calendar: calendar), "Free's history ends there")
@@ -184,14 +184,87 @@ final class InsightsMenuTests: XCTestCase {
         await model.load(source, now: now, calendar: calendar)
         XCTAssertEqual(model.week?.isCurrent, true)
         XCTAssertFalse(model.canGoBack(historyStart: at(20, 0), now: now, calendar: calendar))
+        XCTAssertTrue(model.canGoBack(historyStart: at(14, 0), now: now, calendar: calendar))
         model.stepWeek(-1)
         await model.load(source, now: now, calendar: calendar)
         XCTAssertEqual(model.week?.week.dates.first, at(14, 0))
-        let whole = try XCTUnwrap(model.shown(now: now, calendar: calendar))
-        XCTAssertEqual([whole.from, whole.to], [at(14, 0), at(21, 0)])
+        let whole = try XCTUnwrap(model.shown(now: now))
+        XCTAssertEqual([whole.from, whole.to], [at(14, 4), at(21, 4)], "By their own hours, as the days in it")
         model.go(to: at(24, 0), today: today)
         XCTAssertEqual(model.range, .day)
         XCTAssertEqual(model.date, at(24, 0))
+    }
+
+    /// Each time the panel is opened it's on today, unless the coach sent them to a week.
+    func testItOpensOnTodayAgain() async throws {
+        let suite = "InsightsMenuTests.open", defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        add(24, 10, 60, .focus)
+        add(25, 10, 30, .focus)
+        try context.save()
+        let source = Source(container, stats, defaults), model = InsightsMenuModel(), now = at(25, 12)
+        model.go(to: at(24, 0), today: at(25, 0))
+        XCTAssertTrue(model.isWaiting)
+        XCTAssertNil(model.shown(now: now), "Nothing to export while another day is on its way")
+        await model.load(source, now: now, calendar: calendar)
+        XCTAssertFalse(model.isWaiting)
+        model.reopened(now: now.addingTimeInterval(120))
+        XCTAssertEqual(model.date, at(24, 0), "Two minutes later it's still what they were looking at")
+        model.reopened(now: now.addingTimeInterval(8 * 3600))
+        XCTAssertNil(model.date)
+        model.stepWeek(-3)
+        model.ask(forWeek: -1)
+        model.opened()
+        XCTAssertEqual(model.range, .week)
+        XCTAssertEqual(model.weekOffset, -1)
+        model.opened()
+        XCTAssertEqual(model.range, .day)
+        XCTAssertEqual(model.weekOffset, 0)
+    }
+
+    /// What a page counted as, not what the whole site does.
+    func testAPartOfASiteKeepsItsOwnKind() async throws {
+        let suite = "InsightsMenuTests.part", defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let source = Source(container, stats, defaults)
+        _ = source.classifier.sort("youtube.com", isSite: true, as: .focus)
+        add(25, 10, 40, .distraction, site: "youtube.com")
+        try context.save()
+        let model = InsightsMenuModel(), now = at(25, 12)
+        await model.load(source, now: now, calendar: calendar)
+        let item = try XCTUnwrap(model.apps.first)
+        XCTAssertEqual(model.classification(item), .distraction)
+        XCTAssertEqual(try XCTUnwrap(model.day).page.moments(of: "youtube.com").count, 1, "A distraction lights up too")
+        // Sorted here, it's that at once, and still after the day is read again.
+        let apps = AppsPageModel(.menu)
+        model.sort(item, as: .neutral, with: apps, source)
+        XCTAssertEqual(model.classification(item), .neutral)
+        await model.load(source, now: now, calendar: calendar)
+        XCTAssertEqual(try XCTUnwrap(model.apps.first).row.classification, .neutral)
+        XCTAssertEqual(try XCTUnwrap(model.day).all.distraction, 0, accuracy: 1)
+    }
+
+    /// Four hours from 21:30 on are one day's, for the goal and for the streak.
+    func testTheStreakCountsTheSameDaysAsTheGoal() async throws {
+        for day in 21...24 { add(day, 21.5, 270, .focus) }
+        try context.save()
+        let week = await week(at(25, 12), now: at(25, 12))
+        XCTAssertEqual(InsightsWords.goals(week.week, goal: { _ in 4 * 3600 }), "4 of 4")
+        XCTAssertEqual(week.streak, 4)
+        let earlier = await self.week(at(17, 12), now: at(25, 12))
+        XCTAssertNil(earlier.streak)
+        XCTAssertEqual(InsightsWords.goals(earlier.week), "–", "A week off")
+    }
+
+    func testWhatIsSaidAboutEmptyAndShortDays() async throws {
+        add(24, 10, 90, .focus)
+        try context.save()
+        let empty = await day(at(23, 0), now: at(25, 12)).page, short = await day(at(24, 0), now: at(25, 12)).page
+        XCTAssertEqual(InsightsWords.versus(empty, usual: 4 * 3600, knownDays: 20, goal: 4 * 3600), "Nothing was tracked that day.")
+        XCTAssertEqual(InsightsWords.versus(short, usual: 90 * 60, knownDays: 20, goal: 4 * 3600), "About your usual day. 2h 30m under your goal.")
+        XCTAssertEqual(InsightsWords.versus(short, usual: 90 * 60, knownDays: 20, goal: 3600), "About your usual day.")
+        XCTAssertTrue(InsightsWords.day(at(24, 0), short.day, isBest: true, goal: 4 * 3600).contains("1h 30m of 4h, 100% focus rate"))
+        XCTAssertEqual(InsightsWords.time(BreakdownSnapshot(focus: 3600, neutral: 0, distraction: 600)), "1h 10m, 10m on distractions")
     }
 
     /// The picture beside it is today's: another day's moments don't belong in it.

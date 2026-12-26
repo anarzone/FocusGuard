@@ -27,7 +27,7 @@ struct InsightsMenuPane: View {
 
     /// What fits under the menu bar with the title and the last line; past
     /// that the middle scrolls.
-    private var room: CGFloat { max(300, (NSScreen.main?.visibleFrame.height ?? 800) - 150) }
+    private var room: CGFloat { max(300, OnScreen.shared.menuRoom - 150) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -44,12 +44,17 @@ struct InsightsMenuPane: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // Still the day before the one the title names.
+                .opacity(model.isWaiting ? 0.35 : 1)
+                .allowsHitTesting(!model.isWaiting)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: contentHeight > 0 ? min(contentHeight, room) : nil)
             footer
         }
+        .onAppear { model.opened() }
+        .onChange(of: OnScreen.shared.menuShownAt) { model.reopened() }
         // Another day, another week, or the menu opened again.
         .repeating(every: .seconds(model.range == .day ? 10 : 30), while: isOnScreen, id: Shown(range: model.range, date: model.date, week: model.weekOffset)) {
             await model.load(appState)
@@ -83,6 +88,12 @@ struct InsightsMenuPane: View {
                 .disabled(!model.canGoBack(historyStart: entitlements.historyStart()))
             Text(isDay ? dayTitle : weekTitle).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.primaryText)
                 .lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
+            if isDay ? model.date != nil : model.weekOffset < 0 {
+                Button(isDay ? String(localized: "Today") : String(localized: "This week")) {
+                    if isDay { model.go(to: nil, today: today) } else { model.stepWeek(-model.weekOffset) }
+                }
+                .buttonStyle(.textLink)
+            }
             RoundIconButton(systemImage: "chevron.right", label: isDay ? String(localized: "Day after") : String(localized: "Next week")) { step(1) }
                 .disabled(isDay ? model.date == nil : model.weekOffset >= 0)
         }
@@ -113,10 +124,10 @@ struct InsightsMenuPane: View {
 
     private func weekView(_ week: InsightsWeek) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            InsightsMenuWeek(week: week, report: report, streak: model.weekOffset == 0 ? appState.menuStats.streak : nil, sky: sky) { day in
+            InsightsMenuWeek(week: week, report: report, sky: sky) { day in
                 model.go(to: day, today: today)
             }
-            if model.weekOffset == 0 { habits }
+            if week.isCurrent { habits }
             if FeatureFlags.coach, model.weekOffset >= -1 {
                 if entitlements.isUnlocked(.coach) {
                     ProRow(title: String(localized: "Weekly coach"), detail: CoachWords.rowDetail(coach), systemImage: "sparkles") { openPane(.coach) }
@@ -166,6 +177,7 @@ struct InsightsMenuPane: View {
                     DataExporter.export(.csv, container: appState.container, from: shown.from, to: shown.to)
                 }
                 .buttonStyle(.textLink)
+                .disabled(model.isWaiting)
                 Spacer(minLength: 0)
                 Button("Open full report ›") {
                     dismiss()
@@ -222,7 +234,7 @@ private struct InsightsMenuDay: View {
             if let finding = model.finding(known), let said = said(finding.kind) { found(finding, said) }
             if day.all.focus + day.all.distraction >= 60 { rates }
             if !day.sessions.isEmpty { sessions }
-            if !model.apps.isEmpty { used } else if worked < 60 {
+            if !model.apps.isEmpty { used } else if page.isToday, worked < 60 {
                 Text("Nothing yet. It fills in by itself as you work.").font(.system(size: 13)).foregroundStyle(Theme.secondaryText)
             }
         }
@@ -251,8 +263,8 @@ private struct InsightsMenuDay: View {
                     if worked >= goal { Label("Goal reached", systemImage: "checkmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.secondaryText).fixedSize() }
                 }
                 // With nothing to compare yet, "Nothing yet" below says it.
-                if worked >= 60 || usual != nil {
-                    Text(DayWindowWords.versus(worked: worked, usual: usual, isToday: page.isToday, knownDays: known.days.count))
+                if worked >= 60 || usual != nil || !page.isToday {
+                    Text(InsightsWords.versus(page, usual: usual, knownDays: known.days.count, goal: goal))
                         .font(.system(size: 12)).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -285,11 +297,11 @@ private struct InsightsMenuDay: View {
     // MARK: The rate
 
     private var rates: some View {
-        let longest = max(day.inSessions.total, day.between.total), width = InsightsWords.width([day.inSessions.total, day.between.total], size: 11)
-        return VStack(alignment: .leading, spacing: 6) {
+        let longest = max(day.inSessions.total, day.between.total)
+        return VStack(alignment: .leading, spacing: 7) {
             InsightsHeading(String(localized: "Focus rate"), note: Self.rate(day.all))
-            if day.inSessions.total >= 60 { rate(String(localized: "In sessions"), day.inSessions, longest, width) }
-            if day.between.total >= 60 { rate(String(localized: "Between", comment: "Time between sessions"), day.between, longest, width) }
+            if day.inSessions.total >= 60 { rate(String(localized: "In sessions"), day.inSessions, longest) }
+            if day.between.total >= 60 { rate(String(localized: "Between", comment: "Time between sessions"), day.between, longest) }
         }
         .help("Work as a share of work and distractions. What's neither, like chat, mail and calls, is left out.")
     }
@@ -298,22 +310,24 @@ private struct InsightsMenuDay: View {
         time.focus + time.distraction > 0 ? DayWindowWords.percent(Double(FocusRate.percent(focused: time.focus, drifted: time.distraction)) / 100) : "–"
     }
 
-    private func rate(_ title: String, _ time: BreakdownSnapshot, _ longest: TimeInterval, _ width: CGFloat) -> some View {
-        HStack(spacing: 8) {
-            Text(title).font(.system(size: 12)).foregroundStyle(Theme.primaryText).lineLimit(1).minimumScaleFactor(0.8).frame(width: 82, alignment: .leading)
-            GeometryReader { room in
-                let parts = [(time.focus, RidgeSky.bar), (time.distraction, RidgeSky.drift), (time.neutral, Theme.other)].filter { $0.0 >= 1 }
-                HStack(spacing: 2) {
-                    ForEach(parts.indices, id: \.self) { index in
-                        RoundedRectangle(cornerRadius: 2.5).fill(parts[index].1).frame(width: max(2, (room.size.width - 6) * parts[index].0 / max(1, longest)))
+    private func rate(_ title: String, _ time: BreakdownSnapshot, _ longest: TimeInterval) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 8) {
+                Text(title).font(.system(size: 12)).foregroundStyle(Theme.primaryText).lineLimit(1).minimumScaleFactor(0.8).frame(width: 82, alignment: .leading)
+                GeometryReader { room in
+                    let parts = [(time.focus, RidgeSky.bar), (time.distraction, RidgeSky.drift), (time.neutral, Theme.other)].filter { $0.0 >= 1 }
+                    HStack(spacing: 2) {
+                        ForEach(parts.indices, id: \.self) { index in
+                            RoundedRectangle(cornerRadius: 2.5).fill(parts[index].1).frame(width: max(2, (room.size.width - 6) * parts[index].0 / max(1, longest)))
+                        }
                     }
                 }
+                .frame(height: 9)
+                Text(Self.rate(time)).font(.system(size: 12, weight: .semibold).monospacedDigit()).foregroundStyle(Theme.primaryText).fixedSize().frame(minWidth: 32, alignment: .trailing)
             }
-            .frame(height: 9)
-            Text(DayPanelWords.duration(time.total)).font(.system(size: 11).monospacedDigit()).foregroundStyle(Theme.secondaryText).fixedSize().frame(width: width, alignment: .trailing)
-            Text(Self.rate(time)).font(.system(size: 12, weight: .semibold).monospacedDigit()).foregroundStyle(Theme.primaryText).fixedSize().frame(minWidth: 32, alignment: .trailing)
+            .frame(minHeight: 18)
+            Text(InsightsWords.time(time)).font(.system(size: 11).monospacedDigit()).foregroundStyle(Theme.secondaryText).lineLimit(1).minimumScaleFactor(0.85)
         }
-        .frame(minHeight: 18)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(title): \(formatDuration(time.focus)) focused, \(formatDuration(time.distraction)) drifted, \(formatDuration(time.neutral)) other")
     }
@@ -339,8 +353,15 @@ private struct InsightsMenuDay: View {
                     if let session = appState.session(summary.modelID) { appState.sessionManager.rename(session, to: name) }
                     Task { await model.load(appState) }
                 }, onDelete: {
+                    // Its row goes without the pointer leaving it.
+                    pointer.clear()
                     if let session = appState.session(summary.modelID) { appState.sessionManager.delete(session) }
-                    Task { await model.load(appState) }
+                    Task {
+                        // How often a length is finished was counted with it.
+                        await appState.stats.forgetPastDays()
+                        await model.load(appState)
+                        appState.refreshDay(force: true)
+                    }
                 })
             }
         }
@@ -356,13 +377,13 @@ private struct InsightsMenuDay: View {
                 if page.isToday { Button("All apps ›") { openPane(.apps) }.buttonStyle(.textLink) }
             }
             ForEach(rows) { item in
-                let c = now(item)
+                let c = model.classification(item)
                 InsightsAppRow(item: item, classification: c, share: item.row.seconds / max(1, most), timeWidth: width, isOpen: picked == item.id,
                                isLocked: appState.isStrictLocked && c == .distraction,
-                               hover: { $0 ? pointer.entered(item.id, RidgeTrace.Span.merged(page.spans(of: item.id), gap: 5 * 60, least: 20)) : pointer.left(item.id) },
+                               hover: { $0 ? pointer.entered(item.id, page.moments(of: item.id)) : pointer.left(item.id) },
                                toggle: { picked = picked == item.id ? nil : item.id },
                                sort: { classification in
-                                   apps.sort(item, as: classification, appState)
+                                   model.sort(item, as: classification, with: apps, appState)
                                    picked = nil
                                })
             }
@@ -502,7 +523,10 @@ private struct InsightsAppRow: View {
                 HStack(spacing: 8) {
                     AppGlyph(kind: item.isSite ? .generic : AppGlyph.kind(forBundleId: item.row.bundleId, name: item.name),
                              bundleId: item.isSite ? nil : item.row.bundleId, host: item.row.host, size: 20)
-                    Text(item.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.primaryText).lineLimit(1).truncationMode(.middle)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(item.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.primaryText).lineLimit(1).truncationMode(.middle)
+                        Text(AppsPageWords.short(classification)).font(.system(size: 11)).foregroundStyle(Theme.secondaryText)
+                    }
                     Spacer(minLength: 4)
                     ZStack(alignment: .leading) {
                         Capsule().fill(Theme.control)
@@ -512,7 +536,7 @@ private struct InsightsAppRow: View {
                     Text(DayPanelWords.duration(item.row.seconds)).font(.system(size: 12, weight: .medium).monospacedDigit()).foregroundStyle(Theme.primaryText)
                         .fixedSize().frame(width: timeWidth, alignment: .trailing)
                 }
-                .frame(minHeight: 28)
+                .frame(minHeight: 36)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -520,8 +544,8 @@ private struct InsightsAppRow: View {
             .accessibilityValue(AppsPageWords.short(classification))
             .accessibilityHint("Shows how to sort it")
             if isOpen {
-                if item.perVideo { PerVideoPill(height: 40) } else {
-                    AppsChoices(name: item.name, current: classification, isLocked: isLocked, isCompact: true, pick: sort)
+                if item.perVideo { PerVideoPill(height: 34) } else {
+                    AppsChoices(name: item.name, current: classification, isLocked: isLocked, isCompact: true, hasKeys: false, pick: sort)
                 }
             }
         }
@@ -533,7 +557,7 @@ private struct InsightsAppRow: View {
             isHovered = $0
             hover($0)
         }
-        .help("\(item.name): \(AppsPageWords.short(classification))")
+        .help(item.name)
     }
 
     private var color: Color {
@@ -550,8 +574,6 @@ private struct InsightsAppRow: View {
 private struct InsightsMenuWeek: View {
     let week: InsightsWeek
     let report: RidgeReport?
-    /// Nil for an earlier week.
-    let streak: Int?
     let sky: RidgeSky
     let open: (Date) -> Void
 
@@ -576,7 +598,7 @@ private struct InsightsMenuWeek: View {
                 fact(rate, String(localized: "Focus rate"))
                     .help("Work as a share of work and distractions. What's neither, like chat, mail and calls, is left out.")
                 fact(InsightsWords.goals(days), String(localized: "Goal reached", comment: "Under a count of days: 3 of 5"))
-                if let streak, streak > 0 { fact("\(streak)", String(localized: "Days in a row", comment: "Under a number: the streak of days the goal was reached")) }
+                if let streak = week.streak, streak > 0 { fact("\(streak)", String(localized: "Days in a row", comment: "Under a number: the streak of days the goal was reached")) }
                 else if let longest = days.longest { fact(DayPanelWords.duration(longest.stretch.held), String(localized: "Longest stretch")) }
             }
             away
@@ -705,15 +727,36 @@ enum InsightsWords {
 
     /// "3 of 5": of the days they worked.
     static func goals(_ week: RidgeWeek, goal: (Date) -> TimeInterval = { FocusGoal.seconds(on: $0) }) -> String {
-        let worked = week.read.filter { $0.isWorking || ($0.day == week.today && $0.worked >= 60) }
+        let worked = week.read.filter { $0.isWorking || $0.worked >= goal($0.day) || ($0.day == week.today && $0.worked >= 60) }
+        guard !worked.isEmpty else { return "–" }
         return String(localized: "\(worked.filter { $0.worked >= goal($0.day) }.count) of \(worked.count)", comment: "Days the goal was reached, of the days worked: 3 of 5")
     }
 
-    static func day(_ date: Date, _ day: RidgeDay?, isBest: Bool) -> String {
+    /// Against a usual day, then the goal.
+    static func versus(_ page: RidgePage, usual: TimeInterval?, knownDays: Int, goal: TimeInterval) -> String {
+        guard page.isToday || page.day.tracked >= 60 else { return String(localized: "Nothing was tracked that day.") }
+        let versus = DayWindowWords.versus(worked: page.day.worked, usual: usual, isToday: page.isToday, knownDays: knownDays)
+        // Reached is said beside it, and a day off had none to reach.
+        guard page.day.worked < goal, page.isToday || page.day.worked >= RidgeRules.workingDayFocus else { return versus }
+        return versus + " " + DayWindowWords.goal(worked: page.day.worked, goal: goal, isToday: page.isToday)
+    }
+
+    /// "2h 52m, 21m on distractions".
+    static func time(_ time: BreakdownSnapshot) -> String {
+        let all = DayPanelWords.duration(time.total)
+        guard time.distraction >= 60 else { return all }
+        return String(localized: "\(all), \(DayPanelWords.duration(time.distraction)) on distractions", comment: "The first part is like: 51h of work. Then a duration")
+    }
+
+    static func day(_ date: Date, _ day: RidgeDay?, isBest: Bool, goal: TimeInterval? = nil) -> String {
         let name = date.formatted(.dateTime.weekday(.wide))
         guard let day else { return name }
         guard day.worked >= 60 else { return String(localized: "\(name): no work", comment: "A weekday") }
         let worked = DayPanelWords.duration(day.worked), rate = DayWindowWords.percent(day.focusRate ?? 1)
+        let of = goal ?? FocusGoal.seconds(on: date)
+        if day.worked < of {
+            return String(localized: "\(name): \(worked) of \(DayPanelWords.duration(of)), \(rate) focus rate", comment: "A weekday, the time at work, that day's goal, a percentage")
+        }
         return isBest ? String(localized: "\(name), your best day: \(worked), \(rate) focus rate", comment: "A weekday, the time at work, a percentage")
             : String(localized: "\(name): \(worked), \(rate) focus rate", comment: "A weekday, the time at work, a percentage")
     }

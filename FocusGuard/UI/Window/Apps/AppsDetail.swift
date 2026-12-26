@@ -189,6 +189,8 @@ struct AppsChoices: View {
     var isLocked = false
     /// Beside the menu.
     var isCompact = false
+    /// 1, 2 and 3 answer too, where that's so.
+    var hasKeys = true
     let pick: (Classification) -> Void
 
     var body: some View {
@@ -198,12 +200,12 @@ struct AppsChoices: View {
                 Button { if !on { pick(c) } } label: {
                     VStack(spacing: 2) {
                         Text(isCompact ? AppsPageWords.short(c) : AppsPageWords.answer(c)).font(.system(size: isCompact ? 13 : 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                        Text(verbatim: "\(index + 1)").font(.system(size: 11, weight: .medium).monospacedDigit()).opacity(0.75)
+                        if hasKeys { Text(verbatim: "\(index + 1)").font(.system(size: 11, weight: .medium).monospacedDigit()).opacity(0.75) }
                     }
                     .foregroundStyle(on ? CategoryControl.ink(c) : Theme.primaryText)
                     .padding(.horizontal, isCompact ? 5 : 8)
                     .frame(maxWidth: .infinity)
-                    .frame(height: isCompact ? 46 : 56)
+                    .frame(height: !hasKeys ? 34 : isCompact ? 46 : 56)
                     .background(shape.fill(on ? CategoryControl.fill(c) : Theme.control))
                     .overlay(shape.strokeBorder(guess == c && !on ? Theme.focus : .clear, lineWidth: 2))
                     .contentShape(shape)
@@ -212,7 +214,7 @@ struct AppsChoices: View {
                 .disabled(isLocked && !on)
                 .opacity(isLocked && !on ? 0.5 : 1)
                 .accessibilityLabel(AppsPageWords.answer(c))
-                .accessibilityHint("Key \(String(index + 1))")
+                .accessibilityHint(hasKeys ? String(localized: "Key \(String(index + 1))") : "")
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }

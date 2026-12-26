@@ -2,7 +2,7 @@ import Foundation
 
 /// One day for the menu's Insights. Everything in it comes from the pieces the
 /// mountains are drawn from, so the numbers and the picture say the same.
-struct InsightsDay {
+struct InsightsDay: Equatable {
     let page: RidgePage
     /// Started that day, or still going from the one before; newest first.
     let sessions: [SessionSummary]
@@ -56,9 +56,14 @@ struct InsightsDay {
 /// A week for the menu's Insights, by the user's own days.
 struct InsightsWeek: Equatable, Sendable {
     let week: RidgeWeek
+    /// From its first day's start to its last one's end, or up to now: by the
+    /// user's own hours, like the days in it.
+    let span: DateInterval
     /// Time at work in the week before, up to the same moment while this one
     /// is still going. Nil when nothing was tracked then.
     let before: TimeInterval?
+    /// Days in a row the goal was reached, up to yesterday. This week's only.
+    let streak: Int?
 
     var isCurrent: Bool { week.dates.contains(week.today) }
     /// The day with the most work, once there are two to compare.

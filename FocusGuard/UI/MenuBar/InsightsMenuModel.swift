@@ -18,7 +18,44 @@ final class InsightsMenuModel {
     private(set) var weekOffset = 0
     /// What was said on the last days, so as not to say it every day.
     private var memory = RidgeMemory.load()
+    /// Another day or week was asked for: what's shown is still the one before.
+    private(set) var isWaiting = false
+    /// Sorted here since the day was read.
+    private var sorted: [String: Classification] = [:]
     @ObservationIgnored private var loading = 0
+    @ObservationIgnored private var loadedAt: Date?
+    /// The week was asked for from outside: opening doesn't go back to today.
+    @ObservationIgnored private var isAskedFor = false
+
+    // MARK: Opening
+
+    /// It opens on today, as it always did.
+    func opened() {
+        defer { isAskedFor = false }
+        guard !isAskedFor else { return }
+        if range != .day || date != nil { isWaiting = true }
+        (range, date, weekOffset) = (.day, nil, 0)
+    }
+
+    /// The menu was opened with the panel still in it: a day that was picked
+    /// stays for a while, but not until the next morning.
+    func reopened(now: Date = .now) {
+        if let loadedAt, now.timeIntervalSince(loadedAt) > Self.stays { opened() }
+    }
+    private static let stays: TimeInterval = 10 * 60
+
+    /// Opens on a week: the coach's is the one before this.
+    func ask(forWeek offset: Int) {
+        (range, weekOffset, isAskedFor, isWaiting) = (.week, offset, true, true)
+    }
+
+    /// Before the panel is first opened, so that it doesn't open empty.
+    func prepare(_ appState: any AppsPageSource) async {
+        if day == nil { await load(appState) }
+        guard week == nil, range == .day else { return }
+        let fresh = await appState.stats.insightsWeek(.now, now: .now, runs: WaitLog.shared.runs, waits: WaitLog.shared.records)
+        if week == nil, weekOffset == 0 { week = fresh }
+    }
 
     // MARK: Reading
 
@@ -32,7 +69,8 @@ final class InsightsMenuModel {
             let fresh = await appState.stats.insightsDay(date, now: now, runs: runs, waits: waits, calendar: calendar)
             // Another day was asked for meanwhile.
             guard turn == loading else { return }
-            day = fresh
+            if day != fresh { day = fresh }
+            if !sorted.isEmpty { sorted = [:] }
             let items = AppsModelBuilder.items(rows: InsightsDay.usage(fresh.page), classifier: appState.classifier, smart: appState.smartShown)
             if apps != items { apps = items }
         case .week:
@@ -41,12 +79,30 @@ final class InsightsMenuModel {
             guard turn == loading else { return }
             if week != fresh { week = fresh }
         }
+        loadedAt = now
+        if isWaiting { isWaiting = false }
+    }
+
+    // MARK: Sorting
+
+    /// What an app or a site counted as that day; at once after it was sorted here.
+    func classification(_ item: AppsItem) -> Classification { sorted[item.id] ?? item.row.classification }
+
+    func sort(_ item: AppsItem, as classification: Classification, with apps: AppsPageModel, _ appState: any AppsPageSource) {
+        apps.sort(item, as: classification, appState)
+        // Strict refused.
+        guard apps.toast?.canUndo == true else { return }
+        // What's being read is from before it.
+        loading += 1
+        sorted[item.id] = classification
     }
 
     // MARK: Which day, which week
 
     func go(to day: Date?, today: Date?) {
-        date = day.map { $0 >= today ?? .distantFuture } == true ? nil : day
+        let asked = day.map { $0 >= today ?? .distantFuture } == true ? nil : day
+        if asked != date || range != .day { isWaiting = true }
+        date = asked
         range = .day
     }
 
@@ -55,31 +111,36 @@ final class InsightsMenuModel {
         go(to: calendar.startOfDay(days, from: from), today: today)
     }
 
-    func stepWeek(_ weeks: Int) { weekOffset = min(0, max(-Self.weeks, weekOffset + weeks)) }
+    func stepWeek(_ weeks: Int) {
+        let offset = min(0, max(-Self.weeks, weekOffset + weeks))
+        guard offset != weekOffset else { return }
+        weekOffset = offset
+        isWaiting = true
+    }
 
     /// A year back; Free keeps 30 days.
     func canGoBack(historyStart: Date?, now: Date = .now, calendar: Calendar = .current) -> Bool {
-        let earliest = max(historyStart ?? .distantPast, calendar.date(byAdding: .weekOfYear, value: -Self.weeks, to: now) ?? .distantPast)
         switch range {
         case .day:
+            let earliest = max(historyStart ?? .distantPast, calendar.date(byAdding: .weekOfYear, value: -Self.weeks, to: now) ?? .distantPast)
             guard let shown = date ?? day?.page.day.day else { return false }
             return calendar.startOfDay(-1, from: shown) >= calendar.startOfDay(for: earliest)
         case .week:
-            guard weekOffset > -Self.weeks, let first = week?.week.dates.first,
-                  let before = calendar.date(byAdding: .weekOfYear, value: -1, to: first) else { return false }
-            return before >= earliest
+            // By the offset: the week shown may still be the one before it.
+            guard weekOffset > -Self.weeks, let at = calendar.date(byAdding: .weekOfYear, value: weekOffset - 1, to: now),
+                  let first = calendar.dateInterval(of: .weekOfYear, for: at)?.start else { return false }
+            return first >= historyStart ?? .distantPast
         }
     }
 
     private static let weeks = 52
 
-    /// What's shown, for exporting it: whole days, up to now.
-    func shown(now: Date = .now, calendar: Calendar = .current) -> (from: Date, to: Date)? {
+    /// What's shown, for exporting it: days by the user's own hours, up to now.
+    func shown(now: Date = .now) -> (from: Date, to: Date)? {
+        guard !isWaiting else { return nil }
         switch range {
         case .day:  return day.map { ($0.page.start, $0.page.isToday ? now : $0.page.end) }
-        case .week:
-            guard let dates = week?.week.dates, let first = dates.first, let last = dates.last else { return nil }
-            return (first, min(now, calendar.startOfDay(1, from: last)))
+        case .week: return week.map { ($0.span.start, $0.span.end) }
         }
     }
 

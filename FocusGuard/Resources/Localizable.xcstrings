@@ -6393,6 +6393,23 @@
         }
       }
     },
+    "%@: %@ of %@, %@ focus rate" : {
+      "comment" : "A weekday, the time at work, that day's goal, a percentage",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %3$@ hədəfdən %2$@, fokus dərəcəsi %4$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@ von %3$@, Fokusrate %4$@"
+          }
+        }
+      }
+    },
     "%@: %@ of drift,| against %@ on the other days." : {
       "comment" : "The | ends the bold start",
       "localizations" : {
@@ -33358,6 +33375,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heute noch nichts genutzt"
+          }
+        }
+      }
+    },
+    "Nothing was tracked that day." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Həmin gün heç nə qeydə alınmayıb."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An dem Tag wurde nichts erfasst."
           }
         }
       }

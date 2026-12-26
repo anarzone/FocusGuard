@@ -226,9 +226,7 @@ final class AppsPageModel {
 
     /// When an app or a site was in front today, for lighting it up in the
     /// menu's picture.
-    func moments(_ key: String) -> [RidgeTrace.Span] {
-        RidgeTrace.Span.merged((today?.pieces ?? []).filter { $0.key == key }.map { .init(start: $0.start, end: $0.end) }, gap: 5 * 60, least: 20)
-    }
+    func moments(_ key: String) -> [RidgeTrace.Span] { today?.moments(of: key) ?? [] }
 
     /// What smart categories sorted on their own, newest first.
     func sortedForUser(_ appState: any AppsPageSource) -> [AppsItem] {

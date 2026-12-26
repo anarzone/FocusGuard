@@ -252,6 +252,7 @@ final class MenuBarController: NSObject {
 
         // First, so the menu lays out on fresh numbers; its clock and
         // reloads run only while it's open.
+        OnScreen.shared.menuScreen = (buttonWindow.screen ?? NSScreen.main)?.visibleFrame
         OnScreen.shared.setMenu(true)
         popoverWindow.recomputeContentSize()
 

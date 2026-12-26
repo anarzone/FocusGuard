@@ -186,7 +186,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let window = NSWindow(contentViewController: NSHostingController(rootView: panel))
         window.title = "Menu"
         window.isReleasedWhenClosed = false
-        window.center()
+        // At the left: it grows to the right as panes open, and what's past the
+        // edge of a small screen can't be clicked.
+        if let visible = NSScreen.main?.visibleFrame { window.setFrameTopLeftPoint(NSPoint(x: visible.minX + 8, y: visible.maxY)) }
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         menuWindow = window

@@ -22,6 +22,11 @@ final class OnScreen {
 
     var any: Bool { menu || window }
 
+    /// The height left for the menu on the screen it opened on, which needn't
+    /// be the one with the keyboard. Before it first opened: that one.
+    var menuRoom: CGFloat { menuScreen?.height ?? NSScreen.main?.visibleFrame.height ?? 800 }
+    var menuScreen: NSRect?
+
     func setMenu(_ open: Bool, now: Date = .now) {
         if open, !menu { menuShownAt = now }
         if menu != open { menu = open }

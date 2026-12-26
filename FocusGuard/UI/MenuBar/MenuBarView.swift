@@ -106,6 +106,8 @@ struct MenuBarView: View {
         .onChange(of: classic) { if classic { restoreLength() } }
         .onAppear { appState.refreshMenuStats(force: true) }
         .onAppear { if !classic { appState.refreshDay(force: true) } }
+        // Once, after the menu itself: Insights then opens with its numbers.
+        .onChange(of: OnScreen.shared.menuShownAt) { if !classic { Task { await insights.model.prepare(appState) } } }
         .onAppear(perform: refreshGoalSuggestions)
         .onAppear { Task { await appState.pickUp.refreshMenuPlaces(force: true) } }
         .task {

@@ -435,7 +435,16 @@ actor StatsStore {
             let worked = zip(week.dates, before).reduce(0) { sum, day in
                 day.0 < today || !week.dates.contains(today) ? sum + day.1.worked : day.0 == today ? sum + day.1.worked(until: into) : sum
             }
-            return InsightsWeek(week: week, before: before.contains { $0.tracked >= 60 } ? worked : nil)
+            var streak: Int?
+            if week.dates.contains(today) {
+                let past = (1...StreakCalculator.lookbackDays).reversed().map { calendar.startOfDay(-$0, from: today) }
+                let days = Dictionary(ridgeDays(context, days: past, now: now, runs: runs, span: span).map { ($0.day, $0.worked) }, uniquingKeysWith: { a, _ in a })
+                // Midday of the user's today: at 1:00 the calendar is a day ahead.
+                streak = StreakCalculator.streak(focusByDay: days, now: today.addingTimeInterval(12 * 3600), calendar: calendar)
+            }
+            let from = span(week.dates.first ?? today).start, to = span(week.dates.last ?? today).end
+            return InsightsWeek(week: week, span: DateInterval(start: from, end: max(from, min(now, to))),
+                                before: before.contains { $0.tracked >= 60 } ? worked : nil, streak: streak)
         }
     }
 

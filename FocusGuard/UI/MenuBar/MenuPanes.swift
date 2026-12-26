@@ -107,7 +107,8 @@ struct MenuPaneView: View {
                 DebriefPaneHost(appState: appState, onOpenMain: onOpenMain, dismiss: dismiss, close: close)
             case .coach:
                 WeeklyCoachPane(close: close, seeWeek: {
-                    insights?.model.range = .week
+                    // What the coach talks about is the week before.
+                    insights?.model.ask(forWeek: -1)
                     open(.insights)
                 })
             }
