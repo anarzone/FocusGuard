@@ -26,7 +26,7 @@ struct AppsMenuPane: View {
 
     /// What the list may take: the card over it and the search under it stay
     /// in view on a small screen too.
-    private var listHeight: CGFloat { max(130, min(276, (NSScreen.main?.visibleFrame.height ?? 800) - 440)) }
+    private var listHeight: CGFloat { max(130, min(276, (NSScreen.main?.visibleFrame.height ?? 800) - 480)) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
