@@ -40,6 +40,14 @@ extension AppState {
         }
     }
 
+    /// Whether `site` would really be held while `tool` works. Only a
+    /// distraction is, not where the user said it's fine, and only while tabs
+    /// may be paused.
+    func mayHold(tool: String, site: String) -> Bool {
+        tabPause.isEnabled && !FocusAnalyzer.shared.lessons.fineWaits.contains(AnalyzerLessonRules.waitID(tool: tool, site: site))
+            && classifier.matchingRule(bundleId: "", windowTitle: nil, url: "https://\(site)/")?.classification == .distraction
+    }
+
     /// What's going on right now. Read at each of the tracker's looks.
     func waitMoment(now: Date = .now) -> WaitMoment {
         WaitMoment(

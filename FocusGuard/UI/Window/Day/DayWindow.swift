@@ -428,7 +428,7 @@ struct DayWindow: View {
                 } }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            Group {
+            VStack(alignment: .leading, spacing: 16) {
                 if let session, isToday, isDay {
                     DayLive(appState: appState, session: session, report: report, now: now)
                 } else if report == nil {
@@ -439,12 +439,11 @@ struct DayWindow: View {
                 } else if !isDay || !known.knowsUsual {
                     DayKnows(isNew: !known.knowsUsual, rows: DayWindowWords.known(known, name: model.name, clock: clock))
                 } else {
-                    VStack(alignment: .leading, spacing: 16) {
-                        finding
-                        if isToday, FeatureFlags.analyzer, !DayTest.isEmpty(analyzer.state) {
-                            DayTest(analyzer: analyzer, now: now) { openSheet(.fairTestResult) }
-                        }
-                    }
+                    finding
+                }
+                // Whatever is known yet: what's on can always be stopped.
+                if isDay, isToday, session == nil, report != nil, FeatureFlags.analyzer, !DayTest.isEmpty(analyzer.state) {
+                    DayTest(analyzer: analyzer, now: now, showResult: { openSheet(.fairTestResult) }, say: model.say)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -459,9 +458,11 @@ struct DayWindow: View {
 
     /// Tests what goes with a finding, when nothing else is being tested.
     private func test(_ kind: RidgeFinding.Kind) -> (() -> Void)? {
-        guard FeatureFlags.analyzer, isToday, analyzer.state.experiment == nil, analyzer.state.finished == nil,
-              let fix = DayFixes.fix(for: kind, known: known, waits: WaitLog.shared.records, limited: Set(appState.limits.statuses.map(\.target)),
-                                     state: analyzer.state, name: model.name, isSite: model.isSite) else { return nil }
+        guard FeatureFlags.analyzer, isToday, analyzer.state.experiment == nil, analyzer.state.finished == nil, !analyzer.coachIsRunning,
+              // What held for the last four weeks, as the findings themselves.
+              let from = Calendar.current.date(byAdding: .day, value: -28, to: now),
+              let fix = DayFixes.fix(for: kind, known: known, waits: WaitLog.shared.records(from: from, to: now), limited: Set(appState.limits.statuses.map(\.target)),
+                                     state: analyzer.state, mayHold: { appState.mayHold(tool: $0, site: $1) }, name: model.name, isSite: model.isSite) else { return nil }
         // Free has its trial for this; after that the sheet says what Pro is.
         return { openSheet(analyzer.isUnlocked() || Entitlements.shared.canStartTrial ? .fairTest(fix) : .upgrade(.analyzer)) }
     }

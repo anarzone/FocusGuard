@@ -207,6 +207,12 @@ final class DayWindowModel {
         return before
     }
 
+    /// Something with no way back.
+    func say(_ text: String) {
+        undo = nil
+        show(text)
+    }
+
     private func show(_ text: String, before: RidgeMemory? = nil) {
         let toast = Toast(text: text, before: before)
         self.toast = toast

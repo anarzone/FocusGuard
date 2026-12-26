@@ -37,17 +37,22 @@ enum UITestMode {
         func respond(instructions: String, prompt: String, shape: AnswerShape) async throws -> String { throw OnDeviceAIError.unreadableAnswer }
     }
 
-    /// `-FocusGuardUITestTest running|result|kept`: a fair test under way, one
-    /// whose result waits, and a change kept on after one.
+    /// `-FocusGuardUITestTest running|result|same|few|kept`: a fair test under
+    /// way, one whose result waits (it worked, no difference, too few days),
+    /// and a change kept on after one.
     private static func seedTest(_ kind: String, now: Date, calendar: Calendar) {
-        let fix = AnalyzerFix(cause: .habit, change: .dailyLimit(target: "x.com", isSite: true, name: "x.com", minutes: 15), measure: .longestStretch)
+        let change = kind == "same" ? AnalyzerChange.holdInWait(tool: "Claude Code", site: "x.com", seconds: 120)
+            : .dailyLimit(target: "x.com", isSite: true, name: "x.com", minutes: 15)
+        let fix = AnalyzerFix(cause: .habit, change: change, measure: .longestStretch)
         var state = AnalyzerState(), today = calendar.startOfDay(for: now)
         if kind != "running" { today = calendar.startOfDay(1, from: today) }
         let first = kind == "running" ? calendar.startOfDay(-4, from: now) : calendar.startOfDay(-11, from: now)
         var slots = AnalyzerExperiment.schedule(after: first, seed: 7, weekendsCount: true, calendar: calendar)
         for index in slots.indices where slots[index].day < today {
-            slots[index].state = .counted
-            slots[index].value = slots[index].arm == .on ? 62 - Double(index) : 41 + Double(index)
+            slots[index].state = kind == "few" && index > 2 ? .skipped : .counted
+            guard slots[index].state == .counted else { continue }
+            let wobble = Double(index * 7 % 5) * 6
+            slots[index].value = kind == "same" ? (slots[index].arm == .on ? 48 : 43) + wobble : slots[index].arm == .on ? 62 - Double(index) : 41 + Double(index)
         }
         let experiment = AnalyzerExperiment(fix: fix, plan: fix.change.plan, seed: 7, startedAt: first, slots: slots)
         switch kind {

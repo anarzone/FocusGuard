@@ -33,8 +33,8 @@ final class DayFixesTests: XCTestCase {
     }
 
     private func fix(_ kind: RidgeFinding.Kind, known: RidgeKnown = RidgeKnown(), waits: [WaitRecord] = [], limited: Set<String> = [],
-                     state: AnalyzerState = AnalyzerState()) -> AnalyzerChange? {
-        DayFixes.fix(for: kind, known: known, waits: waits, limited: limited, state: state, name: { $0 }, isSite: { $0.contains(".com") })?.change
+                     state: AnalyzerState = AnalyzerState(), mayHold: (String, String) -> Bool = { _, _ in true }) -> AnalyzerChange? {
+        DayFixes.fix(for: kind, known: known, waits: waits, limited: limited, state: state, mayHold: mayHold, name: { $0 }, isSite: { $0.contains(".com") })?.change
     }
 
     func testWhereItLeadsGetsALimit() {
@@ -64,6 +64,18 @@ final class DayFixesTests: XCTestCase {
         let hold = AnalyzerFix(cause: .habit, change: .holdInWait(tool: "Codex", site: "x.com", seconds: 120), measure: .longestStretch)
         state.kept = [AnalyzerKept(fix: hold, plan: "", undo: .nothing, day: at(0, 0))]
         XCTAssertNil(fix(.sat, waits: often, state: state))
+    }
+
+    /// The worst one is out: the next worst is offered, not nothing.
+    func testWhatsRuledOutMakesWayForTheNext() {
+        let waits = (0..<4).map { _ in wait("Codex", "x.com", late: 9) } + (0..<3).map { _ in wait("Aider", "news.com", late: 4) }
+        XCTAssertEqual(fix(.sat, waits: waits), .holdInWait(tool: "Codex", site: "x.com", seconds: 120))
+        var state = AnalyzerState()
+        state.withoutDifference = [.holdInWait(tool: "Codex", site: "x.com", seconds: 120)]
+        XCTAssertEqual(fix(.sat, waits: waits, state: state), .holdInWait(tool: "Aider", site: "news.com", seconds: 120))
+        // Sorted as work since, or said to be fine: it would never be held.
+        XCTAssertEqual(fix(.sat, waits: waits, mayHold: { _, site in site != "x.com" }), .holdInWait(tool: "Aider", site: "news.com", seconds: 120))
+        XCTAssertNil(fix(.sat, waits: waits, mayHold: { _, _ in false }))
     }
 
     func testWhereNothingFitsNothingIsOffered() {

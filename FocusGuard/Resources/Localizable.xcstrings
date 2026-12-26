@@ -27599,6 +27599,22 @@
         }
       }
     },
+    "Keep testing" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sınağa davam et"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter testen"
+          }
+        }
+      }
+    },
     "Kept on" : {
       "localizations" : {
         "az" : {
@@ -44358,6 +44374,54 @@
         }
       }
     },
+    "Stop the test?" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sınaq dayandırılsın?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test beenden?"
+          }
+        }
+      }
+    },
+    "Stopped. Everything is as it was before." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayandırıldı. Hər şey əvvəlki kimidir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beendet. Alles ist wieder wie vorher."
+          }
+        }
+      }
+    },
+    "Stopped. Its limit stays until tomorrow, because of Strict." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayandırıldı. Sərt rejim aktivdir, ona görə limit sabaha qədər qalır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beendet. Streng ist aktiv, daher bleibt das Limit bis morgen."
+          }
+        }
+      }
+    },
     "Streak" : {
       "localizations" : {
         "az" : {
@@ -45850,6 +45914,22 @@
         }
       }
     },
+    "The days counted so far won't give a result." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndiyədək sayılan günlər nəticə verməyəcək."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die bisher gezählten Tage ergeben dann kein Ergebnis."
+          }
+        }
+      }
+    },
     "The FocusGuard shield, filling as a session runs. It shows 24 minutes in your menu bar." : {
       "localizations" : {
         "az" : {
@@ -47107,6 +47187,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieser Monat bisher"
+          }
+        }
+      }
+    },
+    "This needs Pro, and your trial is over." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunun üçün Pro lazımdır, sınaq müddətiniz isə bitib."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das braucht Pro, und deine Testphase ist vorbei."
           }
         }
       }

@@ -889,6 +889,10 @@ final class AnalyzerTests: XCTestCase {
     private final class FakeApplier: AnalyzerApplying {
         var applied: [(AnalyzerChange, Date)] = []
         var undone: [AnalyzerUndo] = []
+        /// Which of them the user asked for.
+        var byUser: [Bool] = []
+        /// A Strict day: what the user stops only goes tomorrow.
+        var isStrict = false
         var refuse = false
         var reminders: [String] = []
         var goalAsks = 0
@@ -900,7 +904,11 @@ final class AnalyzerTests: XCTestCase {
             applied.append((change, day))
             return nextUndo
         }
-        func undo(_ undo: AnalyzerUndo) async { undone.append(undo) }
+        func undo(_ undo: AnalyzerUndo, byUser: Bool) async -> Bool {
+            undone.append(undo)
+            self.byUser.append(byUser)
+            return byUser && isStrict
+        }
         func context() -> AnalyzerFixes.Context { .init() }
         func remind(_ plan: String) { reminders.append(plan) }
         func askForGoal() { goalAsks += 1 }
@@ -1061,6 +1069,47 @@ final class AnalyzerTests: XCTestCase {
         analyzer.dismissResult()
         XCTAssertEqual(analyzer.state.tested, [.unclearTask])
         XCTAssertNil(analyzer.state.finished)
+    }
+
+    /// Strict holds what the user stops until tomorrow; an On day that's over
+    /// comes off at once, or the limit would run into an Off day.
+    func test_onlyWhatTheUserStops_waitsForStrict() async throws {
+        applier.isStrict = true
+        applier.nextUndo = .coach(.limit(UUID()))
+        let analyzer = makeAnalyzer(freshDefaults())
+        let limit = AnalyzerFix(cause: .habit, change: .dailyLimit(target: "x.com", isSite: true, name: "x.com", minutes: 15), measure: .longestStretch)
+        XCTAssertTrue(analyzer.start(limit, plan: "", seed: 3, calendarOK: false))
+        let slots = try XCTUnwrap(analyzer.state.experiment?.slots), index = try XCTUnwrap(slots.indices.dropLast().first { slots[$0].arm == .on && slots[$0 + 1].arm == .off })
+        clock = slots[index].day.addingTimeInterval(10 * 3600)
+        await analyzer.refresh()
+        XCTAssertNotNil(analyzer.state.applied)
+        clock = slots[index + 1].day.addingTimeInterval(10 * 3600)
+        await analyzer.refresh()
+        XCTAssertNil(analyzer.state.applied)
+        XCTAssertEqual(applier.byUser, [false], "The day was over; nobody stopped it")
+        let next = try XCTUnwrap(analyzer.state.experiment?.slots.first { $0.arm == .on && $0.state == .pending })
+        clock = next.day.addingTimeInterval(10 * 3600)
+        await analyzer.refresh()
+        let staysToday = await analyzer.stop()
+        XCTAssertTrue(staysToday)
+        XCTAssertEqual(applier.byUser.last, true)
+        XCTAssertNil(analyzer.state.experiment)
+    }
+
+    /// Without Pro neither goes on in silence.
+    func test_withoutPro_againAndKeep_sayWhy() async throws {
+        let analyzer = makeAnalyzer(freshDefaults())
+        let hold = AnalyzerFix(cause: .habit, change: .holdInWait(tool: "Codex", site: "x.com", seconds: 120), measure: .longestStretch)
+        analyzer.start(hold, plan: "", seed: 7, calendarOK: false)
+        try await run(analyzer, on: 30, off: 30)
+        XCTAssertNotNil(analyzer.state.finished)
+        unlocked = false
+        XCTAssertFalse(analyzer.testAgain(seed: 2))
+        XCTAssertNotNil(analyzer.problem)
+        await analyzer.keep()
+        XCTAssertNotNil(analyzer.problem)
+        XCTAssertTrue(analyzer.state.kept.isEmpty)
+        XCTAssertNotNil(analyzer.state.finished, "The result is still there")
     }
 
     func test_stopIt_undoesAtOnce_andLeavesNoResult() async throws {
