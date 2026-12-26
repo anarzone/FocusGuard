@@ -10,6 +10,8 @@ struct DebriefCheck {
     private let activity: String
     private let activityWords: Set<String>
     private let activityNumbers: Set<String>
+    /// "9:05". A session at three o'clock isn't three of anything.
+    private let activityTimes: Set<String>
     private let goalWords: Set<String>
     /// Words of the titles that share a word with the goal.
     private let goalTitleWords: Set<String>
@@ -22,7 +24,9 @@ struct DebriefCheck {
         let lines = DebriefPrompt(facts: facts).text.split(separator: "\n").dropFirst()
         activity = Self.fold(lines.joined(separator: "\n"))
         activityWords = Self.words(activity)
-        activityNumbers = Set(Self.numbers(in: activity))
+        let clock = Self.times(in: activity)
+        activityTimes = clock.times
+        activityNumbers = Set(Self.numbers(in: clock.rest))
         var goal = Self.words(Self.fold(facts.goal ?? "")).subtracting(Self.stopWords)
         // A goal's "PR" is a title's "Pull Request".
         if !goal.isDisjoint(with: ["pr", "prs"]) { goal.formUnion(["pull", "request"]) }
@@ -87,7 +91,8 @@ struct DebriefCheck {
                 // whole, like PROJ-123, is fine.
                 let whole = hasLetters && foldedToken.split(whereSeparator: { !$0.isLetter && !$0.isNumber })
                     .allSatisfy { known.contains(String($0)) }
-                if !whole, !Self.numbers(in: foldedToken).allSatisfy(activityNumbers.contains) { return false }
+                let clock = Self.times(in: foldedToken)
+                if !whole, !clock.times.isSubset(of: activityTimes) || !Self.numbers(in: clock.rest).allSatisfy(activityNumbers.contains) { return false }
                 continue
             }
             // A file or a site.
@@ -132,7 +137,18 @@ struct DebriefCheck {
         Set(text.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init))
     }
 
-    /// Digits without leading zeros, so 09:00 and 9 are the same 9.
+    /// Times of day, without a leading zero, and the text without them.
+    private static func times(in text: String) -> (times: Set<String>, rest: String) {
+        var times = Set<String>(), rest = text
+        while let range = rest.range(of: #"(?<!\d)\d{1,2}:\d{2}(?!\d)"#, options: .regularExpression) {
+            let time = rest[range]
+            times.insert(time.count == 5 && time.hasPrefix("0") ? String(time.dropFirst()) : String(time))
+            rest.replaceSubrange(range, with: " ")
+        }
+        return (times, rest)
+    }
+
+    /// Digits without leading zeros: 09 and 9 are the same 9.
     private static func numbers(in text: String) -> [String] {
         text.split(whereSeparator: { !$0.isNumber }).map { part in
             let trimmed = part.drop { $0 == "0" }

@@ -6,10 +6,6 @@ import XCTest
 final class DebriefCheckTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1_793_000_000)
 
-    /// The facts name times of day: where this ran at 3 o'clock, "3 PRs" was true.
-    override func setUp() { NSTimeZone.default = TimeZone(identifier: "Europe/Berlin") ?? .current }
-    override func tearDown() { NSTimeZone.resetSystemTimeZone(); NSTimeZone.default = NSTimeZone.system }
-
     private func facts(goal: String?, _ events: [(minute: Double, length: Double, app: String, kind: Classification, title: String?, url: String?)]) -> DebriefFacts {
         DebriefFacts.make(goal: goal, start: start, end: start.addingTimeInterval(3000), events: events.map { event in
             let from = start.addingTimeInterval(event.minute * 60)
@@ -73,6 +69,17 @@ final class DebriefCheckTests: XCTestCase {
         XCTAssertFalse(check.supported("Reviewed 3 PRs."))
         XCTAssertFalse(check.supported("Reviewed three PRs."))
         XCTAssertTrue(check.supported("Pull Request #120 on github.com."))
+    }
+
+    /// A session at 3:00 isn't three of anything. It was: this failed wherever it ran at that hour.
+    func testATimeOfDayIsNoCount() {
+        let zone = NSTimeZone.default
+        defer { NSTimeZone.default = zone }
+        for offset in stride(from: -11, through: 12, by: 1) {
+            NSTimeZone.default = TimeZone(secondsFromGMT: offset * 3600) ?? zone
+            let check = DebriefCheck(facts: facts(goal: "Review PRs", [(0, 50, "Safari", .focus, "Pull Request #120 · acme/api", nil)]))
+            for count in 2...12 { XCTAssertFalse(check.supported("Reviewed \(count) PRs."), "\(count) at UTC\(offset)") }
+        }
     }
 
     func testAnIdTheGoalNamesIsFine() {

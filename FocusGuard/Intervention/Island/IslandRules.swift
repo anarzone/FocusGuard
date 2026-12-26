@@ -380,6 +380,8 @@ struct IslandQueue {
         entry.moment.shownAtPause = isPause(now: now) && now > entry.arrived
         // Back again: it keeps the time it had left.
         entry.shownUntil = IslandRules.timing(entry.moment.kind).onScreen.map { now.addingTimeInterval(entry.timeLeft ?? $0) }
+        // Up at the last moment, these two still get the time it takes to read them.
+        if [.push, .wrapUp].contains(entry.moment.kind), let until = entry.shownUntil { entry.expires = max(entry.expires, until) }
         if entry.wasShown { entry.returns += 1 }
         entry.wasShown = true
         entry.heldAt = nil
