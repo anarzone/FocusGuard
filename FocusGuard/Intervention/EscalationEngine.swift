@@ -9,6 +9,9 @@ import Foundation
 ///
 /// Streak resets the moment the user goes back to a non-distraction activity
 /// or stops the session.
+///
+/// That's with `WanderOff.stepIn`. The user can also ask to be told once a
+/// session, or not at all.
 @MainActor
 @Observable
 final class EscalationEngine {
@@ -26,6 +29,15 @@ final class EscalationEngine {
     /// silence → notify → block as configured.
     var strictMode: Bool = false
 
+    /// What the user wants when they wander off.
+    var wander: WanderOff = .stepIn
+    /// The one card of `WanderOff.tellOnce` has been shown this session.
+    private var hasTold = false
+
+    /// Whether it steps in at `now`. An experiment the user took on for part
+    /// of the day ("Strict after 17:00") does, whatever they chose otherwise.
+    func stepsIn(at now: Date = .now) -> Bool { wander == .stepIn || presetOverride(now) != nil }
+
     /// The preset these settings match.
     var preset: DriftResponse {
         DriftResponse.matching(silence: Int(silenceThreshold), notify: Int(notifyThreshold),
@@ -38,7 +50,7 @@ final class EscalationEngine {
 
     /// The preset in force at `now`: the one in Settings, or a stricter override.
     func presetInForce(at now: Date = .now) -> DriftResponse {
-        guard let override = presetOverride(now), override.strictness > preset.strictness else { return preset }
+        guard let override = presetOverride(now), wander != .stepIn || override.strictness > preset.strictness else { return preset }
         return override
     }
 
@@ -117,6 +129,12 @@ final class EscalationEngine {
 
         guard let start = currentStreakStartedAt else { return }
         let elapsed = now.timeIntervalSince(start)
+        guard stepsIn(at: now) else {
+            guard wander == .tellOnce, !hasTold, elapsed >= WanderOff.tellAfter else { return }
+            hasTold = true
+            presenter.presentDistractionWarning(appName: snapshot.appName, currentURL: snapshot.url)
+            return
+        }
         // A stricter override brings its own timings while it lasts.
         let inForce = presetInForce(at: now)
         let overridden = inForce != preset
@@ -145,9 +163,9 @@ final class EscalationEngine {
     }
 
     /// When the streak now running brings the block screen up, as `observe`
-    /// works it out. Nil without a streak.
+    /// works it out. Nil without a streak, or when it won't come at all.
     func blockDeadline(at now: Date = .now) -> Date? {
-        guard let start = currentStreakStartedAt else { return nil }
+        guard let start = currentStreakStartedAt, stepsIn(at: now) else { return nil }
         let inForce = presetInForce(at: now)
         let block = inForce != preset ? TimeInterval(inForce.values.block) : blockThreshold
         return start.addingTimeInterval(block)
@@ -200,6 +218,7 @@ final class EscalationEngine {
         reblockKey = nil
         blocked = nil
         allowedThisSession = []
+        hasTold = false
         dismissDriftBlock()
     }
 

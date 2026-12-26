@@ -225,7 +225,7 @@ extension AppState {
               let snapshot = tracker.currentSnapshot,
               snapshot.classification == .distraction,
               now.timeIntervalSince(since) >= escalationEngine.silenceThreshold else { return nil }
-        let blocksAt = escalationEngine.strictMode
+        let blocksAt = escalationEngine.strictMode || !escalationEngine.stepsIn(at: now)
             ? nil
             : since.addingTimeInterval(escalationEngine.blockThreshold)
         let pausesTab = tabPause.isEnabled && snapshot.url != nil
@@ -367,14 +367,26 @@ extension AppState {
 
     /// Strict locks the blocked list and the preset until the session ends.
     var isStrictLocked: Bool {
-        sessionManager.currentSession != nil && escalationEngine.policy.locksDuringSession
+        sessionManager.currentSession != nil && escalationEngine.stepsIn() && escalationEngine.policy.locksDuringSession
     }
 
-    /// Switches the preset, unless Strict has it locked. Returns whether it changed.
+    /// Switches the preset, unless Strict has it locked. Returns whether it
+    /// changed. Picking how firmly to step in means stepping in.
     @discardableResult
     func setDriftResponse(_ response: DriftResponse) -> Bool {
-        guard !isStrictLocked else { return false }
+        guard setWanderOff(.stepIn) else { return false }
         response.apply(to: escalationEngine)
+        return true
+    }
+
+    /// What happens when the user wanders off, unless Strict has it locked.
+    @discardableResult
+    func setWanderOff(_ wander: WanderOff) -> Bool {
+        guard !isStrictLocked else { return false }
+        escalationEngine.wander = wander
+        wander.save()
+        // The one card is a nudge: asking for it turns nudges on.
+        if wander == .tellOnce { UserDefaults.standard.set(true, forKey: SettingsKeys.Escalation.notificationsEnabled) }
         return true
     }
 

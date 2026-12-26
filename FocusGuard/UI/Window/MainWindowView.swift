@@ -113,6 +113,8 @@ struct MainWindowView: View {
     @State private var sheet: WindowSheet?
     @State private var appsMode: AppsMode = .used
     @State private var settingsPane: SettingsPane = .general
+    /// The simple page of Settings; a detailed one is open when it's off.
+    @State private var showsSettingsHome = true
     /// Ask's questions and answers, kept while the window is open.
     @State private var ask = AskConversation()
     @AppStorage(SettingsKeys.Goal.weekendsCount) private var weekendsCount = false
@@ -173,9 +175,15 @@ struct MainWindowView: View {
             }
         }
         .task { await appState.windowPages.warm(appState, weekendsCount: weekendsCount) }
-        .onChange(of: tab) { if tab != .apps && appsMode == .sort { appsMode = .used } }
+        .onChange(of: tab) {
+            if tab != .apps && appsMode == .sort { appsMode = .used }
+            if tab != .settings { showsSettingsHome = true }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .selectSettingsPane)) { note in
-            if let pane = note.object as? SettingsPane { settingsPane = pane }
+            if let pane = note.object as? SettingsPane {
+                settingsPane = pane
+                showsSettingsHome = false
+            }
             tab = .settings
         }
         .onReceive(NotificationCenter.default.publisher(for: .openAppsSort)) { _ in
@@ -225,7 +233,17 @@ struct MainWindowView: View {
         case .apps:
             AppsSitesPage(appState: appState, mode: $appsMode)
         case .settings:
-            SettingsView(appState: appState, pane: $settingsPane)
+            if classic || !showsSettingsHome {
+                SettingsView(appState: appState, pane: $settingsPane, home: classic ? nil : { showsSettingsHome = true })
+            } else {
+                SettingsHome(appState: appState, open: { pane in
+                    settingsPane = pane
+                    showsSettingsHome = false
+                }, openApps: {
+                    appsMode = .rules
+                    tab = .apps
+                })
+            }
         }
     }
 

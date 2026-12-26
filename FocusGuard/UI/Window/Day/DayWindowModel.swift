@@ -56,7 +56,7 @@ final class DayWindowModel {
     func isSite(_ key: String) -> Bool { page?.names[key]?.isSite ?? week?.names[key]?.isSite ?? (NSWorkspace.shared.urlForApplication(withBundleIdentifier: key) == nil && key.contains(".")) }
 
     /// An app only earlier days know, by its own name.
-    private static func appName(_ key: String) -> String {
+    static func appName(_ key: String) -> String {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: key) else { return key }
         return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
     }

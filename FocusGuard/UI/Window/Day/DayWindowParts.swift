@@ -52,7 +52,7 @@ struct DayMore: View {
     }
 }
 
-private struct DayTitle: View {
+struct DayTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
@@ -61,7 +61,7 @@ private struct DayTitle: View {
     }
 }
 
-private struct DayPill: View {
+struct DayPill: View {
     let title: String
     var strong = false
     var quiet = false

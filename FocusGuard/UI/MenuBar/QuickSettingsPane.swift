@@ -13,7 +13,6 @@ struct QuickSettingsPane: View {
     @AppStorage(SettingsKeys.Goal.dailyFocusMinutes) private var goalMinutes = GoalDefaults.dailyFocusMinutes
     @AppStorage(SettingsKeys.menuBarShowTime) private var menuBarShowTime = true
 
-    @State private var drift: DriftResponse? = DriftResponse.current
     /// The Pro feature whose row was tapped on Free: shows the trial line.
     @State private var trialFor: ProFeature?
     @State private var editingLimit: UUID?
@@ -74,64 +73,9 @@ struct QuickSettingsPane: View {
     // MARK: - When you drift
 
     private var driftSection: some View {
-        let locked = appState.isStrictLocked
-        return VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 5) {
             paneHeading(String(localized: "When you drift"))
-            HStack(spacing: 0) {
-                ForEach(DriftResponse.allCases) { preset in
-                    let on = drift == preset
-                    Button {
-                        if appState.setDriftResponse(preset) { drift = preset }
-                    } label: {
-                        Text(preset.title)
-                            .font(.system(size: 12, weight: on ? .semibold : .regular))
-                            .foregroundStyle(on ? Theme.primaryText : Theme.primaryText.opacity(0.8))
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 26)
-                            .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(on ? Theme.segment : .clear)
-                                .shadow(color: .black.opacity(on ? 0.15 : 0), radius: 1, y: 0.5))
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                }
-            }
-            .padding(2)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.control))
-            .disabled(locked)
-            .opacity(locked ? 0.6 : 1)
-
-            Text(locked ? String(localized: "Strict stays on until this session ends.") : presetLine)
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.primaryText.opacity(0.85))
-                .padding(.horizontal, 2)
-            if let drift {
-                Text(Self.rules(drift.overridePolicy))
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.secondaryText)
-                    .lineSpacing(1)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 2)
-            }
-        }
-    }
-
-    /// How fast each preset steps in, in the blocking level's own words.
-    private var presetLine: String {
-        let blocks = entitlements.isUnlocked(.blockInBrowser)
-        switch drift {
-        case .gentle:
-            return blocks ? String(localized: "Nudge after 1 min · block after 3 min")
-                          : String(localized: "Nudge after 1 min · pause the tab after 3 min")
-        case .standard:
-            return blocks ? String(localized: "Nudge after 30 s · block after 90 s")
-                          : String(localized: "Nudge after 30 s · pause the tab after 90 s")
-        case .strict:
-            return blocks ? String(localized: "Block as soon as you drift")
-                          : String(localized: "Pause the tab as soon as you drift")
-        case nil:
-            return String(localized: "Custom timings, set in Settings")
+            WanderChoices(appState: appState, isCompact: true).padding(.horizontal, 10)
         }
     }
 
@@ -149,20 +93,25 @@ struct QuickSettingsPane: View {
         let forWork = policy.forWorkWaitSeconds > 0
             ? String(localized: "It’s for work after a \(policy.forWorkWaitSeconds) s wait", comment: "“It’s for work” is the block screen's button")
             : nil
+        return [pass, forWork, extraTime(policy)].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private static func sentence(_ text: String) -> String { text.prefix(1).localizedUppercase + text.dropFirst() }
+
+    /// What a daily limit gives once it has run out.
+    static func extraTime(_ policy: OverridePolicy) -> String {
         let extra = policy.extraTime
-        let limits: String
         if !extra.isOffered {
-            limits = String(localized: "no extra time on daily limits")
+            return String(localized: "no extra time on daily limits")
         } else if extra.timesPerDay == 1 {
-            limits = extra.waitSeconds > 0
+            return extra.waitSeconds > 0
                 ? String(localized: "daily limits: \(extra.minutes) more min once a day, after \(extra.waitSeconds) s")
                 : String(localized: "daily limits: \(extra.minutes) more min once a day")
         } else {
-            limits = extra.waitSeconds > 0
+            return extra.waitSeconds > 0
                 ? String(localized: "daily limits: \(extra.minutes) more min, up to \(extra.timesPerDay) times a day, after \(extra.waitSeconds) s")
                 : String(localized: "daily limits: \(extra.minutes) more min, up to \(extra.timesPerDay) times a day")
         }
-        return [pass, forWork, limits].compactMap { $0 }.joined(separator: " · ")
     }
 
     // MARK: - Blocking level
@@ -182,9 +131,6 @@ struct QuickSettingsPane: View {
                     if !pro { trialFor = trialFor == .blockInBrowser ? nil : .blockInBrowser }
                 }
                 if trialFor == .blockInBrowser { trialLine(for: .blockInBrowser) }
-                divider(leading: 37)
-                levelRow(title: String(localized: "Block on the whole Mac"), detail: String(localized: "Every browser and app. Coming later."),
-                         selected: false, badge: AnyView(ProBadge()), enabled: false) {}
             }
             .paneCard(padding: EdgeInsets())
         }
@@ -310,6 +256,10 @@ struct QuickSettingsPane: View {
                 if trialFor == .unlimitedLimits { trialLine(for: .unlimitedLimits) }
             }
             .paneCard(padding: EdgeInsets())
+            Text(Self.sentence(Self.extraTime(appState.escalationEngine.policy)))
+                .font(.system(size: 11)).foregroundStyle(Theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 2)
         }
     }
 

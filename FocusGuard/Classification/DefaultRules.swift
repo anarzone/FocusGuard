@@ -11,6 +11,8 @@ enum DefaultRules {
         let classification: Classification
     }
 
+    static let priority = 100
+
     static let seeds: [Seed] = [
         // ── Focus apps ─────────────────────────────────────────
         Seed(pattern: "com.jetbrains.PhpStorm",                   kind: .bundleId, classification: .focus),
@@ -85,7 +87,7 @@ enum DefaultRules {
                 pattern: seed.pattern,
                 matchKind: seed.kind,
                 classification: seed.classification,
-                priority: 100
+                priority: priority
             ))
             inserted += 1
         }

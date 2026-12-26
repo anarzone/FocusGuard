@@ -799,6 +799,11 @@ private struct ReadyNow: View {
     private var driftLine: String {
         let engine = appState.escalationEngine
         let preset = engine.preset
+        switch engine.wander {
+        case .leaveAlone: return String(localized: "When you drift: it only shows in your day")
+        case .tellOnce:   return String(localized: "When you drift: one card, after \(Self.seconds(WanderOff.tellAfter))")
+        case .stepIn:     break
+        }
         if engine.strictMode { return String(localized: "When you drift: \(preset.title) · pause screen right away") }
         return String(localized: "When you drift: \(preset.title) · nudge at \(Self.seconds(engine.notifyThreshold)), pause at \(Self.seconds(engine.blockThreshold))")
     }
