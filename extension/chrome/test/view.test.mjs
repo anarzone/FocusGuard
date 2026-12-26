@@ -140,5 +140,6 @@ test('Asked to be left alone, nothing is held and nothing is locked', () => {
   assert.ok(!holdsSites(alone));
   assert.ok(!listLocked(alone));
   assert.ok(holdsSites({ ...alone, blocking: { ...alone.blocking, stepsIn: true } }));
-  assert.ok(holdsSites(fixture), 'An app from before the choice holds them');
+  const { stepsIn, ...older } = fixture.blocking;
+  assert.ok(holdsSites({ ...fixture, blocking: older }), 'An app from before the choice holds them');
 });

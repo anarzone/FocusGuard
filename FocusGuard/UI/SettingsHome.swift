@@ -147,8 +147,9 @@ struct WanderChoices: View {
     @State private var showsTimings = false
     /// The preset under the pointer: what it does, before picking it.
     @State private var considered: DriftResponse?
-    @AppStorage(SettingsKeys.showNotifications) private var showsCards = true
-    @AppStorage(SettingsKeys.Escalation.notificationsEnabled) private var nudges = true
+    // Not the real app's, in a test copy.
+    @AppStorage(SettingsKeys.showNotifications, store: UITestMode.defaults) private var showsCards = true
+    @AppStorage(SettingsKeys.Escalation.notificationsEnabled, store: UITestMode.defaults) private var nudges = true
 
     private var engine: EscalationEngine { appState.escalationEngine }
 
