@@ -7,10 +7,13 @@ final class DayWindowClickTests: XCTestCase {
     private var app: XCUIApplication!
     private var window: XCUIElement { app.windows["FocusGuard"] }
 
-    private func launch(_ more: [String] = []) {
+    /// - Parameter fixed: whether the new window is forced by an argument,
+    ///   which then can't be switched either.
+    private func launch(fixed: Bool = true) {
         app = XCUIApplication()
-        app.launchArguments = ["-FocusGuardUITesting", "-FocusGuardUITestSeed", "month", "-window.classic", "<false/>",
-                               "-calendarAutostart.enabled", "NO", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + more
+        app.launchArguments = ["-FocusGuardUITesting", "-FocusGuardUITestSeed", "month",
+                               "-calendarAutostart.enabled", "NO", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+            + (fixed ? ["-window.classic", "<false/>"] : [])
         app.launch()
         XCTAssertTrue(window.waitForExistence(timeout: 20), "The window didn't open")
     }
@@ -28,7 +31,9 @@ final class DayWindowClickTests: XCTestCase {
     }
 
     private func waitForText(_ words: String, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
-        let found = window.staticTexts.matching(NSPredicate(format: "value CONTAINS[c] %@ OR label CONTAINS[c] %@", words, words)).firstMatch
+        // Any kind of element: a headline is a heading, not a static text.
+        let found = window.descendants(matching: .any)
+            .matching(NSPredicate(format: "value CONTAINS[c] %@ OR label CONTAINS[c] %@", words, words)).firstMatch
         XCTAssertTrue(found.waitForExistence(timeout: 8), message, file: file, line: line)
     }
 
@@ -90,7 +95,7 @@ final class DayWindowClickTests: XCTestCase {
     }
 
     func testTheEarlierWindowAndBack() throws {
-        launch()
+        launch(fixed: false)
         try click(window.menuButtons["More"].firstMatch)
         try click(app.menuItems["Use the earlier window"].firstMatch)
         try click(button("Use the new window"))
