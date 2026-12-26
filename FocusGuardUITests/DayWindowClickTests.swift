@@ -111,6 +111,8 @@ final class DayWindowClickTests: XCTestCase {
         shoot("day-window-month")
         // The days are buttons named by what they held. The last whole ones are there on any date.
         let days = window.buttons.matching(NSPredicate(format: "label CONTAINS 'focus rate' AND NOT label BEGINSWITH 'Session'"))
+        // On the 1st there's only today: the sample's other days are in the month before.
+        if !days.element(boundBy: 1).waitForExistence(timeout: 4) { try click(button("Previous month")) }
         XCTAssertTrue(days.firstMatch.waitForExistence(timeout: 6), "The month has no days")
         try click(days.firstMatch)
         waitForText("Where it went", "The day didn't open")
