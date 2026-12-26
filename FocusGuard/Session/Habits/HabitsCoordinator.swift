@@ -286,7 +286,8 @@ final class HabitsCoordinator {
 
     private func sendWeekReadyIfDue(now: Date) {
         guard Self.weekReadyDue(now: now, lastSentDay: defaults.string(forKey: Key.weekReadyDay),
-                                enabled: HabitSettings.isOn(HabitSettings.fridayWeek, defaults),
+                                // The page it's written on is only in the earlier window.
+                                enabled: EarlierWindow.isOn(defaults) && HabitSettings.isOn(HabitSettings.fridayWeek, defaults),
                                 unlocked: FeatureFlags.debrief && Entitlements.shared.isUnlocked(.workLog),
                                 available: !tracker.isAway && sessions.currentSession == nil && !breaks.isOnBreak) else { return }
         defaults.set(HabitFormat.dayKey(now), forKey: Key.weekReadyDay)

@@ -55,15 +55,15 @@ final class SettingsWindowTests: XCTestCase {
     func testProTableHidesAIUntilItShips() {
         let names = Set(PlanComparison.rows.map(\.name))
         XCTAssertEqual(names.contains("Smart categories, YouTube per video"), FeatureFlags.smartCategories)
-        XCTAssertEqual(names.contains("Session goals, debriefs and your week"), FeatureFlags.debrief)
-        XCTAssertEqual(names.contains("Standup draft and timesheet"), FeatureFlags.debrief)
+        XCTAssertEqual(names.contains("Session goals and debriefs"), FeatureFlags.debrief)
+        XCTAssertEqual(names.contains("Standup draft and timesheet"), EarlierWindow.isOn(), "Its page is only in the earlier window")
         XCTAssertEqual(names.contains("Weekly coach"), FeatureFlags.coach)
         XCTAssertEqual(PrivacyNote.make(smartCategories: false, debrief: false, coach: false),
                        "Highlights and session names are worked out on this Mac.")
         XCTAssertEqual(PrivacyNote.make(smartCategories: true, debrief: true, coach: false),
                        "Smart categories, highlights, session names, debriefs and your week are worked out on this Mac.")
         XCTAssertEqual(PlanComparison.rows.first { $0.name == "Daily site limits" }?.free, .text("1"))
-        XCTAssertEqual(PlanComparison.rows.first { $0.name == "Reports and highlights" }?.free, .text("30 days"))
+        XCTAssertEqual(PlanComparison.rows.first { $0.name == "Your days, weeks and months" }?.free, .text("30 days"))
     }
 
     func testAppNamesForAppsThatArentInstalled() {

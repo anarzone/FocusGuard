@@ -25,8 +25,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSAppleEventManager.shared().currentAppleEvent,
             loginItemEnabled: LoginItemController.isEnabled,
             systemUptime: ProcessInfo.processInfo.systemUptime
-        )
+        ) || UserDefaults.standard.bool(forKey: Self.quietStart)
     }
+
+    /// `-quietStart YES`: back in the menu bar without a window, as at login.
+    /// An update that installs itself doesn't take the screen.
+    private static let quietStart = "quietStart"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // The unit-test bundle is injected into this same app as its test host,
@@ -180,23 +184,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The menu's panel in a window of its own, for the click tests: their
     /// copy has no status item to open it from.
     private func openMenuWindow() {
-        NSApp.setActivationPolicy(.regular)
+        if !UITestMode.isQuiet { NSApp.setActivationPolicy(.regular) }
         OnScreen.shared.setMenu(true)
-        let panel = MenuBarView(permissions: appState.permissions, appState: appState).fixedSize()
+        let panel = MenuBarView(permissions: appState.permissions, appState: appState, onOpenMain: { [weak self] in self?.openMainWindow(tab: $0) }).fixedSize()
         let window = NSWindow(contentViewController: NSHostingController(rootView: panel))
         window.title = "Menu"
         window.isReleasedWhenClosed = false
         // At the left: it grows to the right as panes open, and what's past the
         // edge of a small screen can't be clicked.
         if let visible = NSScreen.main?.visibleFrame { window.setFrameTopLeftPoint(NSPoint(x: visible.minX + 8, y: visible.maxY)) }
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        bringForward(window)
         menuWindow = window
+    }
+
+    private func bringForward(_ window: NSWindow?) {
+        guard UITestMode.isQuiet else {
+            window?.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+        // It can't be activated at all this way, whatever its buttons ask for.
+        NSApp.setActivationPolicy(.prohibited)
+        window?.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) - 1)
+        window?.orderFrontRegardless()
     }
 
     func openMainWindow(tab: MainTab? = nil) {
         // Show in Dock + Cmd+Tab while a window is up.
-        NSApp.setActivationPolicy(.regular)
+        if !UITestMode.isQuiet { NSApp.setActivationPolicy(.regular) }
 
         if mainWindow == nil {
             let view = MainWindowView(appState: appState, initialTab: tab ?? .home)
@@ -247,7 +262,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             )
 
             // Its clocks and reloads run only while it can be seen.
-            OnScreen.shared.follow(window)
+            // Behind the desktop it never can, and is looked at all the same.
+            if !UITestMode.isQuiet { OnScreen.shared.follow(window) }
             mainWindow = window
         } else if let tab {
             // Already open: switch tabs in place, whatever the user last picked.
@@ -257,8 +273,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Now, not when the occlusion notice arrives: the page shows fresh
         // numbers and loads at once.
         OnScreen.shared.setWindow(true)
-        mainWindow?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        bringForward(mainWindow)
         didShowMainWindow = true
     }
 

@@ -64,7 +64,9 @@ enum ProFeature: String, CaseIterable {
         case .taskGoals:       return String(localized: "Tasks as session goals")
         case .ask:             return String(localized: "Ask", comment: "A Pro feature: asking questions about your own focus")
         case .monthlyReview:   return String(localized: "Month in review")
-        case .analyzer:        return String(localized: "Analyzer", comment: "A Pro feature: why focus gets lost, and fair tests of fixes")
+        // Its page is only in the earlier window; its tests are on My day.
+        case .analyzer:
+            return EarlierWindow.isOn() ? String(localized: "Analyzer", comment: "A Pro feature: why focus gets lost, and fair tests of fixes") : String(localized: "Fair tests")
         case .statusSync:      return String(localized: "Status in Slack and Discord")
         case .fullHistory:     return String(localized: "Full history")
         }

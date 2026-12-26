@@ -88,6 +88,20 @@ final class DayWindowClickTests: XCTestCase {
         XCTAssertTrue(button("See the result").waitForNonExistence(timeout: 6), "It's still there")
     }
 
+    /// Ten days of a test aren't thrown away with one click.
+    func testARunningTestIsStoppedOnlyWhenAskedTwice() throws {
+        launch(extra: ["-FocusGuardUITestTest", "running", "-plan.debugOverride", "pro"])
+        waitForText("Test day", "The running test isn't on the day")
+        try click(button("Stop the test"))
+        waitForText("won't give a result", "It didn't ask")
+        try click(button("Keep testing"))
+        waitForText("Test day", "It stopped anyway")
+        try click(button("Stop the test"))
+        try click(button("Stop it"))
+        waitForText("Stopped.", "It didn't say so")
+        XCTAssertFalse(button("Stop the test").exists)
+    }
+
     /// The month, a day out of it, and one of its sessions under another name.
     func testTheMonthADayOfItAndItsSession() throws {
         launch()
@@ -97,6 +111,8 @@ final class DayWindowClickTests: XCTestCase {
         shoot("day-window-month")
         // The days are buttons named by what they held. The last whole ones are there on any date.
         let days = window.buttons.matching(NSPredicate(format: "label CONTAINS 'focus rate' AND NOT label BEGINSWITH 'Session'"))
+        // On the 1st there's only today: the sample's other days are in the month before.
+        if !days.element(boundBy: 1).waitForExistence(timeout: 4) { try click(button("Previous month")) }
         XCTAssertTrue(days.firstMatch.waitForExistence(timeout: 6), "The month has no days")
         try click(days.firstMatch)
         waitForText("Where it went", "The day didn't open")
@@ -121,17 +137,20 @@ final class DayWindowClickTests: XCTestCase {
         waitForText("Is notion.so work?", "Undo didn't bring the question back")
     }
 
-    func testAnEarlierPageAndBack() throws {
+    /// Three places, each one click away; the rest is what's needed now and then.
+    func testThreePlacesAndTheRest() throws {
         launch()
-        try click(window.menuButtons["More"].firstMatch)
-        for title in ["The day in numbers", "Reports", "Apps & Sites", "Use the earlier window"] {
-            XCTAssertTrue(app.menuItems[title].firstMatch.waitForExistence(timeout: 6), "\(title) is missing")
-        }
-        try click(app.menuItems["The day in numbers"].firstMatch)
-        waitForText("Sessions", "The earlier page didn't open")
+        try click(button("Apps & Sites"))
+        waitForText("Is Xcode work?", "Apps & Sites didn't open")
         try click(button("My day"))
         waitForText("Where it went", "Back didn't take")
         assertIsDrawn("Back on the day")
+        try click(window.menuButtons["More"].firstMatch)
+        for title in ["Share the week as a picture…", "Export as CSV…", "Use the earlier window"] {
+            XCTAssertTrue(app.menuItems[title].firstMatch.waitForExistence(timeout: 6), "\(title) is missing")
+        }
+        for title in ["Reports", "Analyzer", "Your week", "The day in numbers"] { XCTAssertFalse(app.menuItems[title].firstMatch.exists, "\(title) is a page again") }
+        app.typeKey(.escape, modifierFlags: [])
     }
 
     /// Started from the week, the session's countdown is what shows.
@@ -180,8 +199,7 @@ final class DayWindowClickTests: XCTestCase {
 
     private func openApps() throws {
         launch()
-        try click(window.menuButtons["More"].firstMatch)
-        try click(app.menuItems["Apps & Sites"].firstMatch)
+        try click(button("Apps & Sites"))
         waitForText("Is Xcode work?", "It doesn't ask about the most used one first")
     }
 

@@ -298,7 +298,7 @@ struct SessionRow: View {
                 } else {
                     Text(summary.label).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                 }
-                Text(confirmingDelete ? String(localized: "Delete this session? Activity stays in reports.") : subtitle)
+                Text(confirmingDelete ? String(localized: "Delete this session? The time you worked stays.") : subtitle)
                     .font(.system(size: 11))
                     .foregroundStyle(confirmingDelete ? Theme.distractionInk : .secondary)
                     .lineLimit(1)

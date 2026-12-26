@@ -365,7 +365,7 @@ final class WeeklyCoach {
 
     /// Why nothing can start while the Analyzer tests a fix.
     private static var analyzerBusy: String {
-        String(localized: "The Analyzer has an experiment on. One at a time keeps both fair.")
+        String(localized: "Your fair test is still on. One at a time keeps both fair.")
     }
 
     /// "Try it this week": applies the experiment until the week ends.

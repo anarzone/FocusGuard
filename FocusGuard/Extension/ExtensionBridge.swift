@@ -713,9 +713,10 @@ final class ExtensionBridge {
         return host + path
     }
 
-    nonisolated static func mainTab(for page: String?) -> MainTab {
+    nonisolated static func mainTab(for page: String?, isEarlier: Bool = EarlierWindow.isOn()) -> MainTab {
         switch page {
-        case "reports": return .reports
+        // "Today's report" is My day.
+        case "reports": return isEarlier ? .reports : .home
         case "apps", "blocking": return .apps
         case "settings": return .settings
         default: return .home

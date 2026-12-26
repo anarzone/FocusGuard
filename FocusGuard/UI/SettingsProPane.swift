@@ -138,7 +138,7 @@ struct SettingsProPane: View {
                 line(String(localized: "Everything you tracked stays."))
                 line(String(localized: "Blocking goes back to Pause the tab."))
                 line(String(localized: "Daily limits you set stay; adding more needs Pro."))
-                line(String(localized: "Reports show the last \(Plan.freeHistoryDays) days. Older history waits for Pro."))
+                line(String(localized: "You see the last \(Plan.freeHistoryDays) days. Older history waits for Pro."))
             }
             .padding(14)
         }
@@ -207,22 +207,25 @@ enum PlanComparison {
         var ai = false
         /// Its own `FeatureFlags` switch, for AI features that ship one by one.
         var shipped = true
+        /// A page only the earlier window has.
+        var isEarlier = false
     }
 
     static let all: [Row] = [
         Row(name: String(localized: "Tracking, sessions, rings and breaks"), free: .yes, pro: .yes),
-        Row(name: String(localized: "Reports and highlights"), free: .text(String(localized: "\(Plan.freeHistoryDays) days", comment: "Plural on n: 1 day / 2 days")), pro: .text(String(localized: "All", comment: "Plan table: all of your history"))),
+        Row(name: String(localized: "Your days, weeks and months"), free: .text(String(localized: "\(Plan.freeHistoryDays) days", comment: "Plural on n: 1 day / 2 days")), pro: .text(String(localized: "All", comment: "Plan table: all of your history"))),
         Row(name: String(localized: "Pause the tab"), free: .yes, pro: .yes),
         Row(name: String(localized: "Block in the browser, parts of sites too"), free: .no, pro: .yes),
         Row(name: String(localized: "Block on the whole Mac"), free: .no, pro: .text(String(localized: "Later", comment: "Plan table: comes in a later version"))),
         Row(name: String(localized: "Smart categories, YouTube per video"), free: .no, pro: .yes, ai: true, shipped: FeatureFlags.smartCategories),
-        Row(name: String(localized: "Session goals, debriefs and your week"), free: .no, pro: .yes, ai: true, shipped: FeatureFlags.debrief),
-        Row(name: String(localized: "Standup draft and timesheet"), free: .no, pro: .yes, ai: true, shipped: FeatureFlags.debrief),
+        Row(name: String(localized: "Session goals and debriefs"), free: .no, pro: .yes, ai: true, shipped: FeatureFlags.debrief),
+        Row(name: String(localized: "Standup draft and timesheet"), free: .no, pro: .yes, ai: true, shipped: FeatureFlags.debrief, isEarlier: true),
+        Row(name: String(localized: "Fair tests"), free: .no, pro: .yes, shipped: FeatureFlags.analyzer),
         Row(name: String(localized: "Weekly coach"), free: .no, pro: .yes, ai: true, shipped: FeatureFlags.coach),
         Row(name: String(localized: "Ask about your focus"), free: .no, pro: .yes, ai: true, shipped: FeatureFlags.ask),
         Row(name: String(localized: "Month in review"), free: .no, pro: .yes, ai: true, shipped: FeatureFlags.monthlyReview),
         Row(name: String(localized: "Daily site limits"), free: .text("\(Plan.freeDailyLimits)"), pro: .text(String(localized: "Any", comment: "Plan table: as many daily limits as you like"))),
     ]
 
-    static var rows: [Row] { all.filter(\.shipped) }
+    static var rows: [Row] { all.filter { $0.shipped && (!$0.isEarlier || EarlierWindow.isOn()) } }
 }

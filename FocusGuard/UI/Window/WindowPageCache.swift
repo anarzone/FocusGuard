@@ -16,18 +16,19 @@ final class WindowPageCache {
 
     static func reportsKey(_ period: ReportPeriod, _ offset: Int) -> String { "\(period.rawValue)-\(offset)" }
 
-    /// Loads the slow pages, Reports and Apps & Sites, in the background
+    /// Loads the slow pages, Apps & Sites and the earlier window's Reports, in the background
     /// when the window opens, what each opens on first: even the first
     /// switch to them, or to Month, then shows at once. The others load in
     /// a few milliseconds when opened.
     func warm(_ appState: AppState, weekendsCount: Bool) async {
         // What each page opens on first, then the other choices.
-        await warmReport(.week, appState, weekendsCount: weekendsCount)
+        let earlier = EarlierWindow.isOn()
+        if earlier { await warmReport(.week, appState, weekendsCount: weekendsCount) }
         await warmApps(.week, appState)
-        await warmReport(.month, appState, weekendsCount: weekendsCount)
+        if earlier { await warmReport(.month, appState, weekendsCount: weekendsCount) }
         await warmApps(.today, appState)
         await warmApps(.month, appState)
-        if FeatureFlags.analyzer, Entitlements.shared.isUnlocked(.analyzer), analyzer == nil {
+        if earlier, FeatureFlags.analyzer, Entitlements.shared.isUnlocked(.analyzer), analyzer == nil {
             analyzer = await appState.analyzerReport(weekendsCount: weekendsCount)
         }
     }

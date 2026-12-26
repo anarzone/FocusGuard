@@ -87,6 +87,18 @@ final class MenuClickTests: XCTestCase {
     }
 
     /// Any day and any week, and back to the day from the week's picture.
+    func testTheSameWeekOpensInTheWindow() {
+        launch(extra: ["-FocusGuardUITestSeed", "month", "-window.classic", "<false/>"])
+        click(button("Insights"))
+        click(button("Week"))
+        click(button("Previous week"))
+        click(button("Open in the window ›"))
+        let main = app.windows["FocusGuard"]
+        XCTAssertTrue(main.waitForExistence(timeout: 10), "The window didn't open")
+        // An earlier week, not this one: there's a way back to it.
+        XCTAssertTrue(main.buttons["This week"].firstMatch.waitForExistence(timeout: 10), "It isn't on the week that was open")
+    }
+
     func testInsightsGoThroughDaysAndWeeks() {
         launch(extra: ["-FocusGuardUITestSeed", "month"])
         click(button("Insights"))

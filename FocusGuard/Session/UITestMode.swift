@@ -19,6 +19,11 @@ enum UITestMode {
     /// Opens the menu's panel instead of the window (`-FocusGuardUITestMenu YES`).
     static var opensMenu: Bool { UserDefaults.standard.bool(forKey: "FocusGuardUITestMenu") }
 
+    /// Works where nobody sees it (`-FocusGuardUITestQuiet YES`): no Dock icon,
+    /// never in front, its windows behind the desktop picture. For taking
+    /// pictures of it while someone uses this Mac.
+    static let isQuiet = isOn && UserDefaults.standard.bool(forKey: "FocusGuardUITestQuiet")
+
     /// Settings this copy keeps apart from the real app's, which shares its
     /// bundle id. Cleared when it starts.
     static let suiteName = "com.anar.focusguard.uitesting"

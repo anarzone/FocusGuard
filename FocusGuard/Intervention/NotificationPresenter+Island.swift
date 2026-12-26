@@ -113,7 +113,7 @@ extension NotificationPresenter {
     func experimentDoneMoment(title: String, body: String) -> IslandMoment {
         IslandMoment(kind: .reminder, key: "experimentDone",
                      pillName: String(localized: "Experiment"), pillValue: String(localized: "Done", comment: "On the small island: the experiment is done"),
-                     kicker: String(localized: "Focus Analyzer"), title: title, body: body, fill: 1)
+                     kicker: String(localized: "Fair test"), title: title, body: body, fill: 1)
     }
 
     func morningPlanMoment(_ plan: MorningPlan) -> IslandMoment {

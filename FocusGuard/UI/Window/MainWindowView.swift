@@ -20,6 +20,10 @@ enum MainTab: Hashable, CaseIterable {
         allCases.filter { ($0 != .ask || FeatureFlags.ask) && ($0 != .analyzer || FeatureFlags.analyzer) }
     }
 
+    /// The three places of the window. The others are pages of the earlier
+    /// one, and what asks for them lands on My day.
+    var isPlace: Bool { self == .home || self == .apps || self == .settings }
+
     var title: String {
         switch self {
         case .home:     return String(localized: "Today")
@@ -127,10 +131,6 @@ struct MainWindowView: View {
     @AppStorage(SettingsKeys.Goal.weekendsCount) private var weekendsCount = false
     /// The window from before the day's picture, for whoever wants it back.
     @AppStorage(DayMore.classicKey) private var classic = false
-    /// The earlier Today page, opened from the new one.
-    @State private var showsNumbers = false
-    /// The day it was opened for; nil is today.
-    @State private var numbersDay: Date?
     /// Kept here, so coming back from another page shows the day at once.
     @State private var dayModel = DayWindowModel()
     @State private var appsModel = AppsPageModel()
@@ -153,16 +153,8 @@ struct MainWindowView: View {
                     page
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
-            } else if tab == .home, !showsNumbers {
-                DayWindow(appState: appState, model: dayModel) { requested in
-                    switch requested {
-                    case .numbers:
-                        // The user's own day: at 1:00 that's still yesterday's date.
-                        numbersDay = dayModel.date ?? appState.day?.today.day
-                        showsNumbers = true
-                    case .tab(let tab): self.tab = tab
-                    }
-                }
+            } else if tab == .home || !tab.isPlace {
+                DayWindow(appState: appState, model: dayModel) { tab = $0 }
             } else if tab == .apps {
                 // Its picture reaches the top of the window.
                 AppsPage(appState: appState, model: appsModel, mode: $appsMode)
@@ -185,11 +177,10 @@ struct MainWindowView: View {
             sheetView(item)
         }
         .onReceive(NotificationCenter.default.publisher(for: .selectMainTab)) { note in
-            if let requested = note.object as? MainTab {
-                tab = requested
-                showsNumbers = false
-            }
+            if let requested = note.object as? MainTab { land(on: requested) }
         }
+        // A window just made: for a page that isn't there any more, or a certain day.
+        .onAppear { if tab != .apps, tab != .settings { land(on: tab) } }
         .task { await appState.windowPages.warm(appState, weekendsCount: weekendsCount) }
         .onChange(of: tab) {
             if tab != .apps && appsMode == .sort { appsMode = .used }
@@ -215,13 +206,25 @@ struct MainWindowView: View {
         }
     }
 
-    /// Back to the day from a detailed page, beside the traffic lights.
+    /// Opened from somewhere else. My day shows the day asked for, or today:
+    /// not the month it was left on. Reports and Your week were about a week,
+    /// so that's what it shows for them; a finished test's result opens over it.
+    private func land(on requested: MainTab) {
+        let target = DayTarget.take()
+        guard !classic, requested != .apps, requested != .settings else { return tab = requested }
+        tab = .home
+        let wantsWeek = requested == .reports || requested == .workLog
+        dayModel.show(target ?? DayTarget(range: wantsWeek ? .week : .day), appState)
+        if requested == .analyzer, FocusAnalyzer.shared.wantsResultShown {
+            FocusAnalyzer.shared.wantsResultShown = false
+            if FocusAnalyzer.shared.state.finished != nil { sheet = .fairTestResult }
+        }
+    }
+
+    /// Back to the day from another place, beside the traffic lights.
     private var backBar: some View {
         HStack {
-            Button {
-                tab = .home
-                showsNumbers = false
-            } label: {
+            Button { tab = .home } label: {
                 Label("My day", systemImage: "chevron.left").font(.system(size: 13, weight: .semibold))
                     .padding(.horizontal, 12).frame(height: 30)
                     .foregroundStyle(Theme.primaryText)
@@ -244,7 +247,7 @@ struct MainWindowView: View {
     private var page: some View {
         switch tab {
         case .home:
-            TodayPage(appState: appState, day: showsNumbers ? numbersDay : nil) { tab = $0 }
+            TodayPage(appState: appState) { tab = $0 }
         case .reports:
             ReportsPage(appState: appState)
         case .analyzer:

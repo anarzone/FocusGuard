@@ -215,7 +215,7 @@ struct DaySessionCard: View {
             Text(DaySessionBar.details(summary) + ", " + DayPanelWords.duration(Double(summary.minutes * 60)))
                 .font(.system(size: 13).monospacedDigit()).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
             if asksToDelete {
-                Text("Delete this session? Activity stays in reports.").font(.system(size: 13)).foregroundStyle(Theme.primaryText).fixedSize(horizontal: false, vertical: true)
+                Text("Delete this session? The time you worked stays.").font(.system(size: 13)).foregroundStyle(Theme.primaryText).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
                     DayPill(title: String(localized: "Delete"), strong: true, action: onDelete)
                     DayPill(title: String(localized: "Cancel"), quiet: true) { asksToDelete = false }

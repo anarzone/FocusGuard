@@ -2,39 +2,31 @@ import SwiftUI
 
 // The window's parts, on plain values where they can be.
 
-/// The detailed pages, as they were: nothing went, it only moved.
-enum DayWindowPage: Hashable {
-    /// The earlier Today page: sessions to rename or delete, the numbers, export.
-    case numbers
-    case tab(MainTab)
-
-    var title: String {
-        switch self {
-        case .numbers:      return String(localized: "The day in numbers")
-        case .tab(let tab): return tab.title
-        }
-    }
-
-    static var all: [DayWindowPage] { [.numbers] + MainTab.shown.filter { $0 != .home && $0 != .settings }.map(DayWindowPage.tab) }
-}
-
-/// The settings, and the "…" with every other page.
+/// The way to the other two places, and the "…" for what's needed now and then.
 struct DayMore: View {
-    @Bindable var appState: AppState
-    let open: (DayWindowPage) -> Void
+    let open: (MainTab) -> Void
+    /// Saves what's shown. Nil while it's still being read.
+    let export: ((DataExporter.Format) -> Void)?
+    let shareWeek: () -> Void
     @AppStorage(DayMore.classicKey) private var classic = false
 
     /// The window from before this one, for whoever wants it back.
-    static let classicKey = "window.classic"
+    static let classicKey = EarlierWindow.key
 
     var body: some View {
         HStack(spacing: 2) {
-            Button { open(.tab(.settings)) } label: { icon("slider.horizontal.3") }
+            Button { open(.apps) } label: { icon("square.grid.2x2") }
+                .buttonStyle(.plain)
+                .help("Apps & Sites")
+                .accessibilityLabel("Apps & Sites")
+            Button { open(.settings) } label: { icon("slider.horizontal.3") }
                 .buttonStyle(.plain)
                 .help("Settings")
                 .accessibilityLabel("Settings")
             Menu {
-                ForEach(DayWindowPage.all, id: \.self) { page in Button(page.title) { open(page) } }
+                Button("Share the week as a picture…", action: shareWeek)
+                Button("Export as CSV…") { export?(.csv) }.disabled(export == nil)
+                Button("Export as JSON…") { export?(.json) }.disabled(export == nil)
                 Divider()
                 Button("Use the earlier window") { classic = true }
             } label: { icon("ellipsis") }
