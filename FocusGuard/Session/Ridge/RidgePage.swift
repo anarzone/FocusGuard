@@ -73,9 +73,9 @@ struct RidgePage: Equatable, Sendable {
     }
 }
 
-/// A week of days, the ones to come left out.
+/// A week or a month of days, the ones to come left out.
 struct RidgeWeek: Equatable, Sendable {
-    /// All seven, first to last.
+    /// All of them, first to last.
     let dates: [Date]
     /// By date. Days off are here too, with nothing in them.
     let days: [Date: RidgeDay]
@@ -84,7 +84,20 @@ struct RidgeWeek: Equatable, Sendable {
 
     var read: [RidgeDay] { dates.compactMap { days[$0] } }
     var worked: TimeInterval { RidgeMath.total(read) { $0.worked } }
-    /// The longest stretch of the week, and its day.
+
+    /// The part of the day to draw for all of them: `base`, and always the
+    /// earliest and the latest work.
+    func shown(_ base: ClosedRange<TimeInterval>) -> ClosedRange<TimeInterval> {
+        let first = read.compactMap(\.stretches.first?.start).min() ?? base.lowerBound, last = read.compactMap(\.stretches.last?.end).max() ?? base.upperBound
+        return max(0, min(base.lowerBound, first - 900))...max(base.upperBound, last + 900)
+    }
+
+    /// Without the days before `start`, which the plan doesn't keep.
+    func clipped(from start: Date) -> RidgeWeek {
+        RidgeWeek(dates: dates, days: days.filter { $0.key >= start }, today: today, names: names)
+    }
+
+    /// The longest stretch of them all, and its day.
     var longest: (day: Date, stretch: RidgeStretch)? {
         var best: (day: Date, stretch: RidgeStretch)?
         for day in read {

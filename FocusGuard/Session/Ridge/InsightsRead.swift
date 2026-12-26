@@ -53,7 +53,7 @@ struct InsightsDay: Equatable {
     }
 }
 
-/// A week for the menu's Insights, by the user's own days.
+/// A week, or a month, by the user's own days.
 struct InsightsWeek: Equatable, Sendable {
     let week: RidgeWeek
     /// From its first day's start to its last one's end, or up to now: by the
@@ -70,6 +70,13 @@ struct InsightsWeek: Equatable, Sendable {
         return worked.count < 2 ? nil : worked.max { $0.worked < $1.worked }
     }
     var lost: TimeInterval { RidgeMath.total(week.read) { $0.away } }
+
+    /// Without the days before `start`, and without a comparison that needs them.
+    func clipped(from start: Date) -> InsightsWeek {
+        guard let first = week.dates.first else { return self }
+        return InsightsWeek(week: week.clipped(from: start), span: DateInterval(start: max(span.start, min(start, span.end)), end: span.end),
+                            before: Calendar.current.startOfDay(-1, from: first) < start || first < start ? nil : before)
+    }
 }
 
 extension RidgeDay {

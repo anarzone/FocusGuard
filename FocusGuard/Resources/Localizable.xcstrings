@@ -389,6 +389,40 @@
         }
       }
     },
+    "%@ focus rate, %@ on distractions." : {
+      "comment" : "A percentage, then a duration",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokus dərəcəsi %1$@, %2$@ yayındıran vaxt."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokusrate %1$@, %2$@ Ablenkung."
+          }
+        }
+      }
+    },
+    "%@ focus rate." : {
+      "comment" : "A percentage",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokus dərəcəsi %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokusrate %@."
+          }
+        }
+      }
+    },
     "%@ focused, and %lld lines to check." : {
       "comment" : "Plural on toCheck: 22h 40m focused, and 1 line to check.",
       "localizations" : {
@@ -2265,6 +2299,23 @@
         }
       }
     },
+    "%@ less than by this day last month." : {
+      "comment" : "A duration",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keçən ayın bu gününə qədər olandan %@ az."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ weniger als letzten Monat bis zu diesem Tag."
+          }
+        }
+      }
+    },
     "%@ less than by this time last week." : {
       "comment" : "A duration",
       "localizations" : {
@@ -2278,6 +2329,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ weniger als letzte Woche um diese Zeit."
+          }
+        }
+      }
+    },
+    "%@ less than the month before." : {
+      "comment" : "A duration",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Əvvəlki aydan %@ az."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ weniger als im Monat davor."
           }
         }
       }
@@ -2446,6 +2514,23 @@
         }
       }
     },
+    "%@ more than by this day last month." : {
+      "comment" : "A duration",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keçən ayın bu gününə qədər olandan %@ çox."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mehr als letzten Monat bis zu diesem Tag."
+          }
+        }
+      }
+    },
     "%@ more than by this time last week." : {
       "comment" : "A duration",
       "localizations" : {
@@ -2459,6 +2544,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ mehr als letzte Woche um diese Zeit."
+          }
+        }
+      }
+    },
+    "%@ more than the month before." : {
+      "comment" : "A duration",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Əvvəlki aydan %@ çox."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mehr als im Monat davor."
           }
         }
       }
@@ -5248,6 +5350,23 @@
     },
     "%@, %@" : {
       "shouldTranslate" : false
+    },
+    "%@, %@ focus rate" : {
+      "comment" : "Two times of day, then a percentage",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, fokus dərəcəsi %2$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, Fokusrate %2$@"
+          }
+        }
+      }
     },
     "%@, %@ in sessions, %@ outside" : {
       "localizations" : {
@@ -11969,6 +12088,23 @@
         }
       }
     },
+    "A week usually holds %@ of work." : {
+      "comment" : "A duration in hours",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir həftədə adətən %@ iş olur."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Woche hat meist %@ Arbeit."
+          }
+        }
+      }
+    },
     "About %@ a day, over %lld working days" : {
       "localizations" : {
         "az" : {
@@ -14398,6 +14534,22 @@
         }
       }
     },
+    "As much as by this day last month." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keçən ayın bu gününə qədər olan qədər."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So viel wie letzten Monat bis zu diesem Tag."
+          }
+        }
+      }
+    },
     "As much as by this time last week." : {
       "localizations" : {
         "az" : {
@@ -14410,6 +14562,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "So viel wie letzte Woche um diese Zeit."
+          }
+        }
+      }
+    },
+    "As much as the month before." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Əvvəlki aydakı qədər."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So viel wie im Monat davor."
           }
         }
       }
@@ -27713,6 +27881,40 @@
         }
       }
     },
+    "Last week had %@ less." : {
+      "comment" : "A duration in hours",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keçən həftə %@ az idi."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Woche waren es %@ weniger."
+          }
+        }
+      }
+    },
+    "Last week had %@ more." : {
+      "comment" : "A duration in hours",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keçən həftə %@ çox idi."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Woche waren es %@ mehr."
+          }
+        }
+      }
+    },
     "Last week had nothing tracked. This week you've focused %@ so far." : {
       "localizations" : {
         "az" : {
@@ -27725,6 +27927,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Letzte Woche wurde nichts erfasst. Diese Woche warst du bisher %@ fokussiert."
+          }
+        }
+      }
+    },
+    "Last week was about that." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keçən həftə də təxminən bu qədər idi."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Woche war es etwa so viel."
           }
         }
       }
@@ -35369,6 +35587,22 @@
         }
       }
     },
+    "Opens it, to rename or delete" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adını dəyişmək və ya silmək üçün açır"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet sie zum Umbenennen oder Löschen"
+          }
+        }
+      }
+    },
     "Opens Linear to sign in. FocusGuard reads your issues and moves the ones you finish. Kept in your Keychain." : {
       "localizations" : {
         "az" : {
@@ -39244,6 +39478,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sessiya hədəfləri, yekunlar və həftəniz"
+          }
+        }
+      }
+    },
+    "Session: %@" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessiya: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session: %@"
           }
         }
       }
@@ -46682,6 +46932,38 @@
         }
       }
     },
+    "This month" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ay"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Monat"
+          }
+        }
+      }
+    },
+    "This month, so far" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ay, indiyədək"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Monat bisher"
+          }
+        }
+      }
+    },
     "This session can cover it." : {
       "localizations" : {
         "az" : {
@@ -46790,6 +47072,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diese Woche"
+          }
+        }
+      }
+    },
+    "This week is still going." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu həftə hələ davam edir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Woche läuft noch."
           }
         }
       }
@@ -49677,6 +49975,22 @@
         }
       }
     },
+    "Week by week" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Həftə-həftə"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woche für Woche"
+          }
+        }
+      }
+    },
     "Week of %@" : {
       "localizations" : {
         "de" : {
@@ -50929,6 +51243,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wohin die Zeit ging"
+          }
+        }
+      }
+    },
+    "Where the month went" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ay hara getdi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wohin der Monat ging"
           }
         }
       }
@@ -53717,6 +54047,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deine Session läuft noch"
+          }
+        }
+      }
+    },
+    "your sessions" : {
+      "comment" : "Label in the picture: the bars are the day's sessions",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sessiyalarınız"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "deine Sessions"
           }
         }
       }

@@ -631,11 +631,7 @@ private struct InsightsMenuWeek: View {
     }
 
     /// One window for all seven, wide enough for the earliest and the latest.
-    private var window: ClosedRange<TimeInterval> {
-        let base = report?.shown() ?? 4 * 3600...14 * 3600
-        let first = days.read.compactMap(\.stretches.first?.start).min() ?? base.lowerBound, last = days.read.compactMap(\.stretches.last?.end).max() ?? base.upperBound
-        return max(0, min(base.lowerBound, first - 900))...max(base.upperBound, last + 900)
-    }
+    private var window: ClosedRange<TimeInterval> { days.shown(report?.shown() ?? 4 * 3600...14 * 3600) }
 
     @ViewBuilder private var away: some View {
         let shares = Array(RidgeShare.away(days.read).prefix(3)), most = shares.first?.seconds ?? 1, width = InsightsWords.width(shares.map(\.seconds))
@@ -753,8 +749,8 @@ enum InsightsWords {
         return String(localized: "\(all), \(DayPanelWords.duration(time.distraction)) on distractions", comment: "The first part is like: 51h of work. Then a duration")
     }
 
-    static func day(_ date: Date, _ day: RidgeDay?, isBest: Bool, goal: TimeInterval? = nil) -> String {
-        let name = date.formatted(.dateTime.weekday(.wide))
+    static func day(_ date: Date, _ day: RidgeDay?, isBest: Bool, goal: TimeInterval? = nil, name: String? = nil) -> String {
+        let name = name ?? date.formatted(.dateTime.weekday(.wide))
         guard let day else { return name }
         guard day.worked >= 60 else { return String(localized: "\(name): no work", comment: "A weekday") }
         let worked = DayPanelWords.duration(day.worked), rate = DayWindowWords.percent(day.focusRate ?? 1)
