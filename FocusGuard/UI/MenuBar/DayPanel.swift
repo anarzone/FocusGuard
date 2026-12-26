@@ -161,7 +161,7 @@ struct DayPanel: View {
             CallModule(call: call, paused: isPaused) { appState.pauseUntilCallEnds() }
         } else if let drift {
             let away = max(0, Int(now.timeIntervalSince(drift.since)))
-            let wait = max(0, appState.escalationEngine.policy.forWorkWaitSeconds - away)
+            let wait = max(0, appState.escalationEngine.forWorkWait - away)
             DayButton(title: appState.backToAppName().map { String(localized: "Back to \($0)") } ?? String(localized: "Back to work"), look: .go) {
                 appState.backToWork()
                 dismiss()

@@ -15,7 +15,7 @@ enum Theme {
     static let neutral = dynamicColor(light: hex(0x8A97A6), dark: hex(0x8C9BB0))
     static let distraction = dynamicColor(light: hex(0xE8573A), dark: hex(0xE8573A))
     /// Drift dark enough for glyphs and small marks on light glass.
-    static let distractionInk = dynamicColor(light: hex(0xC23E22), dark: hex(0xFF8A6B))
+    static let distractionInk = dynamicColor(light: hex(0xB5361B), dark: hex(0xFF8A6B))
     static let warning = Color(red: 255/255, green: 159/255, blue: 10/255)  // #FF9F0A
 
     // MARK: - Tints (16-22% alpha of the base)

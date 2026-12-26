@@ -67,6 +67,11 @@ struct SettingsNotificationsPane: View {
 
     private var nudgeDetail: String {
         let engine = appState.escalationEngine
+        switch engine.wander {
+        case .leaveAlone: return String(localized: "You asked to be left alone when you wander off")
+        case .tellOnce:   return String(localized: "Once a session, after \(DriftTimingsSheet.seconds(Int(WanderOff.tellAfter))) on a distracting site")
+        case .stepIn:     break
+        }
         if engine.strictMode { return String(localized: "Strict pauses the screen straight away instead") }
         return String(localized: "After \(DriftTimingsSheet.seconds(Int(engine.notifyThreshold))) on a distracting site · \(engine.preset.title)")
     }

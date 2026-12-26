@@ -52,7 +52,7 @@ struct DayMore: View {
     }
 }
 
-private struct DayTitle: View {
+struct DayTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
@@ -61,7 +61,7 @@ private struct DayTitle: View {
     }
 }
 
-private struct DayPill: View {
+struct DayPill: View {
     let title: String
     var strong = false
     var quiet = false
@@ -384,7 +384,7 @@ struct DayLive: View {
                 let away = report?.away(since: drift.since, now: now, runs: WaitLog.shared.runs)
                 let words = DayPanelWords.drifted(away: away?.seconds ?? now.timeIntervalSince(drift.since), unbroken: away?.held,
                                                   working: appState.waits.working(since: drift.since, now: now))
-                let wait = max(0, appState.escalationEngine.policy.forWorkWaitSeconds - Int(now.timeIntervalSince(drift.since)))
+                let wait = max(0, appState.escalationEngine.forWorkWait - Int(now.timeIntervalSince(drift.since)))
                 DayTitle(words.big)
                 Text(words.under).font(.system(size: 14)).foregroundStyle(Theme.secondaryText)
                 HStack(spacing: 8) {

@@ -747,6 +747,12 @@
   "popupPartsOfSites": {
     "message": "Parts of sites"
   },
+  "popupFocusingNotHeld": {
+    "message": "Focusing"
+  },
+  "popupNotHeld": {
+    "message": "You asked FocusGuard not to hold sites, so nothing is blocked in this session. Daily limits still count."
+  },
   "popupNothingBlocked": {
     "message": "Nothing is blocked yet. Mark sites Distracting to block them during sessions."
   },

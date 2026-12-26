@@ -658,6 +658,12 @@
   "popupPartsOfSites": {
     "message": "Teile von Websites"
   },
+  "popupFocusingNotHeld": {
+    "message": "Im Fokus"
+  },
+  "popupNotHeld": {
+    "message": "Du möchtest, dass keine Websites zurückgehalten werden. In dieser Session ist also nichts blockiert. Tageslimits gelten weiter."
+  },
   "popupNothingBlocked": {
     "message": "Noch ist nichts blockiert. Markiere Websites als Ablenkend, um sie während Sessions zu blockieren."
   },

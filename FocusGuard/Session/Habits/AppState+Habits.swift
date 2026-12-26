@@ -7,6 +7,7 @@ extension AppState {
     /// what their buttons do.
     func wireNotifications() {
         notificationPresenter.nudgeContext = { [weak self] in self?.nudgeContext() }
+        notificationPresenter.stepsIn = { [weak self] in self?.escalationEngine.stepsIn() ?? true }
         // Sharing too: the block screen would be on everyone's screen.
         escalationEngine.holdsNudges = { [weak self] in
             guard let self else { return false }
@@ -94,7 +95,7 @@ extension AppState {
             }
         case .allowForSession(let url, let bundleId):
             // Strict asks for a wait first; that happens on the block screen.
-            guard sessionManager.currentSession != nil, escalationEngine.policy.forWorkWaitSeconds == 0 else { return }
+            guard sessionManager.currentSession != nil, escalationEngine.forWorkWait == 0 else { return }
             let current = tracker.currentSnapshot
             escalationEngine.allowForSession(ActivitySnapshot(
                 bundleIdentifier: bundleId ?? current?.bundleIdentifier ?? "", appName: "", windowTitle: nil,

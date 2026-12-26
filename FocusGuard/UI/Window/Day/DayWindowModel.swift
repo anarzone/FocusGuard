@@ -56,7 +56,7 @@ final class DayWindowModel {
     func isSite(_ key: String) -> Bool { page?.names[key]?.isSite ?? week?.names[key]?.isSite ?? (NSWorkspace.shared.urlForApplication(withBundleIdentifier: key) == nil && key.contains(".")) }
 
     /// An app only earlier days know, by its own name.
-    private static func appName(_ key: String) -> String {
+    static func appName(_ key: String) -> String {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: key) else { return key }
         return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
     }
@@ -90,6 +90,7 @@ final class DayWindowModel {
     func takeBack(_ appState: AppState) {
         if let undo { appState.classifier.undo(undo) }
         if let before = toast?.before {
+            memory = .load()
             memory.takeBack(to: before)
             memory.save()
         }
@@ -100,6 +101,8 @@ final class DayWindowModel {
 
     /// Returns the memory from before, for the way back.
     private func answer(_ key: String, leaveIt: Bool) -> RidgeMemory {
+        // Settings writes to it too.
+        memory = .load()
         let before = memory
         memory.answered(key, leaveIt: leaveIt, now: .now)
         memory.save()
@@ -139,6 +142,7 @@ final class DayWindowModel {
     /// It was on screen today: it makes way for another tomorrow.
     func noteSaid(_ kind: RidgeFinding.Kind) {
         guard let page, page.isToday, kind != .question, memory.said[kind.rawValue] != page.day.day else { return }
+        memory = .load()
         memory.note(kind, on: page.day.day)
         memory.save()
     }

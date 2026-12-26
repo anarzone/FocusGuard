@@ -53,16 +53,31 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 struct SettingsView: View {
     @Bindable var appState: AppState
     @Binding var pane: SettingsPane
+    /// Back to the simple page; nil in the earlier window, which has none.
+    var home: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Settings")
-                    .font(.system(size: 22, weight: .bold))
-                    .kerning(-0.44)
-                    .foregroundStyle(Theme.primaryText)
+                if let home {
+                    Button(action: home) {
+                        Label("Settings", systemImage: "chevron.left")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(Theme.primaryText)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Back to Settings")
                     .frame(height: 60, alignment: .center)
-                    .accessibilityAddTraits(.isHeader)
+                    .padding(.leading, 8)
+                } else {
+                    Text("Settings")
+                        .font(.system(size: 22, weight: .bold))
+                        .kerning(-0.44)
+                        .foregroundStyle(Theme.primaryText)
+                        .frame(height: 60, alignment: .center)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 ForEach(SettingsPane.allCases) { item in navRow(item) }
                 Spacer(minLength: 0)
             }

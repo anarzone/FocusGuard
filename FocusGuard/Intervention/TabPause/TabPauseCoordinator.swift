@@ -205,6 +205,13 @@ final class TabPauseCoordinator {
         }
     }
 
+    /// Sites aren't to be held any more: every tab paused in this session is back.
+    func letAllThrough() {
+        lastPausedID = nil
+        undoWhenDone.formUnion(inFlight)
+        for tab in tabs.values where tab.reason == .session { reopen(tab.id) }
+    }
+
     /// "Reopen after the session" (true) or "Don't reopen it" (false).
     func setReopensAfterSession(_ reopens: Bool, pauseID: String) {
         guard var tab = tabs[pauseID], tab.reason == .session, let page else { return }

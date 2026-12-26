@@ -111,6 +111,37 @@ final class DayWindowClickTests: XCTestCase {
         try click(button("End now"))
     }
 
+    /// The simple page, a choice, a detailed page and back.
+    func testSettingsAndEveryDetailedPage() throws {
+        launch()
+        try click(button("Settings"))
+        waitForText("When I wander off in a session", "Settings didn't open")
+        try click(button("Tell me once"))
+        XCTAssertFalse(button("Gentle").exists, "How firmly is only for holding the site")
+        try click(button("Hold the site"))
+        XCTAssertTrue(button("Gentle").waitForExistence(timeout: 6))
+        shoot("settings")
+        for pane in ["General", "Sessions", "Blocking", "Daily limits", "Notifications", "Integrations", "Privacy & data", "Pro & licence", "About"] {
+            try click(button(pane))
+            XCTAssertTrue(button("Back to Settings").waitForExistence(timeout: 6), "\(pane) didn't open")
+            try click(button("Back to Settings"))
+            waitForText("Everything else", "Back from \(pane) didn't take")
+        }
+        try click(button("My day"))
+        waitForText("Where it went", "Back didn't take")
+    }
+
+    func testWhatItWasTaughtCanBeForgotten() throws {
+        launch()
+        try click(button("It's work"))
+        try click(button("Settings"))
+        waitForText("notion.so is work", "What was taught isn't listed")
+        try click(button("Forget notion.so"))
+        waitForText("notion.so is back to how it was", "Forget didn't take")
+        try click(button("Undo"))
+        waitForText("notion.so is work", "Undo didn't take")
+    }
+
     func testTheEarlierWindowAndBack() throws {
         launch(fixed: false)
         try click(window.menuButtons["More"].firstMatch)

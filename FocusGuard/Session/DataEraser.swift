@@ -113,7 +113,8 @@ enum DriftResponse: String, CaseIterable, Identifiable {
     @MainActor
     func apply(to engine: EscalationEngine) {
         let v = values
-        let d = UserDefaults.standard
+        // Not the real app's settings, in a test copy.
+        let d = UITestMode.defaults
         d.set(v.silence, forKey: SettingsKeys.Escalation.silenceThreshold)
         d.set(v.notify, forKey: SettingsKeys.Escalation.notifyThreshold)
         d.set(v.block, forKey: SettingsKeys.Escalation.blockThreshold)
