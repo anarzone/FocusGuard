@@ -119,7 +119,9 @@ final class WeekUpdateTests: XCTestCase {
         let update = WeekUpdateBuilder.build(model([session]), links: [session.id: TaskLink(task: task, linkedAt: session.start, ticked: true)], calendar: calendar)
         let texts = update.done.first?.evidence.map(\.text) ?? []
         XCTAssertEqual(texts.first, "Ticked off in Linear")
-        XCTAssertTrue(texts.contains("Marked done in Monday's session"), "\(texts)")
+        // The weekday it was here: far enough west it's still Sunday.
+        let weekday = session.start.formatted(.dateTime.weekday(.wide))
+        XCTAssertTrue(texts.contains("Marked done in \(weekday)'s session"), "\(texts)")
         XCTAssertTrue(texts.contains("1 session with this goal, 1h focused"), "\(texts)")
         let plain = WeekUpdateBuilder.build(model([entry(goal: "Write docs")]), calendar: calendar)
         XCTAssertFalse(plain.going.first?.evidence.contains { $0.kind == .task } ?? true)
@@ -127,8 +129,10 @@ final class WeekUpdateTests: XCTestCase {
     }
 
     func testDayLettersAreNeverNumbers() {
-        XCTAssertEqual(WeekVerdict.dayLetter(monday.addingTimeInterval(12 * 3600), locale: Locale(identifier: "en_GB")), "M")
-        XCTAssertFalse(WeekVerdict.dayLetter(monday.addingTimeInterval(12 * 3600), locale: Locale(identifier: "az_AZ")).contains { $0.isNumber })
+        // Monday here, wherever that is: letters go by the Mac's own time zone.
+        let monday = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 12)) ?? self.monday
+        XCTAssertEqual(WeekVerdict.dayLetter(monday, locale: Locale(identifier: "en_GB")), "M")
+        XCTAssertFalse(WeekVerdict.dayLetter(monday, locale: Locale(identifier: "az_AZ")).contains { $0.isNumber })
     }
 
     // MARK: - Standup
