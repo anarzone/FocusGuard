@@ -126,10 +126,13 @@ struct MainWindowView: View {
     @State private var numbersDay: Date?
     /// Kept here, so coming back from another page shows the day at once.
     @State private var dayModel = DayWindowModel()
+    @State private var appsModel = AppsPageModel()
 
     init(appState: AppState, initialTab: MainTab = .home) {
         self._appState = Bindable(wrappedValue: appState)
-        self._tab = State(initialValue: initialTab)
+        // `-FocusGuardUITestView apps`: a test copy opens on this page.
+        let asked = UITestMode.isOn ? UserDefaults.standard.string(forKey: "FocusGuardUITestView") : nil
+        self._tab = State(initialValue: asked == "apps" ? .apps : initialTab)
     }
 
     var body: some View {
@@ -153,9 +156,15 @@ struct MainWindowView: View {
                     case .tab(let tab): self.tab = tab
                     }
                 }
+            } else if tab == .apps {
+                // Its picture reaches the top of the window.
+                AppsPage(appState: appState, model: appsModel, mode: $appsMode)
+                    .overlay(alignment: .top) { backBar }
             } else {
                 VStack(spacing: 0) {
-                    backBar
+                    // Over the page: Settings scrolls, and what scrolls reaches
+                    // up under the title bar and took the button's clicks.
+                    backBar.zIndex(1)
                     page.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
             }
@@ -204,7 +213,10 @@ struct MainWindowView: View {
             } label: {
                 Label("My day", systemImage: "chevron.left").font(.system(size: 13, weight: .semibold))
                     .padding(.horizontal, 12).frame(height: 30)
-                    .background(Capsule().fill(Theme.control)).contentShape(Capsule())
+                    .foregroundStyle(Theme.primaryText)
+                    // Over a picture's sky it needs a ground of its own.
+                    .background(Capsule().fill(Theme.control).background(Capsule().fill(Theme.windowBackground.opacity(tab == .apps ? 0.7 : 0))))
+                    .contentShape(Capsule())
             }
             .buttonStyle(.plain)
             .keyboardShortcut("[", modifiers: .command)

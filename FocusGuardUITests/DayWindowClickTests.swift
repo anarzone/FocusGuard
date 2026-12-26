@@ -142,6 +142,83 @@ final class DayWindowClickTests: XCTestCase {
         waitForText("notion.so is work", "Undo didn't take")
     }
 
+    // MARK: - Apps & Sites
+
+    private func openApps() throws {
+        launch()
+        try click(window.menuButtons["More"].firstMatch)
+        try click(app.menuItems["Apps & Sites"].firstMatch)
+        waitForText("Is Xcode work?", "It doesn't ask about the most used one first")
+    }
+
+    private func buttonStarting(_ words: String) -> XCUIElement {
+        window.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
+    }
+
+    func testAppsAreSortedOneAfterTheOtherAndTakenBack() throws {
+        try openApps()
+        shoot("apps")
+        try click(button("It's work"))
+        waitForText("Is Figma work?", "The next one didn't come")
+        // The keys do the same; the page has them from the start.
+        app.typeKey("3", modifierFlags: [])
+        waitForText("Figma counts as a distraction now", "The key didn't take")
+        waitForText("Is Terminal work?", "The third one didn't come")
+        app.typeKey("z", modifierFlags: .command)
+        waitForText("Is Figma work?", "⌘Z didn't bring it back")
+        app.typeKey("z", modifierFlags: .command)
+        waitForText("Is Xcode work?", "A second ⌘Z didn't go further back")
+        try click(button("Skip"))
+        waitForText("Is Figma work?", "Skip didn't go on")
+    }
+
+    func testAnAppIsPickedChangedAndForgotten() throws {
+        try openApps()
+        try click(buttonStarting("x.com,"))
+        waitForText("FocusGuard's own guess", "It doesn't say who decided")
+        try click(button("Add a limit"))
+        waitForText("resets at midnight", "The limit isn't there")
+        try click(button("It's neither"))
+        waitForText("You said so.", "The change didn't take")
+        try click(button("Forget x.com"))
+        waitForText("FocusGuard's own guess", "Forget didn't bring back its own rule")
+        shoot("apps-picked")
+        try click(button("Close"))
+        waitForText("Is Xcode work?", "Closing didn't go back to sorting")
+    }
+
+    /// One click in the list, without opening the app first.
+    func testARowsColumnSortsItWithOneClick() throws {
+        try openApps()
+        let columns = window.groups["Slack counts as"].firstMatch
+        XCTAssertTrue(columns.waitForExistence(timeout: 6), "Slack's columns are missing")
+        try click(columns.buttons["Distraction"].firstMatch)
+        waitForText("Slack counts as a distraction now", "The click didn't take")
+        waitForText("Is Xcode work?", "The question went away")
+        try click(button("My day"))
+        waitForText("Where it went", "Back didn't take")
+    }
+
+    func testASiteIsAddedFromTheSearchAndItsRuleDeleted() throws {
+        try openApps()
+        let search = window.textFields.firstMatch
+        try click(search)
+        // Its "1" is a key of the page, which mustn't take it.
+        search.typeText("1example.org")
+        waitForText("What is 1example.org to you?", "It doesn't offer to add it")
+        // The first is the page's own question; this one is about the site.
+        let answers = window.buttons.matching(NSPredicate(format: "label == %@", "It's a distraction"))
+        XCTAssertGreaterThan(answers.count, 0)
+        let own = answers.allElementsBoundByIndex.min { $0.frame.minX < $1.frame.minX }
+        try click(XCTUnwrap(own))
+        waitForText("1example.org counts as a distraction now", "It wasn't added")
+        try click(button("Rules"))
+        try click(button("Delete rule 1example.org"))
+        waitForText("The rule for 1example.org is gone", "It wasn't deleted")
+        try click(button("Undo"))
+        XCTAssertTrue(button("Delete rule 1example.org").waitForExistence(timeout: 6), "Undo didn't bring it back")
+    }
+
     func testTheEarlierWindowAndBack() throws {
         launch(fixed: false)
         try click(window.menuButtons["More"].firstMatch)

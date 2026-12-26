@@ -375,6 +375,27 @@ actor StatsStore {
         }
     }
 
+    /// The last days, today with them, by the user's own days, and when every
+    /// app and site was in front.
+    func ridgeLately(now: Date, runs: [RunRecord], calendar: Calendar = .current) -> RidgeLately {
+        read { context in
+            let (hour, today) = ridgeToday(context, now: now, calendar: calendar)
+            func span(_ day: Date) -> DateInterval {
+                let span = RidgeClock.span(of: day, startHour: hour, calendar: calendar)
+                return day == today ? DateInterval(start: span.start, end: max(span.start, min(now, span.end))) : span
+            }
+            let dates = (0..<RidgeLately.count).reversed().map { calendar.startOfDay(-$0, from: today) }
+            let data = CoachDataReader.read(context, interval: DateInterval(start: span(dates.first ?? today).start, end: span(today).end))
+            var days: [Date: RidgeDay] = [:], spans: [String: [Date: [RidgeTrace.Span]]] = [:]
+            for day in dates {
+                let input = RidgeReader.input(day: day, span: span(day), data: data, runs: runs, isOver: day != today)
+                days[day] = .read(input)
+                for piece in input.pieces { spans[piece.key, default: [:]][day, default: []].append(.init(start: piece.start, end: piece.end)) }
+            }
+            return RidgeLately(dates: dates, days: days, start: span(today).start, spans: spans)
+        }
+    }
+
     /// The week `now` is in, by the user's own days.
     func ridgeWeek(now: Date, runs: [RunRecord], waits: [WaitRecord], calendar: Calendar = .current) -> RidgeWeek {
         read { context in

@@ -50,13 +50,25 @@ struct RidgeKnown: Equatable, Sendable {
 
     private static func question(_ days: [RidgeDay], leftAlone: Set<String>) -> Question? {
         guard days.count >= RidgeRules.namingDays else { return nil }
-        let ends = days.flatMap(\.stretches).filter { $0.held >= RidgeRules.endedAfter }.compactMap(\.endedBy)
+        let ends = ends(days)
         var stays: [String: [TimeInterval]] = [:]
         for end in ends where end.kind == .neutral && !leftAlone.contains(end.key) { stays[end.key, default: []].append(end.seconds) }
         guard let key = RidgeMath.most(stays.mapValues(\.count)), let top = stays[key], let back = RidgeMath.median(top) else { return nil }
         let share = Double(top.count) / Double(ends.count)
         guard top.count >= RidgeRules.askTimes, share >= RidgeRules.askShare else { return nil }
         return Question(key: key, ended: top.count, of: ends.count, back: back)
+    }
+
+    /// What ended the stretches worth counting, when something on the Mac did.
+    private static func ends(_ days: [RidgeDay]) -> [RidgeStretch.End] {
+        days.flatMap(\.stretches).filter { $0.held >= RidgeRules.endedAfter }.compactMap(\.endedBy)
+    }
+
+    /// How often one app or site ended a stretch. Nil: too seldom to say.
+    func ended(by key: String) -> Question? {
+        let its = Self.ends(days).filter { $0.key == key }, all = days.flatMap(\.stretches).filter { $0.held >= RidgeRules.endedAfter }.count
+        guard its.count >= RidgeRules.endedTimes, let back = RidgeMath.median(its.map(\.seconds)) else { return nil }
+        return Question(key: key, ended: its.count, of: all, back: back)
     }
 
     /// Whether there are enough days to say what's usual.

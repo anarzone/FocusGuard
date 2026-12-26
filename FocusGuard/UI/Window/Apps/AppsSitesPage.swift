@@ -53,7 +53,7 @@ struct AppsSitesPage: View {
         .task(id: range) { await load() }
         .onReceive(NotificationCenter.default.publisher(for: .activityTotalsChanged)) { _ in reload() }
         .sheet(item: $newRule) { draft in
-            NewRuleSheet(appState: appState, draft: draft) { reload() }
+            NewRuleSheet(appState: appState, draft: draft) { _ in reload() }
         }
     }
 
@@ -98,7 +98,7 @@ struct AppsSitesPage: View {
                 Label("Sort your apps", systemImage: "rectangle.stack").labelStyle(.titleAndIcon)
             }
             .buttonStyle(.header)
-            Button { newRule = NewRuleDraft() } label: {
+            Button { newRule = NewRuleDraft(kind: .host) } label: {
                 Label("Add rule", systemImage: "plus").labelStyle(.titleAndIcon)
             }
             .buttonStyle(.capsule(.primary, height: 32))

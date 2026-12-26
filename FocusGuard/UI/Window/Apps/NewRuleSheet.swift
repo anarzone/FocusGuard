@@ -10,6 +10,8 @@ struct NewRuleDraft: Identifiable {
     /// For an app rule: its bundle id and name.
     var app: (bundleId: String, name: String)?
     var classification: Classification = .distraction
+    /// What it's about was settled before the sheet: typing doesn't change it.
+    var isKindPicked = false
 
     init() {}
 
@@ -23,6 +25,26 @@ struct NewRuleDraft: Identifiable {
             app = (item.row.bundleId, item.name)
         }
         classification = item.row.classification
+        isKindPicked = true
+    }
+
+    /// The kind stays as it's picked, whatever is typed.
+    init(kind: RuleMatchKind) {
+        self.kind = kind
+        isKindPicked = true
+    }
+
+    /// A rule for whatever was typed: an address, or words in a title.
+    init(typed text: String) {
+        kind = RuleGuess.kind(text) ?? .titleRegex
+        pattern = text
+    }
+
+    /// A rule for windows with these words in their title.
+    init(titles text: String) {
+        kind = .titleRegex
+        pattern = text
+        isKindPicked = true
     }
 
     /// A rule for part of this site, ready for its path.
@@ -30,6 +52,20 @@ struct NewRuleDraft: Identifiable {
         kind = .urlPrefix
         pattern = "\(item.target)/"
         classification = .distraction
+        isKindPicked = true
+    }
+}
+
+/// What kind of thing was typed, so nobody has to pick it first.
+enum RuleGuess {
+    /// Nil: too little to tell.
+    static func kind(_ text: String) -> RuleMatchKind? {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        // A pasted page means its site; "youtube.com/shorts", typed, that part of it.
+        if NewRuleSheet.prefix(text) != nil, !text.contains("://"), !text.contains("?"), !text.contains("#") { return .urlPrefix }
+        if !text.contains(" "), let host = DailyLimitsEngine.siteTarget(text), host.contains("."), !host.hasSuffix(".") { return .host }
+        return text.contains(" ") ? .titleRegex : nil
     }
 }
 
@@ -37,7 +73,17 @@ struct NewRuleDraft: Identifiable {
 /// as, and (for apps and sites) a daily limit.
 struct NewRuleSheet: View {
     @Bindable var appState: AppState
-    let onSaved: () -> Void
+    let onSaved: (Saved) -> Void
+
+    /// What was made, and how to take it back.
+    struct Saved {
+        let pattern: String
+        let kind: RuleMatchKind
+        /// As it's said: the app's name, the address, or the words in the title.
+        let name: String
+        let classification: Classification
+        let undo: Classifier.SortUndo
+    }
 
     @Environment(\.dismiss) private var dismiss
     @State private var kind: RuleMatchKind
@@ -49,15 +95,18 @@ struct NewRuleSheet: View {
     @State private var preview: RuleMatchPreview.Result?
     @State private var problem: String?
     @State private var recentApps: [UsageRow] = []
+    /// Once picked by hand, what's typed doesn't change it.
+    @State private var pickedKind: Bool
     @FocusState private var fieldFocused: Bool
 
-    init(appState: AppState, draft: NewRuleDraft, onSaved: @escaping () -> Void) {
+    init(appState: AppState, draft: NewRuleDraft, onSaved: @escaping (Saved) -> Void) {
         self._appState = Bindable(wrappedValue: appState)
         self.onSaved = onSaved
         _kind = State(initialValue: draft.kind)
         _pattern = State(initialValue: draft.pattern)
         _app = State(initialValue: draft.app)
         _classification = State(initialValue: draft.classification)
+        _pickedKind = State(initialValue: draft.isKindPicked)
     }
 
     private static let kinds: [(RuleMatchKind, String)] = [
@@ -73,13 +122,13 @@ struct NewRuleSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("New rule")
-                .font(.system(size: 17, weight: .bold))
+                .font(.system(size: 20, weight: .bold)).kerning(-0.3)
                 .foregroundStyle(Theme.primaryText)
                 .accessibilityAddTraits(.isHeader)
 
             VStack(alignment: .leading, spacing: 6) {
                 label(String(localized: "Match", comment: "Noun: what kind of thing a rule matches"))
-                Picker("Match", selection: $kind) {
+                Picker("Match", selection: Binding(get: { kind }, set: { kind = $0; pickedKind = true })) {
                     ForEach(Self.kinds, id: \.0) { Text($0.1).tag($0.0) }
                 }
                 .pickerStyle(.segmented)
@@ -103,8 +152,14 @@ struct NewRuleSheet: View {
                             .strokeBorder(fieldFocused ? Theme.focus.opacity(0.6) : Theme.hairline, lineWidth: fieldFocused ? 2 : 0.5))
                         .onSubmit(save)
                 }
+                if let meant {
+                    DayPill(title: String(localized: "\(meant.name), the app", comment: "Button: the user typed an app's name; make the rule about the app")) {
+                        app = (meant.bundleId, meant.name)
+                        kind = .bundleId
+                    }
+                }
                 Text(previewLine)
-                    .font(.system(size: 11))
+                    .font(.system(size: 12))
                     .foregroundStyle(Theme.secondaryText)
             }
 
@@ -141,7 +196,7 @@ struct NewRuleSheet: View {
                 }
             }
 
-            if kind == .urlPrefix || kind == .host {
+            if classification == .distraction, kind == .urlPrefix || kind == .host {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "info.circle").foregroundStyle(Theme.focus)
                     Text("Tracking and the pause screen work on every plan. To stop these pages loading at all, turn on Block in the browser (Pro) in Settings › Blocking.")
@@ -187,11 +242,20 @@ struct NewRuleSheet: View {
             preview = RuleMatchPreview.preview(kind: kind, pattern: kind == .bundleId ? (app?.bundleId ?? "") : pattern,
                                                context: appState.container.mainContext)
         }
+        // "youtube.com/shorts" is part of a site: nobody has to say so first.
+        .onChange(of: pattern) { if !pickedKind, kind != .bundleId, let guess = RuleGuess.kind(pattern) { kind = guess } }
         .onChange(of: kind) { problem = nil; if !canLimit { withLimit = false } }
         .onAppear { fieldFocused = kind != .bundleId }
     }
 
     // MARK: - Pieces
+
+    /// The app whose name was typed.
+    private var meant: UsageRow? {
+        let text = cleanPattern
+        guard kind != .bundleId, text.count >= 3 else { return nil }
+        return recentApps.first { $0.name.lowercased().hasPrefix(text.lowercased()) }
+    }
 
     private func label(_ text: String) -> some View {
         Text(text).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.primaryText)
@@ -218,7 +282,7 @@ struct NewRuleSheet: View {
     private var previewLine: String {
         guard let preview else {
             switch kind {
-            case .host:       return String(localized: "Covers the site and its subdomains.")
+            case .host:       return String(localized: "Covers the whole site.")
             case .urlPrefix:  return String(localized: "Wins over a rule for the whole site.")
             case .titleRegex: return String(localized: "Any app whose window title has this text. Case doesn't matter.")
             case .bundleId:   return String(localized: "Pick one you've used, or any app on this Mac.")
@@ -259,15 +323,15 @@ struct NewRuleSheet: View {
 
     private func countsAs(_ c: Classification) -> some View {
         let picked = classification == c
-        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         return Button { classification = c } label: {
             HStack(spacing: 6) {
                 Circle().fill(CategoryChip.dot(c)).frame(width: 7, height: 7)
-                Text(categoryName(c)).font(.system(size: 12, weight: picked ? .semibold : .regular))
+                Text(AppsPageWords.answer(c)).font(.system(size: 13, weight: picked ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(Theme.primaryText)
             .frame(maxWidth: .infinity)
-            .frame(height: 34)
+            .frame(height: 38)
             .background(shape.fill(picked ? CategoryChip.dot(c).opacity(0.14) : Theme.windowCard))
             .overlay(shape.strokeBorder(picked ? CategoryChip.dot(c) : Theme.hairline, lineWidth: picked ? 2 : 0.5))
             .contentShape(shape)
@@ -306,6 +370,8 @@ struct NewRuleSheet: View {
         var text = input.lowercased()
         if let range = text.range(of: "://") { text = String(text[range.upperBound...]) }
         if text.hasPrefix("www.") { text = String(text.dropFirst(4)) }
+        // Rules look at the path; "?v=abc" would never match.
+        if let end = text.firstIndex(where: { $0 == "?" || $0 == "#" }) { text = String(text[..<end]) }
         while text.hasSuffix("/") { text.removeLast() }
         let parts = text.split(separator: "/", maxSplits: 1)
         guard parts.count == 2, parts[0].contains("."), !parts[1].isEmpty, !text.contains(" ") else { return nil }
@@ -314,36 +380,28 @@ struct NewRuleSheet: View {
 
     private func save() {
         guard isValid else { return }
-        let classifier = appState.classifier
-        var saved = true
+        let pattern: String, name: String
         switch kind {
         case .bundleId:
             guard let app else { return }
-            saved = classifier.setOverride(bundleId: app.bundleId, classification: classification)
-            if saved && withLimit && limitAllowed {
-                _ = appState.limits.addLimit(target: app.bundleId, isSite: false, name: app.name, minutes: limitMinutes)
-            }
+            (pattern, name) = (app.bundleId, app.name)
         case .host:
             guard let host = DailyLimitsEngine.siteTarget(cleanPattern) else { return }
-            saved = classifier.setOverride(host: host, classification: classification)
-            if saved && withLimit && limitAllowed {
-                _ = appState.limits.addLimit(target: host, isSite: true, minutes: limitMinutes)
-            }
+            (pattern, name) = (host, host)
         case .urlPrefix:
             guard let prefix = Self.prefix(cleanPattern) else { return }
-            saved = classifier.setOverride(urlPrefix: prefix, classification: classification)
+            (pattern, name) = (prefix, prefix)
         case .titleRegex:
-            let context = appState.container.mainContext
-            context.insert(AppRule(pattern: TitleRule.pattern(containing: cleanPattern), matchKind: .titleRegex,
-                                   classification: classification, priority: 300))
-            Persistence.save(context)
-            classifier.invalidate()
+            (pattern, name) = (TitleRule.pattern(containing: cleanPattern), cleanPattern)
         }
-        guard saved else {
+        guard let undo = appState.classifier.sort(pattern, kind, as: classification) else {
             problem = String(localized: "Strict keeps blocked apps and sites blocked until this session ends.")
             return
         }
-        onSaved()
+        if canLimit, withLimit, limitAllowed {
+            _ = appState.limits.addLimit(target: pattern, isSite: kind == .host, name: name, minutes: limitMinutes)
+        }
+        onSaved(Saved(pattern: pattern, kind: kind, name: name, classification: classification, undo: undo))
         dismiss()
     }
 }

@@ -21,6 +21,8 @@ final class DayWindowModel {
     }
 
     @ObservationIgnored private var undo: Classifier.SortUndo?
+    /// What it's about.
+    @ObservationIgnored private var sortedKey: String?
     @ObservationIgnored private var loading = 0
 
     func load(_ appState: AppState, week wantsWeek: Bool = false, now: Date = .now) async {
@@ -69,13 +71,8 @@ final class DayWindowModel {
             return
         }
         self.undo = undo
-        let text: String
-        switch classification {
-        case .focus:       text = String(localized: "\(name) counts as work now, on earlier days too.", comment: "An app or a site")
-        case .neutral:     text = String(localized: "\(name) counts as neither now, on earlier days too.", comment: "An app or a site that's neither work nor a distraction")
-        case .distraction: text = String(localized: "\(name) counts as a distraction now, on earlier days too.", comment: "An app or a site")
-        }
-        show(text, before: answering ? answer(key, leaveIt: false) : nil)
+        sortedKey = key
+        show(AppsPageWords.sorted(name, as: classification), before: answering ? answer(key, leaveIt: false) : nil)
         redraw(appState)
     }
 
@@ -88,7 +85,11 @@ final class DayWindowModel {
     var canUndo: Bool { undo != nil || toast?.before != nil }
 
     func takeBack(_ appState: AppState) {
-        if let undo { appState.classifier.undo(undo) }
+        if let undo, let key = sortedKey, !appState.classifier.undo(undo) {
+            self.undo = nil
+            show(String(localized: "\(name(key)) stays blocked until this Strict session ends.", comment: "An app or a site"))
+            return
+        }
         if let before = toast?.before {
             memory = .load()
             memory.takeBack(to: before)
