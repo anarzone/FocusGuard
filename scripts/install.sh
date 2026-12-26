@@ -80,7 +80,9 @@ LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Versions/A/Framewor
 # Re-register so Finder/Spotlight pick up the new icon.
 "$LSREGISTER" -f -r -trusted "$DEST" 2>/dev/null || true
 
-echo "Launching…"
-open "$DEST"
+# In the background and without its window: whoever is at this Mac is doing
+# something else.
+echo "Starting it in the menu bar…"
+open -g "$DEST" --args -quietStart YES
 
 echo "Installed FocusGuard $VERSION ($BUILD) to $DEST"
