@@ -42,6 +42,9 @@ struct AnalyzerState: Codable, Equatable, Sendable {
     var corrections: [AnalyzerCorrection] = []
     /// Causes whose fix showed no clear difference.
     var tested: [AnalyzerCause] = []
+    /// The changes themselves: they aren't offered again. Optional: states
+    /// saved before it have none.
+    var withoutDifference: [AnalyzerChange]?
     /// The day the last session started, for "first session of the day".
     var lastSessionDay: Date?
     /// What the corrections taught. Optional: states saved before it have none.
@@ -74,7 +77,10 @@ protocol AnalyzerApplying: AnyObject {
     /// Nil when it can't be done, such as a limit that already exists or a
     /// day with no room on the calendar.
     func apply(_ change: AnalyzerChange, on day: Date) async -> AnalyzerUndo?
-    func undo(_ undo: AnalyzerUndo) async
+    /// - Parameter byUser: they pressed Stop, rather than an On day being
+    ///   over. Then Strict has its say: true when it only goes tomorrow.
+    @discardableResult
+    func undo(_ undo: AnalyzerUndo, byUser: Bool) async -> Bool
     func context() -> AnalyzerFixes.Context
     /// Says the plan again, as a notification.
     func remind(_ plan: String)
@@ -204,11 +210,12 @@ final class FocusAnalyzer {
         save()
     }
 
-    private func takeBack() async {
-        guard let applied = state.applied else { return }
+    @discardableResult
+    private func takeBack(byUser: Bool = false) async -> Bool {
+        guard let applied = state.applied else { return false }
         state.applied = nil
         save()
-        await applier?.undo(applied.undo)
+        return await applier?.undo(applied.undo, byUser: byUser) ?? false
     }
 
     /// On on On days, off otherwise. Idempotent, so a relaunch doesn't apply
@@ -221,7 +228,7 @@ final class FocusAnalyzer {
         guard wantsOn, state.applied == nil, let experiment = state.experiment, let applier else { return }
         if let undo = await applier.apply(experiment.fix.change, on: day) {
             guard state.experiment?.id == experiment.id, let index = state.experiment?.slots.firstIndex(where: { $0.day == day }) else {
-                await applier.undo(undo)
+                await applier.undo(undo, byUser: false)
                 return
             }
             state.applied = AnalyzerState.Applied(day: day, undo: undo)
@@ -297,7 +304,11 @@ final class FocusAnalyzer {
     func start(_ fix: AnalyzerFix, plan: String, seed: UInt64, calendarOK: Bool) -> Bool {
         problem = nil
         if !isUnlocked() { startTrial() }
-        guard isUnlocked(), state.experiment == nil else { return false }
+        guard isUnlocked() else {
+            problem = Self.needsPro
+            return false
+        }
+        guard state.experiment == nil else { return false }
         guard !coachIsRunning else {
             problem = String(localized: "The weekly coach has an experiment on. One at a time keeps both fair.")
             return false
@@ -316,11 +327,14 @@ final class FocusAnalyzer {
         return true
     }
 
-    /// "Stop it": no result, and the change comes off.
-    func stop() async {
-        await takeBack()
+    /// "Stop it": no result, and the change comes off: now, or tomorrow when
+    /// Strict holds it (then it says true).
+    @discardableResult
+    func stop() async -> Bool {
+        let staysToday = await takeBack(byUser: true)
         state.experiment = nil
         save()
+        return staysToday
     }
 
     /// "Keep it": on for good, until it's stopped. What's undone then is what
@@ -329,6 +343,8 @@ final class FocusAnalyzer {
         problem = nil
         guard let finished = state.finished, let applier else { return }
         let fix = finished.experiment.fix
+        // A hold is Pro's: kept on without it, it would say "on" and do nothing.
+        if case .holdInWait = fix.change, !isUnlocked() { return problem = Self.needsPro }
         guard !state.kept.contains(where: { $0.fix.change == fix.change }) else {
             state.finished = nil
             save()
@@ -350,6 +366,9 @@ final class FocusAnalyzer {
            !state.tested.contains(finished.experiment.fix.cause) {
             state.tested.append(finished.experiment.fix.cause)
         }
+        if let finished = state.finished, finished.outcome.verdict == .noDifference {
+            state.withoutDifference = (state.withoutDifference ?? []) + [finished.experiment.fix.change]
+        }
         state.finished = nil
         save()
     }
@@ -363,13 +382,17 @@ final class FocusAnalyzer {
         return start(finished.experiment.fix, plan: finished.experiment.plan, seed: seed, calendarOK: calendarOK)
     }
 
-    /// Stops a fix that was kept on, restoring what was there before.
-    func stopKept(_ kept: AnalyzerKept) async {
-        guard state.kept.contains(where: { $0.id == kept.id }) else { return }
+    /// Stops a fix that was kept on, restoring what was there before: now, or
+    /// tomorrow when Strict holds it (then it says true).
+    @discardableResult
+    func stopKept(_ kept: AnalyzerKept) async -> Bool {
+        guard state.kept.contains(where: { $0.id == kept.id }) else { return false }
         state.kept.removeAll { $0.id == kept.id }
         save()
-        await applier?.undo(kept.undo)
+        return await applier?.undo(kept.undo, byUser: true) ?? false
     }
+
+    private static var needsPro: String { String(localized: "This needs Pro, and your trial is over.") }
 
     // MARK: - Corrections
 
@@ -450,15 +473,20 @@ final class LiveAnalyzerApplier: AnalyzerApplying {
         }
     }
 
-    func undo(_ undo: AnalyzerUndo) async {
+    @discardableResult
+    func undo(_ undo: AnalyzerUndo, byUser: Bool) async -> Bool {
         switch undo {
         case .nothing:
             break
+        case .coach(.limit(let id)) where byUser:
+            // As if it were taken off in Daily limits: on a Strict day that waits for tomorrow.
+            return appState?.limits.removeLimit(id) == .fromTomorrow
         case .coach(let change):
             coach.undo(change, weekOver: true)
         case .calendar(let slot):
             await appState?.integrations.calendarWriter.skipPlanned(slot)
         }
+        return false
     }
 
     func context() -> AnalyzerFixes.Context {

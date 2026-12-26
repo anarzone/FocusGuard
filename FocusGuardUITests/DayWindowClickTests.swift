@@ -9,11 +9,11 @@ final class DayWindowClickTests: XCTestCase {
 
     /// - Parameter fixed: whether the new window is forced by an argument,
     ///   which then can't be switched either.
-    private func launch(fixed: Bool = true) {
+    private func launch(fixed: Bool = true, extra: [String] = []) {
         app = XCUIApplication()
         app.launchArguments = ["-FocusGuardUITesting", "-FocusGuardUITestSeed", "month",
                                "-calendarAutostart.enabled", "NO", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-            + (fixed ? ["-window.classic", "<false/>"] : [])
+            + (fixed ? ["-window.classic", "<false/>"] : []) + extra
         app.launch()
         XCTAssertTrue(window.waitForExistence(timeout: 20), "The window didn't open")
     }
@@ -75,6 +75,17 @@ final class DayWindowClickTests: XCTestCase {
         shoot("day-window-week")
         try click(button("Day"))
         waitForText("Where it went", "Back on the day")
+    }
+
+    /// A result nobody has seen is on the day itself; looked at and dropped, it's gone.
+    func testAFairTestsResultIsSeenAndDropped() throws {
+        launch(extra: ["-FocusGuardUITestTest", "result", "-plan.debugOverride", "pro"])
+        waitForText("Your test is done", "The result isn't on the day")
+        shoot("day-window-test-result")
+        try click(button("See the result"))
+        waitForText("On days", "The result didn't open")
+        try click(button("Drop it"))
+        XCTAssertTrue(button("See the result").waitForNonExistence(timeout: 6), "It's still there")
     }
 
     /// The month, a day out of it, and one of its sessions under another name.

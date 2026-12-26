@@ -27599,6 +27599,22 @@
         }
       }
     },
+    "Keep testing" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sınağa davam et"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter testen"
+          }
+        }
+      }
+    },
     "Kept on" : {
       "localizations" : {
         "az" : {
@@ -27611,6 +27627,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beibehalten"
+          }
+        }
+      }
+    },
+    "Kept on after its test" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sınaqdan sonra saxlanılıb"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach dem Test beibehalten"
           }
         }
       }
@@ -39805,6 +39837,22 @@
         }
       }
     },
+    "Some days with it, some without, so you can see if it helps you" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bəzi günlər onunla, bəzi günlər onsuz ki, sizə kömək edib-etmədiyini görəsiniz"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manche Tage mit, manche ohne, damit du siehst, ob es dir hilft"
+          }
+        }
+      }
+    },
     "Sort new apps for me" : {
       "localizations" : {
         "az" : {
@@ -44310,6 +44358,70 @@
         }
       }
     },
+    "Stop the test" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sınağı dayandır"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test beenden"
+          }
+        }
+      }
+    },
+    "Stop the test?" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sınaq dayandırılsın?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test beenden?"
+          }
+        }
+      }
+    },
+    "Stopped. Everything is as it was before." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayandırıldı. Hər şey əvvəlki kimidir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beendet. Alles ist wieder wie vorher."
+          }
+        }
+      }
+    },
+    "Stopped. Its limit stays until tomorrow, because of Strict." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dayandırıldı. Sərt rejim aktivdir, ona görə limit sabaha qədər qalır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beendet. Streng ist aktiv, daher bleibt das Limit bis morgen."
+          }
+        }
+      }
+    },
     "Streak" : {
       "localizations" : {
         "az" : {
@@ -45122,6 +45234,23 @@
         }
       }
     },
+    "Test a fix…" : {
+      "comment" : "Button: try a change on some days and not on others",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Həllini sına…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas dagegen testen …"
+          }
+        }
+      }
+    },
     "Test app" : {
       "localizations" : {
         "az" : {
@@ -45151,6 +45280,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verbindung testen"
+          }
+        }
+      }
+    },
+    "Test day %lld of %lld, with the change" : {
+      "comment" : "Two counts: a day of the user's fair test on which the change is on",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sınaq günü %1$lld / %2$lld, dəyişikliklə"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testtag %1$lld von %2$lld, mit der Änderung"
+          }
+        }
+      }
+    },
+    "Test day %lld of %lld, without the change" : {
+      "comment" : "Two counts: a day of the user's fair test on which the change is off",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sınaq günü %1$lld / %2$lld, dəyişikliksiz"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testtag %1$lld von %2$lld, ohne die Änderung"
           }
         }
       }
@@ -45747,6 +45910,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Daten stützen dafür noch keine Lösung, deshalb schlägt FocusGuard keine vor."
+          }
+        }
+      }
+    },
+    "The days counted so far won't give a result." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndiyədək sayılan günlər nəticə verməyəcək."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die bisher gezählten Tage ergeben dann kein Ergebnis."
           }
         }
       }
@@ -47012,6 +47191,22 @@
         }
       }
     },
+    "This needs Pro, and your trial is over." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunun üçün Pro lazımdır, sınaq müddətiniz isə bitib."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das braucht Pro, und deine Testphase ist vorbei."
+          }
+        }
+      }
+    },
     "This session can cover it." : {
       "localizations" : {
         "az" : {
@@ -47782,6 +47977,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bu gün açıq hədəflərdən və tapşırıq siyahınızdan götürülür"
+          }
+        }
+      }
+    },
+    "Today doesn't count for your test" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu gün sınağınız üçün sayılmır"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute zählt nicht für deinen Test"
           }
         }
       }
@@ -49747,6 +49958,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "əvvəlki həftəyə nisbətən"
+          }
+        }
+      }
+    },
+    "Waited for you:" : {
+      "comment" : "Then projects with how long a tool's answer waited for the user",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sizi gözləyib:"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hat auf dich gewartet:"
           }
         }
       }
@@ -54128,6 +54356,71 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Standupınız"
+          }
+        }
+      }
+    },
+    "Your test is done: it worked" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sınağınız bitdi: kömək etdi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Test ist fertig: Es hat gewirkt"
+          }
+        }
+      }
+    },
+    "Your test is done: no clear difference" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sınağınız bitdi: aydın fərq yoxdur"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Test ist fertig: kein klarer Unterschied"
+          }
+        }
+      }
+    },
+    "Your test is done: too few days counted" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sınağınız bitdi: çox az gün sayıldı"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Test ist fertig: zu wenige Tage gezählt"
+          }
+        }
+      }
+    },
+    "Your test starts on %@" : {
+      "comment" : "A weekday",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sınağınız bu gün başlayır: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Test beginnt am %@"
           }
         }
       }

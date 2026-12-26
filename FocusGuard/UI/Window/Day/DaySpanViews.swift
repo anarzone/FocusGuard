@@ -39,12 +39,12 @@ struct DayMonthPicture: View {
                     }
                 }
                 // Under the title and its buttons.
-                .padding(.top, room.size.height * 0.36)
+                .padding(.top, DayWindow.underHeadline)
                 if let hovered, let index = month.dates.firstIndex(of: hovered) {
                     let left = width * (CGFloat(index) + 0.5)
                     DayTag(text: words(hovered), sky: sky)
                         .alignmentGuide(.leading) { left > room.size.width * 0.6 ? $0.width - left - width / 2 : left < 120 ? -8 : $0.width / 2 - left }
-                        .offset(y: room.size.height * 0.33)
+                        .offset(y: DayWindow.underHeadline)
                         .allowsHitTesting(false)
                 }
             }

@@ -19,6 +19,10 @@ struct DayWindow: View {
     @State private var chosen: RidgeFinding.Kind?
     @State private var showsWhy = false
     @State private var risen = 1.0
+    /// How far the headline reaches: the sun keeps out of its way.
+    @State private var headlineEnd: CGFloat = 0
+    var analyzer: FocusAnalyzer = .shared
+    @Environment(\.openWindowSheet) private var openSheet
     @Environment(\.isOnScreen) private var isOnScreen
     @Environment(\.colorScheme) private var scheme
     @ReduceMotion private var reduceMotion
@@ -39,7 +43,7 @@ struct DayWindow: View {
         GeometryReader { room in
             VStack(spacing: 0) {
                 scene
-                    .frame(height: min(470, max(310, room.size.height * 0.53)))
+                    .frame(height: min(470, max(310, room.size.height * 0.5)))
                 WindowScrollless {
                     details
                         .padding(.horizontal, 32)
@@ -113,9 +117,11 @@ struct DayWindow: View {
                     look(size)
                     sessions(size)
                     if isToday, session == nil, known.knowsUsual { orb(size) }
+                    unbroken(size, horizon: size.height * horizon)
                 }
                 headline
             }
+            .coordinateSpace(.named("scene"))
             .foregroundStyle(sky.ink)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(LinearGradient(colors: [sky.top, sky.bottom], startPoint: .top, endPoint: .bottom))
@@ -149,9 +155,14 @@ struct DayWindow: View {
             label(String(localized: "your usual day", comment: "Label in the picture: the pale hills behind")).opacity(0.75)
                 .position(x: size.width - 66, y: horizon - 12)
         }
+    }
+
+    /// Over the longest stretch, and over the sun where they meet.
+    @ViewBuilder private func unbroken(_ size: CGSize, horizon: CGFloat) -> some View {
         if let longest = page?.day.longest, longest.held >= RidgeRules.deep, sun == nil {
             label(String(localized: "\(DayPanelWords.duration(longest.held)) unbroken", comment: "A duration: 28m unbroken, focus without a break"))
                 .position(x: min(size.width - 60, max(60, x(longest.end, size.width))), y: horizon - horizon * 0.56 * top(longest) - 14)
+                .allowsHitTesting(false)
         }
     }
 
@@ -192,19 +203,22 @@ struct DayWindow: View {
         return CGFloat(heights[from..<to].max() ?? 0)
     }
 
+    /// Where the big number and its lines end.
+    static let underHeadline: CGFloat = 126
+
     private func look(_ size: CGSize) -> some View {
         ZStack(alignment: .topLeading) {
             Color.clear.contentShape(Rectangle())
                 .onContinuousHover { phase in
-                    guard case .active(let point) = phase, point.y > size.height * 0.34 else { return pointer = nil }
+                    guard case .active(let point) = phase, point.y > max(size.height * 0.34, Self.underHeadline) else { return pointer = nil }
                     pointer = shown.lowerBound + Double(point.x / max(1, size.width)) * (shown.upperBound - shown.lowerBound)
                 }
             if sun == nil, let pointer, let look = page?.look(at: pointer) {
                 let left = x(pointer, size.width)
-                Rectangle().fill(sky.ink.opacity(0.5)).frame(width: 1.5, height: size.height * 0.5).offset(x: left, y: size.height * 0.36)
+                Rectangle().fill(sky.ink.opacity(0.5)).frame(width: 1.5, height: size.height * 0.86 - Self.underHeadline - 26).offset(x: left, y: Self.underHeadline + 26)
                 DayTag(text: DayWindowWords.look(look, at: clock(pointer), name: model.name), sky: sky)
                     .alignmentGuide(.leading) { left > size.width * 0.7 ? $0.width - left : -left }
-                    .offset(y: size.height * 0.29)
+                    .offset(y: Self.underHeadline)
             }
         }
         .allowsHitTesting(sun == nil)
@@ -214,7 +228,9 @@ struct DayWindow: View {
     private func orb(_ size: CGSize) -> some View {
         let end = (model.page?.end ?? now).timeIntervalSince(model.page?.start ?? now), at = sun ?? end
         let across = min(1, max(0, (at - shown.lowerBound) / max(1, shown.upperBound - shown.lowerBound)))
-        let height = size.height * (0.2 + 0.32 * pow(2 * across - 1, 2) * (sky == .night ? 0.4 : 1))
+        let left = min(size.width - 48, max(48, x(at, size.width)))
+        let arc = size.height * (0.2 + 0.32 * pow(2 * across - 1, 2) * (sky == .night ? 0.4 : 1))
+        let height = left - 34 < headlineEnd ? max(arc, 158) : arc
         return HStack(spacing: 8) {
             Circle().fill(sky == .night ? Color(red: 0.96, green: 0.92, blue: 0.82) : sky == .gold ? .white : RidgeSky.sun)
                 .frame(width: 54, height: 54)
@@ -239,7 +255,7 @@ struct DayWindow: View {
                 }
             if sun != nil { label(clock(at)) }
         }
-        .position(x: min(size.width - 48, max(48, x(at, size.width))) + (sun == nil ? 0 : 26), y: height)
+        .position(x: left + (sun == nil ? 0 : 26), y: height)
     }
 
     // MARK: - Over it
@@ -276,6 +292,7 @@ struct DayWindow: View {
                 .font(.system(size: 15, weight: .medium))
             }
             .padding(.leading, 14)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("scene")).maxX } action: { headlineEnd = $0 }
             .opacity(model.page == nil || (!isDay && model.span == nil) ? 0 : model.isWaiting ? 0.5 : 1)
             .accessibilityElement(children: .combine)
         }
@@ -405,14 +422,13 @@ struct DayWindow: View {
         HStack(alignment: .top, spacing: 48) {
             VStack(alignment: .leading, spacing: 0) {
                 if !appState.permissions.allGranted { DayPermission() }
-                // Not read yet: nothing rather than "Nothing yet".
-                if isRead { DayShares(title: sharesTitle, days: days, name: model.name, picked: $picked, lit: $lit, canCopy: !isDay) { key, kind in
+                if isRead { DayShares(title: sharesTitle, days: days, name: model.name, picked: $picked, lit: $lit, waited: waited, canCopy: !isDay) { key, kind in
                     picked = nil
                     model.sort(key, as: kind, appState)
                 } }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            Group {
+            VStack(alignment: .leading, spacing: 16) {
                 if let session, isToday, isDay {
                     DayLive(appState: appState, session: session, report: report, now: now)
                 } else if report == nil {
@@ -425,9 +441,30 @@ struct DayWindow: View {
                 } else {
                     finding
                 }
+                // Whatever is known yet: what's on can always be stopped.
+                if isDay, isToday, session == nil, report != nil, FeatureFlags.analyzer, !DayTest.isEmpty(analyzer.state) {
+                    DayTest(analyzer: analyzer, now: now, showResult: { openSheet(.fairTestResult) }, say: model.say)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
+    }
+
+    /// How long the tools' answers waited in what's shown, by project.
+    private var waited: [RidgeShare] {
+        let span = isDay ? page.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) } : model.span?.span
+        return span.map { RidgeReader.satByProject(WaitLog.shared.records, in: $0) } ?? []
+    }
+
+    /// Tests what goes with a finding, when nothing else is being tested.
+    private func test(_ kind: RidgeFinding.Kind) -> (() -> Void)? {
+        guard FeatureFlags.analyzer, isToday, analyzer.state.experiment == nil, analyzer.state.finished == nil, !analyzer.coachIsRunning,
+              // What held for the last four weeks, as the findings themselves.
+              let from = Calendar.current.date(byAdding: .day, value: -28, to: now),
+              let fix = DayFixes.fix(for: kind, known: known, waits: WaitLog.shared.records(from: from, to: now), limited: Set(appState.limits.statuses.map(\.target)),
+                                     state: analyzer.state, mayHold: { appState.mayHold(tool: $0, site: $1) }, name: model.name, isSite: model.isSite) else { return nil }
+        // Free has its trial for this; after that the sheet says what Pro is.
+        return { openSheet(analyzer.isUnlocked() || Entitlements.shared.canStartTrial ? .fairTest(fix) : .upgrade(.analyzer)) }
     }
 
     private var findings: [RidgeFinding] { model.findings(known) }
@@ -445,7 +482,7 @@ struct DayWindow: View {
                        pick: { kind in
                            chosen = kind
                            showsWhy = false
-                       }, answer: { kind in
+                       }, test: test(current.kind), answer: { kind in
                            guard let key = known.question?.key else { return }
                            if let kind { model.sort(key, as: kind, answering: true, appState) } else { model.leaveAlone(key, appState) }
                        })
