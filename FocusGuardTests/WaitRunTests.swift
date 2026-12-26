@@ -95,9 +95,12 @@ final class WaitRunTests: XCTestCase {
         XCTAssertEqual(reached.runStarted, at(20), "How long it has worked is counted from its own start")
         let other = watcher.finished(tool: claudeCode, project: "curiplay", session: "a", needsInput: false, at: at(60))
         XCTAssertNil(done(in: other), "The other session finishing doesn't end this wait")
+        XCTAssertTrue(watcher.isToolWorking)
         XCTAssertEqual(runs(in: other).count, 1, "But it's timed")
         let mine = watcher.finished(tool: claudeCode, project: "curiplay", session: "b", needsInput: false, at: at(90))
         XCTAssertNotNil(done(in: mine))
+        XCTAssertTrue(watcher.isWaiting, "They aren't back yet")
+        XCTAssertFalse(watcher.isToolWorking, "But there's nothing left to wait for")
         guard case .ended(let record, true)? = look(&watcher, term, at: 120).first else { return XCTFail("Expected an end") }
         XCTAssertEqual(record.worked ?? 0, 70, accuracy: 0.5, "From session b's start to its finish")
     }

@@ -9,9 +9,9 @@ extension AppState {
         push.currentMoment = { [weak self] in self?.pushMoment() }
         push.length = { [weak self] in self?.pushLength($0, now: $1) }
         push.withdraw = { [weak self] in self?.island?.remove(key: "push") }
-        push.present = { [weak self] line, place, minutes, fill in
+        push.present = { [weak self] line, drift, minutes, fill in
             guard let self else { return .notAllowed }
-            switch notificationPresenter.presentPush(line, minutes: minutes, withMusic: startsWithMusic, place: place, fill: fill) {
+            switch notificationPresenter.presentPush(line, minutes: minutes, withMusic: startsWithMusic, place: drift.place, driftMinutes: drift.minutes, fill: fill) {
             case .onIsland: return .waiting
             case .held:     return .tooSoon
             case .dropped:  return .notAllowed
@@ -29,11 +29,14 @@ extension AppState {
         return DayPanelWords.opening(suggested: suggested, usual: notificationPresenter.usualMinutes, call: meeting, now: now)
     }
 
-    /// The twelve weeks before `now`, two at a time, by the push's own rules.
-    private func longDrifts(before now: Date) async -> PushTally? {
-        let runs = WaitLog.shared.runs, report = await readDay(now: now)
+    /// The twelve weeks before `first`, two at a time, by the push's own rules.
+    /// Breaks and sessions of back then can't be told apart here: a few who
+    /// went back to work on time are in it, so it's rather too hard to beat than too easy.
+    private func longDrifts(before first: Date, now: Date = .now) async -> PushTally? {
+        let runs = WaitLog.shared.runs, report = await readDay(now: now), calendar = Calendar.current
+        let since = max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: first), to: calendar.startOfDay(for: now)).day ?? 0)
         var tally = PushTally()
-        for back in stride(from: 0, to: 6 * StatsStore.ridgeStep, by: StatsStore.ridgeStep) {
+        for back in stride(from: since, to: since + 6 * StatsStore.ridgeStep, by: StatsStore.ridgeStep) {
             for (day, drifts) in await stats.ridgeDrifts(back: back, now: now, runs: runs) where StreakCalculator.counts(day) {
                 tally.add(drifts, goal: FocusGoal.seconds(on: day), until: report.window?.upperBound)
             }
@@ -52,7 +55,7 @@ extension AppState {
         let isThere = !tracker.isAway && !tracker.isSuspended && !tracker.isFrontmostSelf, front = isThere ? tracker.currentSnapshot : nil
         var moment = PushCoordinator.Moment(now: now, isAtWork: front?.classification == .focus,
                                             isElsewhere: sessionManager.currentSession != nil || breakManager.isOnBreak || habits.currentCall != nil,
-                                            toolWorks: waits.isWaiting)
+                                            toolWorks: waits.isToolWorking)
         guard let front, front.classification == .distraction else { return moment }
         // Never a private window's name, where the browser says that it's one.
         moment.place = front.isPrivateWindow ? "" : BlockRequest.displayHost(front.url) ?? front.appName

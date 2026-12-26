@@ -178,6 +178,19 @@ final class PushTests: XCTestCase {
         XCTAssertEqual(push.memory.records.count, 1)
     }
 
+    /// Behind a shared screen the whole time it could wait: the drift goes on, and so does its chance.
+    func testOneThatNeverCameUpGetsAnotherChance() async {
+        let push = make()
+        outcome = .waiting
+        await pass(11, push, on: "x.com")
+        XCTAssertTrue(push.memory.records.isEmpty)
+        outcome = .shown
+        await pass(5, push, on: "x.com")
+        XCTAssertEqual(shown.map(\.body), ["You've been on x.com for 15 minutes."])
+        await pass(20, push, on: "x.com")
+        XCTAssertEqual(shown.count, 1)
+    }
+
     func testAMomentThatChangedWhileItRead() async {
         let push = make()
         current = .init(now: clock, place: "x.com", isElsewhere: true)
@@ -284,19 +297,21 @@ final class PushTests: XCTestCase {
     /// Read once, at the first card. Later days only hold what it kept quiet about.
     func testWhatItHasToBeatIsReadOnce() async {
         let push = make()
-        var reads = 0
-        push.readBefore = { _ in
-            reads += 1
-            return PushTally(times: 16, back: 3)
+        var ends: [Date] = []
+        // Quit in the middle of the first read: nothing came of it.
+        push.readBefore = {
+            ends.append($0)
+            return ends.count == 1 ? nil : PushTally(times: 16, back: 3)
         }
-        await pass(10.5, push, on: "x.com")
-        await Task.yield()
+        for index in 0..<3 {
+            report = day(worked: 170, back: -index)
+            await pass(10.5, push, on: "x.com")
+            await Task.yield()
+            clock += 86_400
+        }
+        XCTAssertEqual(shown.count, 3)
         XCTAssertEqual(push.memory.before, PushTally(times: 16, back: 3))
-        report = day(worked: 170, back: -1)
-        clock += 86_400
-        await pass(10.5, push, on: "x.com")
-        XCTAssertEqual(shown.count, 2)
-        XCTAssertEqual(reads, 1)
+        XCTAssertEqual(ends, [push.memory.records[0].at, push.memory.records[0].at], "Always up to the first card, and not again once it's known")
     }
 
     /// The past by the push's own rules: ten minutes in a row, no tool working, back within ten.

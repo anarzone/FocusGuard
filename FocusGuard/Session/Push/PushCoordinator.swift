@@ -21,7 +21,7 @@ final class PushCoordinator {
     enum Outcome { case shown, waiting, tooSoon, notAllowed }
 
     var readDay: (Date) async -> RidgeReport? = { _ in nil }
-    /// How it went before there were pushes, up to today.
+    /// How it went before there were pushes, up to the day of the first.
     var readBefore: (Date) async -> PushTally? = { _ in nil }
     var goal: (Date) -> TimeInterval = { FocusGoal.seconds(on: $0) }
     var isDayOff: (Date) -> Bool = { !StreakCalculator.counts($0) }
@@ -29,7 +29,7 @@ final class PushCoordinator {
     var length: (RidgeKnown, Date) -> Int? = { known, _ in known.suggestion().minutes }
     /// Things may have changed while the day was read.
     var currentMoment: () -> Moment?  = { nil }
-    var present: (PushLine, _ place: String?, _ minutes: Int, _ fill: Double) -> Outcome = { _, _, _, _ in .notAllowed }
+    var present: (PushLine, PushWatcher.Drift, _ minutes: Int, _ fill: Double) -> Outcome = { _, _, _, _ in .notAllowed }
     var withdraw: () -> Void = {}
     var log: (String, String?) -> Void = { DecisionLog.shared.record(.push, $0, detail: $1) }
 
@@ -91,12 +91,12 @@ final class PushCoordinator {
         let line = PushLine.choose(report, goal: goal, drift: drift, last: memory.records.last?.line, now: now)
         offered = (line.kind, HabitFormat.dayKey(report.today.day))
         isOut = true
-        switch present(line, drift.place, minutes, min(1, report.today.worked / goal)) {
+        switch present(line, drift, minutes, min(1, report.today.worked / goal)) {
         case .shown:
-            watcher.finish()
             shown(at: now)
         case .waiting:
-            watcher.finish()
+            // A shared screen may outlast it: then the drift gets another, if it does too.
+            break
         case .tooSoon:
             (offered, isOut) = (nil, false)
         case .notAllowed:
@@ -110,16 +110,18 @@ final class PushCoordinator {
     func shown(at now: Date) {
         guard let offered else { return }
         self.offered = nil
-        let isFirst = memory.records.isEmpty
+        watcher.finish()
         memory.records.append(.init(day: offered.day, at: now, line: offered.line))
         memory.save(defaults)
         judging = (now.addingTimeInterval(PushRules.backWithin), 0, now, false)
         log("shown", offered.line.rawValue)
-        if isFirst, memory.before == nil { Task { await noteBefore(now) } }
+        if memory.before == nil { Task { await noteBefore() } }
     }
 
-    private func noteBefore(_ now: Date) async {
-        guard let before = await readBefore(now), memory.before == nil else { return }
+    /// The first card's day stays the end of it, however late this is read:
+    /// the app may have been quit in the middle.
+    private func noteBefore() async {
+        guard let first = memory.records.first, let before = await readBefore(first.at), memory.before == nil, !memory.records.isEmpty else { return }
         memory.before = before
         memory.save(defaults)
     }

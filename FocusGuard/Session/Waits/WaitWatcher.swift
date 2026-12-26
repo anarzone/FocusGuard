@@ -205,6 +205,8 @@ struct WaitWatcher: Equatable {
 
     /// A wait is going: the user left a working tool and hasn't come back yet.
     var isWaiting: Bool { open != nil }
+    /// The wait goes on until they're back; the tool may long be done.
+    var isToolWorking: Bool { open.map { $0.finishedAt == nil } ?? false }
     /// Runs that started and haven't finished, for the tests.
     var runCount: Int { running.count }
 
