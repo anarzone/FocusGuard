@@ -352,13 +352,14 @@ final class IslandQuietAndRecentTests: XCTestCase {
 
     func testExpiryStillAppliesAcrossAQuit() {
         conditions.isAway = true
-        island.post(moment(.push))
-        now = now.addingTimeInterval(IslandRules.timing(.push).expiry + 1)
+        // One that lasts through a quit: a push is about its own moment only.
+        island.post(moment(.reminder))
+        now = now.addingTimeInterval(IslandRules.timing(.reminder).expiry + 1)
         relaunch()
         conditions.isAway = false
         island.restoreWaiting()
         XCTAssertTrue(island.queue.isEmpty, "stale: never shows")
-        XCTAssertEqual(recents.map(\.key), ["push"], "but it's on the list")
+        XCTAssertEqual(recents.map(\.key), ["reminder"], "but it's on the list")
     }
 
     func testAClosedOneDoesntComeBack() {

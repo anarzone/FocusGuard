@@ -113,7 +113,7 @@ final class IslandLearningTests: XCTestCase {
             learning.shown(.autoStart, now: day(index))
             learning.passed(.autoStart, now: day(index), calendar: calendar)
         }
-        XCTAssertEqual(learning.state(.autoStart, now: day(9)), .on)
+        XCTAssertEqual(learning.state(.push, now: day(9)), .on)
         XCTAssertEqual(learning.heldBack(now: day(9)).map(\.kind), [.autoStart])
     }
 
@@ -142,7 +142,7 @@ final class IslandLearningTests: XCTestCase {
         for index in 0..<6 { log.append(entry("shown", .autoStart, day: index)) }
         log.append(entry("pressed", .autoStart, day: 6))
         for index in 7..<9 { log.append(entry("shown", .autoStart, day: index)) }
-        for index in 0..<5 { log.append(entry("shown", .autoStart, day: index)) }
+        for index in 0..<5 { log.append(entry("shown", .plannedSession, day: index)) }
         for index in 0..<20 { log.append(entry("shown", .wait, day: index % 5)) }
         var learning = IslandLearning()
         learning.catchUp(from: log, now: day(10), calendar: calendar)
@@ -150,7 +150,7 @@ final class IslandLearningTests: XCTestCase {
                        .paused(until: calendar.startOfDay(for: day(10 + IslandLearning.pauseDays))), "Never used in 10")
         XCTAssertEqual(learning.state(.autoStart, now: day(10)), .on, "Used on day 6: two since")
         XCTAssertEqual(learning.entries["autoStart"]?.streak, 2)
-        XCTAssertEqual(learning.state(.autoStart, now: day(10)), .resting(streak: 5))
+        XCTAssertEqual(learning.state(.plannedSession, now: day(10)), .resting(streak: 5))
         XCTAssertNil(learning.entries["wait"], "The tool's own word doesn't learn")
     }
 
