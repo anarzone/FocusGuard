@@ -103,6 +103,8 @@ final class MenuClickTests: XCTestCase {
         shoot("menu-insights-week")
         click(button("Previous week"))
         waitForText("Last week", "It didn't go a week back")
+        // The title is there at once, its days a moment later: only then can they be clicked.
+        waitForText("the week before", "The earlier week wasn't read")
         // Any day of it, by what its picture says.
         let day = window.buttons.matching(NSPredicate(format: "label CONTAINS 'focus rate'")).firstMatch
         click(day)
