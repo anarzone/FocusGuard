@@ -67,15 +67,21 @@ struct AppsDetail: View {
     // MARK: Asked
 
     @ViewBuilder private var asking: some View {
-        HStack(spacing: 4) {
-            DayPill(title: String(localized: "Skip"), quiet: true) { model.skip(item) }
-                .help("Or press space")
-            DayPill(title: String(localized: "It depends on the window…", comment: "Button: this app is work in some windows and not in others"), quiet: true) {
-                newRule(item.isSite ? NewRuleDraft(partOf: item) : NewRuleDraft(titles: ""))
+        // Side by side, or one under the other where the words are longer.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                skip
+                depends
+                Spacer(minLength: 0)
+                undoLast
             }
-            Spacer(minLength: 0)
-            if model.canUndo {
-                DayPill(title: String(localized: "Undo last"), quiet: true) { model.takeBack(appState) }.help("Or press ⌘Z")
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 4) {
+                    skip
+                    Spacer(minLength: 0)
+                    undoLast
+                }
+                depends
             }
         }
         .padding(.horizontal, -10)
@@ -101,6 +107,22 @@ struct AppsDetail: View {
                 }
             }
             .padding(.top, 4)
+        }
+    }
+
+    private var skip: some View {
+        DayPill(title: String(localized: "Skip"), quiet: true) { model.skip(item) }.help("Or press space")
+    }
+
+    private var depends: some View {
+        DayPill(title: String(localized: "It depends on the window…", comment: "Button: this app is work in some windows and not in others"), quiet: true) {
+            newRule(item.isSite ? NewRuleDraft(partOf: item) : NewRuleDraft(titles: ""))
+        }
+    }
+
+    @ViewBuilder private var undoLast: some View {
+        if model.canUndo {
+            DayPill(title: String(localized: "Undo last"), quiet: true) { model.takeBack(appState) }.help("Or press ⌘Z")
         }
     }
 

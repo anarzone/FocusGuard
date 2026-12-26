@@ -98,8 +98,8 @@ struct AppsList: View {
         return Button { filter = on ? nil : c } label: {
             Text(title).font(.system(size: slot < 90 ? 11 : 12, weight: on ? .bold : .medium).monospacedDigit())
                 .foregroundStyle(on ? Theme.primaryText : Theme.secondaryText)
-                .lineLimit(1).minimumScaleFactor(0.8)
-                .padding(.horizontal, 6).frame(height: 24)
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.horizontal, slot < 90 && c != nil ? 2 : 6).frame(height: 24)
                 .background(Capsule().fill(on && c != nil ? Theme.control : .clear))
                 .contentShape(Rectangle())
         }
