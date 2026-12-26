@@ -26039,6 +26039,23 @@
         }
       }
     },
+    "It goes by the rule for %@." : {
+      "comment" : "A site the rule is about, like google.com for docs.google.com",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ üçün qaydaya əsasən."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier gilt die Regel für %@."
+          }
+        }
+      }
+    },
     "It has seen %lld working days, so it says little yet." : {
       "comment" : "Plural on days: 1 working day / 2 working days",
       "localizations" : {
@@ -38828,6 +38845,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weniger zeigen"
+          }
+        }
+      }
+    },
+    "Show it" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Göstər"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigen"
           }
         }
       }

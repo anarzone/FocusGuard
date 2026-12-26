@@ -32,6 +32,7 @@ enum AppsPageWords {
     /// - Parameter narrower: a rule about its windows or pages decides some of its time.
     static func source(_ item: AppsItem, narrower: Bool) -> String {
         if item.perVideo { return String(localized: "Each video is judged by its title.") }
+        if let whole = item.widerRule { return String(localized: "It goes by the rule for \(whole).", comment: "A site the rule is about, like google.com for docs.google.com") }
         switch item.source {
         case .user:    return String(localized: "You said so.")
         case .smart:   return String(localized: "Sorted for you.")
@@ -107,5 +108,14 @@ enum AppsPageWords {
         let time = DayPanelWords.duration(max(60, RidgeMath.total(queue.small) { $0.row.seconds }))
         return String(localized: "\(queue.small.count) more took \(time) in all, too little to change your numbers.",
                       comment: "Plural on the number of apps and sites; then a duration")
+    }
+}
+
+extension AppsItem {
+    /// The rule that decides it, when that's about more than this: google.com
+    /// for docs.google.com. Its own can be made, but that one isn't its to forget.
+    var widerRule: String? {
+        guard source != .none, let rulePattern, rulePattern != target, ruleKind == .host || ruleKind == .bundleId else { return nil }
+        return rulePattern
     }
 }

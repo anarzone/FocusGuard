@@ -20,7 +20,7 @@ struct AppsDetail: View {
             if let facts { Text(facts).font(.system(size: 14)).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true) }
             if item.perVideo { PerVideoPill(height: 40) } else {
                 if let guess = item.suggestion, item.source == .none { SmartReasonLine(lead: AppsCategoryWords.looksLike(guess.suggested), reason: guess.reason) }
-                AppsChoices(name: item.name, current: isAsked && item.source == .none ? nil : item.row.classification,
+                AppsChoices(name: item.name, current: isAsked || item.source == .none ? nil : item.row.classification,
                             guess: guess, isLocked: isLocked) { model.sort(item, as: $0, appState) }
             }
             if isAsked { asking } else { settings }
@@ -127,14 +127,16 @@ struct AppsDetail: View {
 
     private var source: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            if let record = item.suggestion, item.source == .smart {
+            if let record = item.suggestion, item.source == .smart, item.widerRule == nil {
                 SmartReasonLine(lead: String(localized: "Sorted for you."), reason: record.reason)
             } else {
                 Text(AppsPageWords.source(item, narrower: model.hasNarrowerRule(item))).font(.system(size: 13)).foregroundStyle(Theme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
-            if item.source == .smart {
+            if let whole = item.widerRule {
+                Button("Show it") { model.picked = .item(whole) }.buttonStyle(.textLink)
+            } else if item.source == .smart {
                 Button("Undo") { model.refuseSmart(item, appState) }.buttonStyle(.textLink)
             } else if item.source == .user, !item.perVideo, item.ruleKind == .host || item.ruleKind == .bundleId {
                 Button(String(localized: "Forget", comment: "Button: forget what the user said about an app or a site")) { model.forget(item, appState) }

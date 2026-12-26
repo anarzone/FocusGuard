@@ -45,6 +45,14 @@ final class AppsPageTests: XCTestCase {
         XCTAssertEqual(AppsQueue(items, range: .month).worth.map(\.name), ["Editor"])
     }
 
+    func testAWaitingGuessIsWorthAskingWhateverTheTime() {
+        var brief = item("Brief", minutes: 2)
+        brief.suggestion = SmartRecord(key: "app.Brief", name: "Brief", bundleId: "app.Brief", host: nil, suggested: .focus, sure: 40, reason: "Maybe",
+                                       hours: nil, status: .needsYou, decidedAt: F.at(0, 9))
+        XCTAssertEqual(AppsQueue([brief], range: .week).worth.map(\.name), ["Brief"])
+        XCTAssertTrue(AppsQueue([brief], range: .week).small.isEmpty)
+    }
+
     func testItNeverAsksAboutItself() {
         let own = AppsItem(row: UsageRow(id: ActivityTracker.selfBundleId, name: "FocusGuard", bundleId: ActivityTracker.selfBundleId, host: nil,
                                          seconds: 9000, classification: .neutral), source: .none, ruleKind: nil)
@@ -167,6 +175,20 @@ final class AppsPageTests: XCTestCase {
         XCTAssertEqual(AppsPageWords.source(item("A", minutes: 9, .none, .focus), narrower: true),
                        "You haven't said yet. A rule about its windows or pages decides most of it.")
         XCTAssertEqual(AppsPageWords.source(item("A", minutes: 9, .user, .focus), narrower: true), "You said so.")
+    }
+
+    /// docs.google.com under a rule for google.com: there's nothing of its own to forget.
+    func testAWiderRuleSaysWhichOneItIs() throws {
+        let classifier = Classifier(context: context)
+        XCTAssertNotNil(classifier.sort("google.com", isSite: true, as: .focus))
+        let rows = [UsageRow(id: "docs.google.com", name: "docs.google.com", bundleId: "b", host: "docs.google.com", seconds: 600, classification: .focus),
+                    UsageRow(id: "google.com", name: "google.com", bundleId: "b", host: "google.com", seconds: 600, classification: .focus),
+                    UsageRow(id: "b", name: "Browser", bundleId: "b", host: nil, seconds: 600, classification: .neutral)]
+        let items = AppsModelBuilder.items(rows: rows, classifier: classifier)
+        XCTAssertEqual(items.map(\.widerRule), ["google.com", nil, nil])
+        XCTAssertEqual(AppsPageWords.source(items[0], narrower: false), "It goes by the rule for google.com.")
+        XCTAssertEqual(AppsPageWords.source(items[1], narrower: false), "You said so.")
+        XCTAssertNil(items[0].sorted(as: .distraction).widerRule, "Now it has its own")
     }
 
     func testFactsAndTotals() {

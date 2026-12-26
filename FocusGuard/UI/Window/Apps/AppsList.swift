@@ -21,7 +21,11 @@ struct AppsList: View {
         VStack(alignment: .leading, spacing: 10) {
             top
             if mode != .rules, let smart, smart.isOn, let banner = smart.banner {
-                SmartBannerBar(banner: banner, onReview: { model.start(.worth) }, onClose: smart.closeBanner)
+                SmartBannerBar(banner: banner, onReview: {
+                    // Those it asks about may not have been used today.
+                    if model.range == .today { Task { await model.show(.week, appState) } }
+                    model.start(.worth)
+                }, onClose: smart.closeBanner)
             }
             ScrollView {
                 // The titles scroll along, pinned: outside, a scroll bar would
@@ -116,7 +120,7 @@ struct AppsList: View {
         }
         ForEach(shown) { item in
             AppsRow(name: item.name, bundleId: item.row.bundleId, host: item.row.host, note: AppsPageWords.note(item), isSmart: item.isSmart,
-                    time: DayPanelWords.duration(item.row.seconds), last: limit(item), current: item.row.classification, perVideo: item.perVideo,
+                    time: DayPanelWords.duration(item.row.seconds), last: limit(item), current: item.row.classification, isSaid: item.source != .none, perVideo: item.perVideo,
                     isLocked: appState.isStrictLocked && item.row.classification == .distraction,
                     isPicked: model.picked == .item(item.id) || (model.picked == nil && model.asked?.id == item.id),
                     slot: slot, lastWidth: Self.last,
@@ -238,6 +242,7 @@ private struct AppsRow: View {
     /// A daily limit, when there is one.
     let last: String?
     let current: Classification
+    var isSaid = true
     var perVideo = false
     var isLocked = false
     let isPicked: Bool
@@ -283,7 +288,7 @@ private struct AppsRow: View {
             .accessibilityAddTraits(isPicked ? .isSelected : [])
             Group {
                 if perVideo { PerVideoPill() } else {
-                    AppsSlots(name: name, current: current, isLocked: isLocked, showsAll: isHovered || isPicked, slot: slot, sort: sort)
+                    AppsSlots(name: name, current: current, isSaid: isSaid, isLocked: isLocked, showsAll: isHovered || isPicked, slot: slot, sort: sort)
                 }
             }
             .frame(width: slot * 3)
@@ -325,6 +330,8 @@ struct AppsSlots: View {
 
     let name: String
     let current: Classification
+    /// Nobody has said what it is yet: outlined, and clicked it's said.
+    var isSaid = true
     /// Strict keeps a blocked app blocked until the session ends.
     var isLocked = false
     let showsAll: Bool
@@ -335,14 +342,15 @@ struct AppsSlots: View {
         HStack(spacing: 0) {
             ForEach(Self.order, id: \.self) { c in
                 let on = c == current
-                Button { if !on { sort(c) } } label: {
+                Button { if !on || !isSaid { sort(c) } } label: {
                     Text(AppsPageWords.short(c))
                         .font(.system(size: 12, weight: on ? .bold : .medium))
-                        .foregroundStyle(on ? CategoryControl.ink(c) : showsAll ? Theme.secondaryText : .clear)
+                        .foregroundStyle(on ? (isSaid ? CategoryControl.ink(c) : Theme.primaryText) : showsAll ? Theme.secondaryText : .clear)
                         .lineLimit(1).minimumScaleFactor(0.75)
                         .padding(.horizontal, 6)
                         .frame(width: slot - 4, height: 26)
-                        .background(Capsule().fill(on ? CategoryControl.fill(c) : showsAll && !isLocked ? Theme.control : .clear))
+                        .background(Capsule().fill(on && isSaid ? CategoryControl.fill(c) : showsAll && !isLocked && !on ? Theme.control : .clear))
+                        .overlay(Capsule().strokeBorder(on && !isSaid ? CategoryChip.dot(c) : .clear, lineWidth: 1.5))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)

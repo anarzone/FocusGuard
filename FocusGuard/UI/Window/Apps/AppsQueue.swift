@@ -19,8 +19,9 @@ struct AppsQueue: Equatable {
     init(_ items: [AppsItem], range: AppsRange) {
         let unsorted = items.filter { $0.source == .none && !$0.perVideo && $0.row.bundleId != ActivityTracker.selfBundleId }
         let least = Self.least(range)
-        worth = unsorted.filter { $0.row.seconds >= least }
-        small = unsorted.filter { $0.row.seconds < least }
+        // A guess that waits for a yes is quickly answered, whatever the time.
+        worth = unsorted.filter { $0.row.seconds >= least || $0.suggestion != nil }
+        small = unsorted.filter { $0.row.seconds < least && $0.suggestion == nil }
         // What smart categories did first: those are guesses about this user.
         check = items.filter { $0.source == .smart } + items.filter { $0.source == .builtIn && !$0.perVideo }
     }

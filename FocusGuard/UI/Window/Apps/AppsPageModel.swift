@@ -108,7 +108,7 @@ final class AppsPageModel {
         guard let rule = rules.first(where: { ($0.kind == .host || $0.kind == .bundleId) && $0.pattern == key }) else { return nil }
         let row = UsageRow(id: key, name: rule.title, bundleId: rule.kind == .host ? "" : key, host: rule.kind == .host ? key : nil,
                            seconds: 0, classification: rule.classification)
-        return AppsItem(row: row, source: rule.source, ruleKind: rule.kind)
+        return AppsItem(row: row, source: rule.source, ruleKind: rule.kind, rulePattern: key)
     }
 
     /// A rule about part of an app or a site decides some of its time.
@@ -227,6 +227,6 @@ extension AppsItem {
     func sorted(as classification: Classification) -> AppsItem {
         var row = UsageRow(id: row.id, name: row.name, bundleId: row.bundleId, host: row.host, seconds: row.seconds, classification: classification)
         row.inSession = self.row.inSession
-        return AppsItem(row: row, source: .user, ruleKind: isSite ? .host : .bundleId)
+        return AppsItem(row: row, source: .user, ruleKind: isSite ? .host : .bundleId, rulePattern: target)
     }
 }

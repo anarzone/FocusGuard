@@ -87,7 +87,7 @@ struct AppsPage: View {
         }
         .onChange(of: model.hasLoaded && model.queue.worth.isEmpty, initial: true) { _, done in if done { appsSorted = true } }
         .onChange(of: model.lately) { rise(from: 0.9) }
-        .sheet(item: $newRule) { draft in
+        .sheet(item: $newRule, onDismiss: { focus = .page }) { draft in
             NewRuleSheet(appState: appState, draft: draft) { Task { await model.load(appState) } }
         }
     }

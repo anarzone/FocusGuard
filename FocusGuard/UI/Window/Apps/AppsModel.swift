@@ -143,6 +143,8 @@ struct AppsItem: Identifiable, Equatable {
     var suggestion: SmartRecord?
     /// youtube.com while each video is judged on its own.
     var perVideo = false
+    /// What that rule is about: for docs.google.com it may be google.com.
+    var rulePattern: String?
 
     var id: String { row.id }
     var name: String { row.name }
@@ -200,7 +202,8 @@ enum AppsModelBuilder {
                                                url: row.host.map { "https://\($0)" })
             return AppsItem(row: row, source: RuleSource(rule), ruleKind: rule?.matchKind,
                             suggestion: smart?.suggestion(for: row.id),
-                            perVideo: smart?.isPerVideoOn == true && row.host.map { Classifier.host($0, matches: YouTubeVideos.host) } == true)
+                            perVideo: smart?.isPerVideoOn == true && row.host.map { Classifier.host($0, matches: YouTubeVideos.host) } == true,
+                            rulePattern: rule?.pattern)
         }
     }
 
