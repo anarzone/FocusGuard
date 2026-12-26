@@ -5,8 +5,8 @@ import SwiftUI
 struct DayWindow: View {
     @Bindable var appState: AppState
     let model: DayWindowModel
-    /// Opens one of the detailed pages.
-    let open: (DayWindowPage) -> Void
+    /// Opens one of the other places.
+    let open: (MainTab) -> Void
 
     @State private var tickedAt = Date.now
     private var now: Date { max(tickedAt, OnScreen.shared.windowShownAt) }
@@ -277,7 +277,7 @@ struct DayWindow: View {
                 }
                 Spacer(minLength: 0)
                 views
-                DayMore(appState: appState, open: open)
+                DayMore(open: open, export: model.shown().map { shown in { export($0, shown) } }, shareWeek: shareWeek)
             }
             .frame(height: 44)
             HStack(alignment: .center, spacing: 22) {
@@ -398,6 +398,16 @@ struct DayWindow: View {
         let usual = isToday ? known.usual(by: sun ?? elapsed) : known.usualDay
         return [toGoal, DayWindowWords.versus(worked: worked, usual: usual, isToday: isToday, knownDays: known.days.count),
                 DayWindowWords.rate(worked: worked, away: page?.day.away ?? 0)].filter { !$0.isEmpty }
+    }
+
+    private func export(_ format: DataExporter.Format, _ shown: DateInterval) {
+        DataExporter.export(format, container: appState.container, from: shown.start, to: shown.end)
+    }
+
+    /// The week that's shown, or this one.
+    private func shareWeek() {
+        let week = model.range == .week ? model.week?.dates.first : nil
+        NotificationCenter.default.post(name: .openShareComposer, object: week ?? Calendar.current.dateInterval(of: .weekOfYear, for: report?.today.day ?? now)?.start)
     }
 
     private func rise() {

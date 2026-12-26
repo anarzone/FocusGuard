@@ -21092,6 +21092,22 @@
         }
       }
     },
+    "Every day, week and month you have tracked." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzlədiyiniz hər gün, həftə və ay."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Tag, jede Woche und jeder Monat, die du erfasst hast."
+          }
+        }
+      }
+    },
     "Every number comes from your tracked time." : {
       "localizations" : {
         "az" : {
@@ -21458,6 +21474,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zusatzzeit"
+          }
+        }
+      }
+    },
+    "Fair test" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ədalətli sınaq"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fairer Test"
           }
         }
       }
@@ -35263,6 +35295,22 @@
         }
       }
     },
+    "Open in the window ›" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pəncərədə aç ›"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Fenster öffnen ›"
+          }
+        }
+      }
+    },
     "Open my day" : {
       "localizations" : {
         "az" : {
@@ -39546,6 +39594,22 @@
         }
       }
     },
+    "Session goals and debriefs" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessiya hədəfləri və yekunlar"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session-Ziele und Rückblicke"
+          }
+        }
+      }
+    },
     "Session goals, debriefs and your week" : {
       "localizations" : {
         "de" : {
@@ -39638,6 +39702,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ziel setzen"
+          }
+        }
+      }
+    },
+    "Share the week as a picture…" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Həftəni şəkil kimi paylaş…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Woche als Bild teilen …"
           }
         }
       }
@@ -45198,6 +45278,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sag es mir einmal"
+          }
+        }
+      }
+    },
+    "Ten days are counted. See if it helped you." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On gün sayıldı. Kömək edib-etmədiyinə baxın."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zehn Tage sind gezählt. Schau, ob es dir geholfen hat."
           }
         }
       }
@@ -53167,6 +53263,22 @@
         }
       }
     },
+    "You see the last %lld days. Older history waits for Pro." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son %lld günü görürsünüz. Daha köhnəsi Pro ilə açılır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du siehst die letzten %lld Tage. Ältere warten auf Pro."
+          }
+        }
+      }
+    },
     "You skipped %lld" : {
       "comment" : "Plural on the number of apps and sites",
       "localizations" : {
@@ -53973,6 +54085,22 @@
         }
       }
     },
+    "Your days, weeks and months" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Günləriniz, həftələriniz və aylarınız"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Tage, Wochen und Monate"
+          }
+        }
+      }
+    },
     "Your deep blocks a day, with calls left out" : {
       "localizations" : {
         "az" : {
@@ -54049,6 +54177,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dein Experiment · 1 Arbeitstag"
+          }
+        }
+      }
+    },
+    "Your fair test is still on. One at a time keeps both fair." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ədalətli sınağınız hələ davam edir. Hər dəfə yalnız biri olanda ikisi də ədalətli qalır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein fairer Test läuft noch. Nur einer auf einmal bleibt fair."
           }
         }
       }

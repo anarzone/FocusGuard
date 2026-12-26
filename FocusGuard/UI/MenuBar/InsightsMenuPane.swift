@@ -182,9 +182,13 @@ struct InsightsMenuPane: View {
                 .buttonStyle(.textLink)
                 .disabled(model.isWaiting)
                 Spacer(minLength: 0)
-                Button("Open full report ›") {
+                Button("Open in the window ›") {
                     dismiss()
-                    onOpenMain(.reports)
+                    if EarlierWindow.isOn() { return onOpenMain(.reports) }
+                    let target = model.target
+                    onOpenMain(.home)
+                    // A window just made listens a moment later.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { NotificationCenter.default.post(name: .showInDay, object: target) }
                 }
                 .buttonStyle(.textLink)
             }

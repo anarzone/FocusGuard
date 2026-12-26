@@ -38,7 +38,7 @@ struct SettingsNotificationsPane: View {
                                detail: String(localized: "After \(Self.hour(HabitSchedule.wrapUpHour)): focused time against your goal, and when to start tomorrow"),
                                isOn: $eveningWrapUp)
                 SettingsDivider()
-                if FeatureFlags.debrief && Entitlements.shared.isUnlocked(.workLog) {
+                if EarlierWindow.isOn(), FeatureFlags.debrief, Entitlements.shared.isUnlocked(.workLog) {
                     SettingsToggle(title: String(localized: "Friday wrap-up"),
                                    detail: String(localized: "From \(Self.hour(HabitsCoordinator.weekReadyHour)) on Fridays, between sessions: your week, written up"),
                                    isOn: $fridayWeek)

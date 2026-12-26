@@ -156,6 +156,9 @@ final class InsightsMenuModel {
 
     private static let weeks = 52
 
+    /// The same in the window.
+    var target: DayTarget { range == .day ? DayTarget(day: date) : DayTarget(range: .week, back: -weekOffset) }
+
     /// What's shown, for exporting it: days by the user's own hours, up to now.
     func shown(now: Date = .now) -> (from: Date, to: Date)? {
         guard !isWaiting else { return nil }

@@ -210,6 +210,8 @@ struct UpgradeFeature {
     var ai = false
     /// Its own `FeatureFlags` switch, for AI features that ship one by one.
     var shipped = true
+    /// A page only the earlier window has.
+    var isEarlier = false
 
     static let all: [UpgradeFeature] = [
         UpgradeFeature(title: String(localized: "Block in the browser"), body: String(localized: "Pages never load. Block parts of sites, like Shorts."),
@@ -221,17 +223,17 @@ struct UpgradeFeature {
         UpgradeFeature(title: String(localized: "Goals and debriefs"), body: String(localized: "A goal when you start, one click when you finish."),
                        symbol: "scope", ai: true, shipped: FeatureFlags.debrief),
         UpgradeFeature(title: String(localized: "Your week"), body: String(localized: "A week update, a standup draft and a timesheet, ready to paste."),
-                       symbol: "doc.text", ai: true, shipped: FeatureFlags.debrief),
+                       symbol: "doc.text", ai: true, shipped: FeatureFlags.debrief, isEarlier: true),
         UpgradeFeature(title: String(localized: "Weekly coach"), body: FeatureFlags.monthlyReview
                            ? String(localized: "One thing to try each week, and your month in review.") : String(localized: "Three things to try, every Monday."),
                        symbol: "chart.bar", ai: true, shipped: FeatureFlags.coach),
         UpgradeFeature(title: String(localized: "Ask", comment: "The name of the Ask feature: questions about your focus"), body: String(localized: "Questions about your focus, answered on this Mac."),
                        symbol: "questionmark.bubble", ai: true, shipped: FeatureFlags.ask),
         UpgradeFeature(title: String(localized: "Daily limits for any site"), body: String(localized: "Free keeps one."), symbol: "hourglass"),
-        UpgradeFeature(title: String(localized: "All your history"), body: String(localized: "Reports for every week you have tracked."),
+        UpgradeFeature(title: String(localized: "All your history"), body: String(localized: "Every day, week and month you have tracked."),
                        symbol: "clock.arrow.circlepath"),
     ]
 
     /// AI features only once they ship.
-    static var shown: [UpgradeFeature] { all.filter(\.shipped) }
+    static var shown: [UpgradeFeature] { all.filter { $0.shipped && (!$0.isEarlier || EarlierWindow.isOn()) } }
 }

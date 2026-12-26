@@ -121,17 +121,20 @@ final class DayWindowClickTests: XCTestCase {
         waitForText("Is notion.so work?", "Undo didn't bring the question back")
     }
 
-    func testAnEarlierPageAndBack() throws {
+    /// Three places, each one click away; the rest is what's needed now and then.
+    func testThreePlacesAndTheRest() throws {
         launch()
-        try click(window.menuButtons["More"].firstMatch)
-        for title in ["The day in numbers", "Reports", "Apps & Sites", "Use the earlier window"] {
-            XCTAssertTrue(app.menuItems[title].firstMatch.waitForExistence(timeout: 6), "\(title) is missing")
-        }
-        try click(app.menuItems["The day in numbers"].firstMatch)
-        waitForText("Sessions", "The earlier page didn't open")
+        try click(button("Apps & Sites"))
+        waitForText("Is Xcode work?", "Apps & Sites didn't open")
         try click(button("My day"))
         waitForText("Where it went", "Back didn't take")
         assertIsDrawn("Back on the day")
+        try click(window.menuButtons["More"].firstMatch)
+        for title in ["Share the week as a picture…", "Export as CSV…", "Use the earlier window"] {
+            XCTAssertTrue(app.menuItems[title].firstMatch.waitForExistence(timeout: 6), "\(title) is missing")
+        }
+        for title in ["Reports", "Analyzer", "Your week", "The day in numbers"] { XCTAssertFalse(app.menuItems[title].firstMatch.exists, "\(title) is a page again") }
+        app.typeKey(.escape, modifierFlags: [])
     }
 
     /// Started from the week, the session's countdown is what shows.
@@ -180,8 +183,7 @@ final class DayWindowClickTests: XCTestCase {
 
     private func openApps() throws {
         launch()
-        try click(window.menuButtons["More"].firstMatch)
-        try click(app.menuItems["Apps & Sites"].firstMatch)
+        try click(button("Apps & Sites"))
         waitForText("Is Xcode work?", "It doesn't ask about the most used one first")
     }
 

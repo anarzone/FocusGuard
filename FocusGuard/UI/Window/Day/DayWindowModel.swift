@@ -117,6 +117,23 @@ final class DayWindowModel {
         Task { await load(appState) }
     }
 
+    /// What another part of the app asked for.
+    func show(_ target: DayTarget, _ appState: AppState) {
+        if target.range == .day { return go(to: target.day, appState) }
+        if range != target.range { span = target.back == 0 ? lastRead[target.range] : nil }
+        range = target.range
+        back = target.back
+        isWaiting = span == nil || back > 0
+        Task { await load(appState) }
+    }
+
+    /// What's shown, for exporting it: by the user's own hours, up to now.
+    func shown(now: Date = .now) -> DateInterval? {
+        guard !isWaiting else { return nil }
+        guard range == .day else { return span?.span }
+        return page.map { DateInterval(start: $0.start, end: max($0.start, $0.isToday ? now : $0.end)) }
+    }
+
     /// The week that starts on `week`, from the month's bars.
     func go(toWeek week: Date, _ appState: AppState) {
         let calendar = Calendar.current, today = appState.day?.today.day ?? .now

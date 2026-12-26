@@ -251,12 +251,12 @@ class NotificationPresenter: DistractionNotifier, LimitNotifying {
         deliver(request, as: .general, moment: driftPromptMoment(host: host))
     }
 
-    /// An Analyzer experiment finished: its result waits on the Analyzer page.
+    /// A fair test finished: its result waits on My day.
     func presentExperimentFinished() {
         let request = Self.request(
             "experimentDone",
             title: String(localized: "Your experiment is done"),
-            body: String(localized: "The result is on the Analyzer page."),
+            body: String(localized: "Ten days are counted. See if it helped you."),
             category: category(.experimentDone, [(.seeResult, String(localized: "See the result")), (.ok, String(localized: "OK"))])
         )
         deliver(request, as: .general, moment: experimentDoneMoment(title: request.content.title, body: request.content.body))

@@ -190,9 +190,21 @@ final class DayWindowTests: XCTestCase {
         XCTAssertTrue(RidgeFinding.all(on: day, known: known()).contains { $0.kind == .sat })
     }
 
-    func testEveryEarlierPageIsStillReachable() {
-        let pages = DayWindowPage.all
-        XCTAssertTrue(pages.contains(.numbers))
-        for tab in MainTab.shown where tab != .home && tab != .settings { XCTAssertTrue(pages.contains(.tab(tab)), "\(tab) is missing") }
+    /// Three places here; the pages that went are still in the earlier window.
+    func testTheWindowHasThreePlaces() {
+        XCTAssertEqual(MainTab.allCases.filter(\.isPlace), [.home, .apps, .settings])
+        for page in [MainTab.reports, .analyzer, .workLog] { XCTAssertTrue(MainTab.shown.contains(page), "\(page) is gone from the earlier window too") }
+    }
+
+    /// What the menu's Insights shows is what opens in the window.
+    @MainActor
+    func testInsightsOpensTheSameInTheWindow() {
+        let model = InsightsMenuModel()
+        XCTAssertEqual(model.target, DayTarget())
+        model.go(to: F.at(3, 0), today: F.at(8, 0))
+        XCTAssertEqual(model.target, DayTarget(day: F.at(3, 0)))
+        model.range = .week
+        model.stepWeek(-2)
+        XCTAssertEqual(model.target, DayTarget(range: .week, back: 2))
     }
 }
