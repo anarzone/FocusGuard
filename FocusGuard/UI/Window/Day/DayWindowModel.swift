@@ -69,13 +69,7 @@ final class DayWindowModel {
             return
         }
         self.undo = undo
-        let text: String
-        switch classification {
-        case .focus:       text = String(localized: "\(name) counts as work now, on earlier days too.", comment: "An app or a site")
-        case .neutral:     text = String(localized: "\(name) counts as neither now, on earlier days too.", comment: "An app or a site that's neither work nor a distraction")
-        case .distraction: text = String(localized: "\(name) counts as a distraction now, on earlier days too.", comment: "An app or a site")
-        }
-        show(text, before: answering ? answer(key, leaveIt: false) : nil)
+        show(AppsPageWords.sorted(name, as: classification), before: answering ? answer(key, leaveIt: false) : nil)
         redraw(appState)
     }
 

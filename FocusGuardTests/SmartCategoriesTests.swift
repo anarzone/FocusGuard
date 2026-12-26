@@ -465,6 +465,30 @@ final class SmartCategoriesTests: XCTestCase {
         XCTAssertEqual(model.requests.count, 2, "still just the first run's two rounds")
     }
 
+    /// Undo of the undo, and of an answer to a guess: as it was before.
+    func test_putBack_bringsBackTheRuleOrTheGuess() async throws {
+        let feed = use("com.example.Feed", name: "Feed", minutes: 40), chat = use("com.example.Chat", name: "Chat", minutes: 40)
+        answers = ["Feed": ("distracting", 97, "Scrolled late at night"), "Chat": ("focus", 40, "Maybe for work")]
+        let engine = makeEngine()
+        await engine.run()
+        let sorted = try XCTUnwrap(engine.sortedForYou.first), guess = try XCTUnwrap(engine.needsYou.first)
+
+        XCTAssertTrue(engine.undo(sorted))
+        engine.putBack(sorted)
+        XCTAssertEqual(rule("com.example.Feed")?.priority, SmartCategories.rulePriority)
+        XCTAssertEqual(feed.classification, .distraction)
+        XCTAssertEqual(engine.suggestion(for: "com.example.Feed"), sorted)
+
+        let undo = try XCTUnwrap(classifier.sort("com.example.Chat", isSite: false, as: .focus))
+        XCTAssertTrue(engine.accept(guess, as: .focus))
+        XCTAssertNil(engine.suggestion(for: "com.example.Chat"))
+        classifier.undo(undo)
+        engine.putBack(guess)
+        XCTAssertNil(rule("com.example.Chat"))
+        XCTAssertEqual(chat.classification, .neutral)
+        XCTAssertEqual(engine.suggestion(for: "com.example.Chat"), guess, "It waits for them again")
+    }
+
     func test_undo_waitsWhileStrictKeepsItBlocked() async {
         use("com.example.Feed", name: "Feed", minutes: 40)
         answers = ["Feed": ("distracting", 97, "Scrolled late at night")]

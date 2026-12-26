@@ -99,13 +99,7 @@ final class Classifier {
                 e.classificationRaw = e.url.flatMap(pageVerdict)?.rawValue ?? raw
             }
         case .urlPrefix:
-            let urlDescriptor = FetchDescriptor<ActivityEvent>(
-                predicate: #Predicate { $0.url != nil }
-            )
-            let events = (try? context.fetch(urlDescriptor)) ?? []
-            for e in events where e.url.map({ Self.url($0, matchesPrefix: pattern) }) == true {
-                e.classificationRaw = raw
-            }
+            for e in past ?? activity(of: pattern, .urlPrefix) { e.classificationRaw = raw }
         case .titleRegex:
             break
         }
@@ -133,7 +127,12 @@ final class Classifier {
     /// Sorts an app or a site as `setOverride` does and hands back the way it
     /// was. Nil when Strict's lock refuses.
     func sort(_ key: String, isSite: Bool, as classification: Classification, now: Date = .now) -> SortUndo? {
-        let kind: RuleMatchKind = isSite ? .host : .bundleId
+        sort(key, isSite ? .host : .bundleId, as: classification, now: now)
+    }
+
+    /// The same for any rule. One about window titles counts from now on: past
+    /// activity isn't gone through for it.
+    func sort(_ key: String, _ kind: RuleMatchKind, as classification: Classification, now: Date = .now) -> SortUndo? {
         let raw = classification.rawValue
         // Read once, for `setOverride` too: a site's takes going through every visit.
         let past = activity(of: key, kind)
@@ -143,7 +142,20 @@ final class Classifier {
         }
         let undo = SortUndo(pattern: key, kind: kind, rules: rules(for: key, kind).map { ($0.classification, $0.priority, $0.createdAt) },
                             events: before, at: now)
-        return setOverride(bundleId: isSite ? nil : key, host: isSite ? key : nil, classification: classification, past: past) ? undo : nil
+        guard kind != .titleRegex else {
+            guard !holdsTitle(key) || classification == .distraction else { return nil }
+            for rule in rules(for: key, kind) { rule.classification = classification }
+            try? context.save()
+            invalidate()
+            return undo
+        }
+        return setOverride(bundleId: kind == .bundleId ? key : nil, host: kind == .host ? key : nil, urlPrefix: kind == .urlPrefix ? key : nil,
+                           classification: classification, past: past) ? undo : nil
+    }
+
+    /// Strict keeps a blocking rule about window titles until the session ends.
+    private func holdsTitle(_ pattern: String) -> Bool {
+        isBlockListLocked() && rules(for: pattern, .titleRegex).contains { $0.classification == .distraction }
     }
 
     /// Forgets what the user said about an app or a site: FocusGuard's own rule
@@ -153,9 +165,13 @@ final class Classifier {
     /// Not `clearCategory`: sorting rewrites a built-in rule in place, and
     /// deleting it would leave a site FocusGuard knows without a rule.
     func forget(_ key: String, isSite: Bool, now: Date = .now) -> SortUndo? {
-        let kind: RuleMatchKind = isSite ? .host : .bundleId
+        forget(key, isSite ? .host : .bundleId, now: now)
+    }
+
+    /// The same for any rule.
+    func forget(_ key: String, _ kind: RuleMatchKind, now: Date = .now) -> SortUndo? {
         let own = DefaultRules.seeds.first { $0.pattern == key && $0.kind == kind }
-        if own?.classification != .distraction, isBlockListLocked(), isBlocked(key, kind) { return nil }
+        if own?.classification != .distraction, isBlockListLocked(), isBlocked(key, kind) || holdsTitle(key) { return nil }
         let past = activity(of: key, kind), rules = rules(for: key, kind)
         let undo = SortUndo(pattern: key, kind: kind, rules: rules.map { ($0.classification, $0.priority, $0.createdAt) },
                             events: Dictionary(uniqueKeysWithValues: past.compactMap { event in event.classificationRaw.map { (event.persistentModelID, $0) } }), at: now)
@@ -212,10 +228,12 @@ final class Classifier {
     }
 
     private func activity(of pattern: String, _ kind: RuleMatchKind) -> [ActivityEvent] {
-        guard kind == .host else {
+        if kind == .titleRegex { return [] }
+        guard kind != .bundleId else {
             return (try? context.fetch(FetchDescriptor<ActivityEvent>(predicate: #Predicate { $0.bundleIdentifier == pattern }))) ?? []
         }
         let events = (try? context.fetch(FetchDescriptor<ActivityEvent>(predicate: #Predicate { $0.url != nil }))) ?? []
+        if kind == .urlPrefix { return events.filter { $0.url.map { Self.url($0, matchesPrefix: pattern) } == true } }
         return events.filter { event in
             guard let host = event.url.flatMap({ URL(string: $0)?.host?.lowercased() }) else { return false }
             return Self.host(host, matches: pattern)

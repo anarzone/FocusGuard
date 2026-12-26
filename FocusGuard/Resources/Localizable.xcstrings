@@ -2631,6 +2631,23 @@
         }
       }
     },
+    "%@ of work" : {
+      "comment" : "A duration",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ iş"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Arbeit"
+          }
+        }
+      }
+    },
     "%@ of work, never a whole minute at a time." : {
       "comment" : "A duration, about the session that just ended",
       "localizations" : {
@@ -4589,6 +4606,23 @@
         }
       }
     },
+    "%@ · FocusGuard's guess" : {
+      "comment" : "The first part is App or Site",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · FocusGuard-ın təxmini"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · von FocusGuard geschätzt"
+          }
+        }
+      }
+    },
     "%@ · no rule yet" : {
       "comment" : "The first part is App or Site",
       "localizations" : {
@@ -4602,6 +4636,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · noch keine Regel"
+          }
+        }
+      }
+    },
+    "%@ · not sorted yet" : {
+      "comment" : "The first part is App or Site",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · hələ çeşidlənməyib"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · noch nicht sortiert"
           }
         }
       }
@@ -4799,6 +4850,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · von dir korrigiert"
+          }
+        }
+      }
+    },
+    "%@ · you said so" : {
+      "comment" : "The first part is App or Site",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · siz demisiniz"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · von dir festgelegt"
           }
         }
       }
@@ -5165,6 +5233,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, seit %2$@ dran, kurz weggeschaut"
+          }
+        }
+      }
+    },
+    "%@, %@ on distractions" : {
+      "comment" : "The first part is like: 51h of work. Then a duration",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ diqqət yayındıran"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ Ablenkung"
           }
         }
       }
@@ -5621,6 +5706,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%@, the app" : {
+      "comment" : "Button: the user typed an app's name; make the rule about the app",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tətbiqi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die App %@"
           }
         }
       }
@@ -8808,6 +8910,23 @@
         }
       }
     },
+    "%lld more took %@ in all, too little to change your numbers." : {
+      "comment" : "Plural on the number of apps and sites; then a duration",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha %1$lld ədəd, cəmi %2$@: rəqəmlərinizi dəyişmək üçün çox azdır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch %1$lld mit zusammen %2$@: zu wenig, um deine Zahlen zu ändern."
+          }
+        }
+      }
+    },
     "%lld need you" : {
       "comment" : "Plural on needYou: 1 needs you / 2 need you. Apps and sites waiting for the person to sort them",
       "localizations" : {
@@ -9043,6 +9162,23 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld of %2$lld · used today, not sorted yet"
+          }
+        }
+      }
+    },
+    "%lld of your last %lld stretches of work ended here. You're usually back in %@." : {
+      "comment" : "Two counts, then a duration",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son %2$lld fasiləsiz iş müddətinizin %1$lld-i burada bitib. Adətən %3$@ sonra qayıdırsınız."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld deiner letzten %2$lld Arbeitsphasen endeten hier. Meist bist du nach %3$@ zurück."
           }
         }
       }
@@ -10733,6 +10869,23 @@
         }
       }
     },
+    "7 days" : {
+      "comment" : "Button: the last 7 days",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 gün"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 Tage"
+          }
+        }
+      }
+    },
     "75 min or more" : {
       "localizations" : {
         "az" : {
@@ -11742,6 +11895,22 @@
         }
       }
     },
+    "Add a rule…" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni qayda…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Regel …"
+          }
+        }
+      }
+    },
     "Add this to your shell, then run them as “fgwait ./my-agent.sh”." : {
       "localizations" : {
         "de" : {
@@ -11965,6 +12134,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "KI-Tipps sind ausgeschaltet. Schalte sie unter Einstellungen → KI-Tipps ein."
+          }
+        }
+      }
+    },
+    "All %lld rules" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bütün %lld qayda"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %lld Regeln"
           }
         }
       }
@@ -15243,6 +15428,23 @@
         }
       }
     },
+    "Built in" : {
+      "comment" : "Heading: the rules FocusGuard comes with",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daxili"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integriert"
+          }
+        }
+      }
+    },
     "Built-in" : {
       "comment" : "Who made a rule, in the Made by column",
       "localizations" : {
@@ -15540,6 +15742,23 @@
         }
       }
     },
+    "Check the %lld sorted for you" : {
+      "comment" : "Plural on the number of apps and sites",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sizin üçün çeşidlənənləri yoxla (%lld)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für dich sortierte prüfen (%lld)"
+          }
+        }
+      }
+    },
     "Check this" : {
       "localizations" : {
         "de" : {
@@ -15617,6 +15836,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auswählen, was ausgeschlossen wird"
+          }
+        }
+      }
+    },
+    "Clear the search" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Axtarışı təmizlə"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche leeren"
+          }
+        }
+      }
+    },
+    "Click any app or site to change it or to give it a daily limit." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dəyişmək və ya gündəlik limit qoymaq üçün istənilən tətbiqə və ya sayta klikləyin."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf eine App oder Website, um sie zu ändern oder ihr ein Tageslimit zu geben."
           }
         }
       }
@@ -15927,6 +16178,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Son 7 günün saylarıdır, yalnız bu Mac-da saxlanılır: heç vaxt hədəflər, başlıqlar və ya saytlar yox."
+          }
+        }
+      }
+    },
+    "Covers the whole site." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bütün sayta aiddir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gilt für die ganze Website."
           }
         }
       }
@@ -17552,6 +17819,22 @@
         }
       }
     },
+    "Daily limit: %@" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gündəlik limit: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tageslimit: %@"
+          }
+        }
+      }
+    },
     "Daily limits" : {
       "localizations" : {
         "az" : {
@@ -18598,6 +18881,23 @@
         }
       }
     },
+    "Distraction" : {
+      "comment" : "What an app or a site is to the user. Column title and short button",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yayındırır"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ablenkung"
+          }
+        }
+      }
+    },
     "Distractions wait. Your goals don't." : {
       "localizations" : {
         "az" : {
@@ -19366,6 +19666,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hər dəfə %1$@ işləyirdi: siz onu təzəcə tərk etmişdiniz və bir yarım dəqiqə ərzində %2$@ gəldi. %4$lld gündən %3$lld günündə görüldü."
+          }
+        }
+      }
+    },
+    "Each video is judged by its title." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hər video başlığına görə qiymətləndirilir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Video wird nach seinem Titel beurteilt."
           }
         }
       }
@@ -20206,6 +20522,22 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Evenings carried the week: %1$@ to %2$@ holds %3$lld%% of your focus."
+          }
+        }
+      }
+    },
+    "Every app and site you used is sorted." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İstifadə etdiyiniz bütün tətbiq və saytlar çeşidlənib."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Apps und Websites, die du genutzt hast, sind sortiert."
           }
         }
       }
@@ -21133,6 +21465,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "FocusGuard nennt %@ nicht mehr. Du kannst es auf der Seite zurückholen. Deine Worte bleiben auf diesem Mac."
+          }
+        }
+      }
+    },
+    "FocusGuard's own guess. Pick another if it's wrong." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FocusGuard-ın öz təxmini. Səhvdirsə, başqasını seçin."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von FocusGuard geschätzt. Wähle etwas anderes, wenn es nicht stimmt."
           }
         }
       }
@@ -23747,6 +24095,22 @@
         }
       }
     },
+    "Go through them again" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onlara yenidən bax"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch einmal durchgehen"
+          }
+        }
+      }
+    },
     "Goal" : {
       "localizations" : {
         "az" : {
@@ -25555,6 +25919,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Genauer geht es nur für heute, gestern, diese oder letzte Woche."
+          }
+        }
+      }
+    },
+    "It depends on the window…" : {
+      "comment" : "Button: this app is work in some windows and not in others",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pəncərədən asılıdır…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommt aufs Fenster an …"
           }
         }
       }
@@ -28215,6 +28596,23 @@
         }
       }
     },
+    "Make a rule for “%@”…" : {
+      "comment" : "What the user searched for",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” üçün qayda yarat…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regel für „%@“ anlegen …"
+          }
+        }
+      }
+    },
     "Make it a session?" : {
       "localizations" : {
         "az" : {
@@ -29512,6 +29910,23 @@
         }
       }
     },
+    "Mostly between %@ and %@." : {
+      "comment" : "Two times of day: when an app is used",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Əsasən %1$@–%2$@ arası."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meist zwischen %1$@ und %2$@."
+          }
+        }
+      }
+    },
     "Move to" : {
       "localizations" : {
         "de" : {
@@ -29884,6 +30299,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Braucht „Anrufe zählen nie als Ablenkung“"
+          }
+        }
+      }
+    },
+    "Neither" : {
+      "comment" : "An app or a site that's neither work nor a distraction. Column title and short button",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heç biri"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weder noch"
           }
         }
       }
@@ -31473,6 +31905,22 @@
         }
       }
     },
+    "None yet. Say what an app or a site is to you, and it's kept here." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hələ yoxdur. Tətbiqin və ya saytın sizin üçün nə olduğunu deyin, burada qalacaq."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine. Sag, was eine App oder Website für dich ist, dann steht es hier."
+          }
+        }
+      }
+    },
     "None. Limits can only be changed for tomorrow" : {
       "localizations" : {
         "az" : {
@@ -31853,6 +32301,54 @@
         }
       }
     },
+    "not used in the last 30 days" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "son 30 gündə istifadə olunmayıb"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in den letzten 30 Tagen nicht genutzt"
+          }
+        }
+      }
+    },
+    "not used in the last 7 days" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "son 7 gündə istifadə olunmayıb"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in den letzten 7 Tagen nicht genutzt"
+          }
+        }
+      }
+    },
+    "not used today" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bu gün istifadə olunmayıb"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heute nicht genutzt"
+          }
+        }
+      }
+    },
     "Not yet" : {
       "comment" : "Whether a session's goal was reached",
       "localizations" : {
@@ -31964,6 +32460,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diese Woche nichts Ablenkendes. Super."
+          }
+        }
+      }
+    },
+    "Nothing here." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Burada heç nə yoxdur."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier ist nichts."
           }
         }
       }
@@ -32238,6 +32750,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hələ geriyə baxmaq üçün heç nə yoxdur."
+          }
+        }
+      }
+    },
+    "Nothing to sort yet" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hələ çeşidləməyə heç nə yoxdur"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nichts zu sortieren"
           }
         }
       }
@@ -34388,6 +34916,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Optionales KI-Coaching aus deinen Fokusdaten. Standardmäßig aus."
+          }
+        }
+      }
+    },
+    "Or press space" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Və ya boşluq düyməsini basın"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder Leertaste drücken"
           }
         }
       }
@@ -37898,6 +38442,23 @@
         }
       }
     },
+    "Rules" : {
+      "comment" : "Tab: every rule about apps and sites",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qaydalar"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regeln"
+          }
+        }
+      }
+    },
     "Rules decide how new activity is sorted. Yours win over built-in ones." : {
       "localizations" : {
         "az" : {
@@ -38009,6 +38570,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sagen, wofür sie ist…"
+          }
+        }
+      }
+    },
+    "Search, or add a site" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Axtar və ya sayt əlavə et"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchen oder Website hinzufügen"
           }
         }
       }
@@ -38331,6 +38908,71 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bisher"
+          }
+        }
+      }
+    },
+    "Some of its windows" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bəzi pəncərələri"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige ihrer Fenster"
+          }
+        }
+      }
+    },
+    "Sort one part on its own, by its address." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir hissəni ünvanına görə ayrıca çeşidləyin."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortiere einen Teil separat ein, nach seiner Adresse."
+          }
+        }
+      }
+    },
+    "Sort them by the words in their titles." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onları başlıqlarındakı sözlərə görə çeşidləyin."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortiere sie nach den Wörtern in ihren Titeln."
+          }
+        }
+      }
+    },
+    "Sort those %lld too" : {
+      "comment" : "Plural on the number of apps and sites",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onları da çeşidlə (%lld)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese auch sortieren (%lld)"
           }
         }
       }
@@ -44707,6 +45349,23 @@
         }
       }
     },
+    "The rule for %@ is gone." : {
+      "comment" : "A rule about an app, a site or a window title",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ üçün qayda silindi."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Regel für %@ ist weg."
+          }
+        }
+      }
+    },
     "The screen blocks in %lld s" : {
       "localizations" : {
         "az" : {
@@ -44848,6 +45507,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beim Wochen-Coach läuft ein Experiment. Immer nur eins hält beide fair."
+          }
+        }
+      }
+    },
+    "The whole site" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bütün sayt"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die ganze Website"
           }
         }
       }
@@ -45310,6 +45985,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beide kosten etwa gleich viel Zeit, deshalb wählt FocusGuard keinen aus. Öffne unten einen davon, um zu sehen, wann es passiert ist."
+          }
+        }
+      }
+    },
+    "They count as they did until you say." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siz deyənə qədər əvvəlki kimi sayılırlar."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie zählen wie bisher, bis du etwas sagst."
           }
         }
       }
@@ -47466,6 +48157,22 @@
         }
       }
     },
+    "Under a minute" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir dəqiqədən az"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unter einer Minute"
+          }
+        }
+      }
+    },
     "Undo" : {
       "localizations" : {
         "az" : {
@@ -48526,6 +49233,22 @@
         }
       }
     },
+    "What %@ is to you" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sizin üçün nədir"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was %@ für dich ist"
+          }
+        }
+      }
+    },
     "What %@ sees" : {
       "localizations" : {
         "de" : {
@@ -48715,6 +49438,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Was passiert, wenn du auf einer ablenkenden Website bleibst. Die Stufen bauen aufeinander auf."
+          }
+        }
+      }
+    },
+    "What is %@ to you?" : {
+      "comment" : "A site",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sizin üçün nədir?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was ist %@ für dich?"
           }
         }
       }
@@ -50067,6 +50807,23 @@
         }
       }
     },
+    "Work" : {
+      "comment" : "What an app or a site is to the user. Column title and short button",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İş"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeit"
+          }
+        }
+      }
+    },
     "Work log" : {
       "localizations" : {
         "az" : {
@@ -50799,6 +51556,54 @@
         }
       }
     },
+    "You haven't said yet, so it counts as neither." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hələ deməmisiniz, ona görə heç biri sayılmır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast noch nichts gesagt, darum zählt es als keins von beidem."
+          }
+        }
+      }
+    },
+    "You haven't said yet." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hələ deməmisiniz."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast noch nichts gesagt."
+          }
+        }
+      }
+    },
+    "You haven't said yet. A rule about its windows or pages decides most of it." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hələ deməmisiniz. Çoxunu pəncərələri və ya səhifələri haqqında qayda müəyyən edir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast noch nichts gesagt. Das meiste entscheidet eine Regel zu seinen Fenstern oder Seiten."
+          }
+        }
+      }
+    },
     "You haven't used it in the last 4 weeks." : {
       "localizations" : {
         "az" : {
@@ -51015,6 +51820,22 @@
         }
       }
     },
+    "You said so." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siz demisiniz."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das hast du festgelegt."
+          }
+        }
+      }
+    },
     "You said “It’s for work” on %lld days, so it isn’t caught any more." : {
       "comment" : "Analyzer, what you taught it: how many days. “It’s for work” is the block screen's button",
       "localizations" : {
@@ -51028,6 +51849,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld gün “İş üçündür” dediniz, ona görə artıq tutulmur."
+          }
+        }
+      }
+    },
+    "You skipped %lld" : {
+      "comment" : "Plural on the number of apps and sites",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ötürülüb"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld übersprungen"
           }
         }
       }
@@ -52448,6 +53286,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Həftəniz yazılıb"
+          }
+        }
+      }
+    },
+    "Yours" : {
+      "comment" : "Heading: the rules the user made",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sizinkilər"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine"
           }
         }
       }

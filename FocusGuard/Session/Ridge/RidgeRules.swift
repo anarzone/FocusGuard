@@ -70,6 +70,9 @@ enum RidgeRules {
     /// this share of stretches, this many times.
     static let askShare = 0.25
     static let askTimes = 10
+    /// Times something ended a stretch before that's said about it. Lower: it's
+    /// only a count, beside the app the user is looking at.
+    static let endedTimes = 3
 
     // MARK: Session length
 

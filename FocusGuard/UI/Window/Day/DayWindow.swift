@@ -384,21 +384,8 @@ struct DayWindow: View {
 
     @ViewBuilder private var toast: some View {
         if let toast = model.toast {
-            HStack(spacing: 14) {
-                Text(toast.text).font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
-                if model.canUndo {
-                    Button("Undo") { model.takeBack(appState) }
-                        .buttonStyle(.plain)
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(DayButton.ink)
-                        .padding(.horizontal, 14).frame(height: 28)
-                        .background(Capsule().fill(.white))
-                }
-            }
-            .padding(.leading, 18).padding(.trailing, 10).frame(height: 44)
-            .background(Capsule().fill(DayButton.dark).shadow(color: .black.opacity(0.25), radius: 12, y: 4))
-            .padding(.bottom, 92)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            WindowToast(text: toast.text, undo: model.canUndo ? { model.takeBack(appState) } : nil)
+                .padding(.bottom, 92)
         }
     }
 }

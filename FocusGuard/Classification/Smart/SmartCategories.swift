@@ -269,9 +269,16 @@ final class SmartCategories {
         setStatus(.dismissed, for: record.key)
     }
 
-    /// Puts a smart rule back after the window's sort flow undid a pick.
     func record(for key: String) -> SmartRecord? { store.records[key] }
 
+    /// The user took back what they said about a guess: it's as it was before.
+    func putBack(_ record: SmartRecord) {
+        store.records[record.key] = record
+        store.save(to: defaults)
+        restore(record)
+    }
+
+    /// Puts a smart rule back after the window's sort flow undid a pick.
     func restore(_ record: SmartRecord) {
         guard store.records[record.key]?.status == .applied, smartRule(for: record) == nil,
               isUnsorted(bundleId: record.bundleId, host: record.host) else { return }

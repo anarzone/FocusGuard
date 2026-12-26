@@ -373,8 +373,10 @@ final class AppState {
         }
         refreshingDay = true
         let runs = WaitLog.shared.runs, waits = WaitLog.shared.records, memory = RidgeMemory.load()
+        // Something the user said is neither, anywhere, isn't asked about again.
+        let settled = memory.leftAlone.union(userRules().filter { $0.classification == .neutral }.map(\.pattern))
         Task {
-            let report = await stats.ridge(now: now, runs: runs, waits: waits, leftAlone: memory.leftAlone, mayAsk: memory.mayAsk(now: now))
+            let report = await stats.ridge(now: now, runs: runs, waits: waits, leftAlone: settled, mayAsk: memory.mayAsk(now: now))
             if day != report { day = report }
             refreshingDay = false
             if refreshesDayAgain {

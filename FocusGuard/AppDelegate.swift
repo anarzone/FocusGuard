@@ -41,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // item or onboarding beside the real app's.
         if UITestMode.isOn {
             if UserDefaults.standard.bool(forKey: "FocusGuardUITestLight") { NSApp.appearance = NSAppearance(named: .aqua) }
+            if UserDefaults.standard.bool(forKey: "FocusGuardUITestDark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
             UITestMode.enterPhase(appState)
             if UITestMode.opensMenu { openMenuWindow() } else { openMainWindow(tab: .home) }
             return

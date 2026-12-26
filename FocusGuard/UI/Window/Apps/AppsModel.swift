@@ -222,6 +222,8 @@ enum AppsModelBuilder {
 struct RuleItem: Identifiable, Equatable {
     let id: UUID
     let kind: RuleMatchKind
+    /// As the rule has it: a bundle id, a host, an address or a title's words.
+    let pattern: String
     /// The app's name, the host, the address prefix, or what the title contains.
     let title: String
     let note: String
@@ -247,7 +249,7 @@ enum RuleItemBuilder {
                     default:        return false
                     }
                 }
-                return RuleItem(id: rule.id, kind: rule.matchKind, title: title(rule), note: note(rule, hosts: hosts),
+                return RuleItem(id: rule.id, kind: rule.matchKind, pattern: rule.pattern, title: title(rule), note: note(rule, hosts: hosts),
                                 classification: rule.classification, source: RuleSource(rule),
                                 limitMinutes: limit?.minutes)
             }
