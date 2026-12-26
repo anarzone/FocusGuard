@@ -32,16 +32,13 @@ struct StreakCalculator {
     /// The streak from focus seconds per day-start, walking back from
     /// yesterday (StatsStore passes the days it already has).
     static func streak(focusByDay byDay: [Date: TimeInterval], now: Date = .now, calendar: Calendar = .current) -> Int {
-        let weekendsCount = UserDefaults.standard.bool(forKey: SettingsKeys.Goal.weekendsCount)
         let lookbackStart = calendar.date(byAdding: .day, value: -lookbackDays, to: calendar.startOfDay(for: now)) ?? now
 
         var streak = 0
         var cursor = calendar.startOfDay(-1, from: now)
 
         while cursor >= lookbackStart {
-            let weekday = calendar.component(.weekday, from: cursor)
-            let isWeekend = (weekday == 1 || weekday == 7) // Sun=1, Sat=7
-            if isWeekend && !weekendsCount {
+            if !counts(cursor, calendar: calendar) {
                 cursor = calendar.startOfDay(-1, from: cursor)
                 continue
             }
@@ -54,5 +51,12 @@ struct StreakCalculator {
             }
         }
         return streak
+    }
+
+    /// Whether `day` can make or break a streak: weekends only where the user
+    /// says so.
+    static func counts(_ day: Date, calendar: Calendar = .current) -> Bool {
+        let weekday = calendar.component(.weekday, from: day) // Sun=1, Sat=7
+        return (weekday != 1 && weekday != 7) || UserDefaults.standard.bool(forKey: SettingsKeys.Goal.weekendsCount)
     }
 }

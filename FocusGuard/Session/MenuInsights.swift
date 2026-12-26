@@ -20,7 +20,7 @@ struct UsageRow: Identifiable, Equatable {
 }
 
 /// A session from today, for the Insights list.
-struct SessionSummary: Identifiable {
+struct SessionSummary: Identifiable, Equatable {
     let id: UUID
     /// To find the session again on the main context (rename, delete); the
     /// summary itself may come from a background context.

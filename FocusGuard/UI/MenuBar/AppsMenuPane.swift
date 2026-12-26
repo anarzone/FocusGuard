@@ -29,7 +29,7 @@ struct AppsMenuPane: View {
 
     /// What the list may take: the card over it and the search under it stay
     /// in view on a small screen too.
-    private var listHeight: CGFloat { max(130, min(276, (NSScreen.main?.visibleFrame.height ?? 800) - 480)) }
+    private var listHeight: CGFloat { max(130, min(276, OnScreen.shared.menuRoom - 480)) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -214,7 +214,7 @@ struct AppsMenuPane: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("What is \(address.pattern) to you?", comment: "A site").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.primaryText)
                     .fixedSize(horizontal: false, vertical: true)
-                AppsChoices(name: address.pattern, current: said(address), isCompact: true) { add(address, as: $0) }
+                AppsChoices(name: address.pattern, current: said(address), isCompact: true, hasKeys: false) { add(address, as: $0) }
             }
             .padding(.horizontal, 6).padding(.top, 8)
         } else {
@@ -548,7 +548,7 @@ private struct AppsMenuSmart: View {
                     LazyVStack(alignment: .leading, spacing: 2) { ForEach(sorted) { item in row(item) } }
                 }
                 .scrollIndicators(.automatic)
-                .frame(height: min(CGFloat(sorted.count) * 54, max(160, min(300, (NSScreen.main?.visibleFrame.height ?? 800) - 420))))
+                .frame(height: min(CGFloat(sorted.count) * 54, max(160, min(300, OnScreen.shared.menuRoom - 420))))
             }
         } else if guesses == 0, !smart.isWorking {
             Text("Nothing new to sort").font(.system(size: 13)).foregroundStyle(Theme.secondaryText)

@@ -29,6 +29,9 @@ final class DayWindowModel {
         loading += 1
         let turn = loading, runs = WaitLog.shared.runs, waits = WaitLog.shared.records, date = date
         appState.refreshDay(now: now)
+        // The menu's Insights says things too, and Settings forgets some.
+        let kept = RidgeMemory.load()
+        if memory != kept { memory = kept }
         let fresh = await appState.stats.ridgePage(date, now: now, runs: runs, waits: waits)
         // Another day was stepped to meanwhile.
         guard turn == loading else { return }

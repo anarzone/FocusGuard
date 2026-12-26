@@ -23,7 +23,7 @@ struct QuickSettingsPane: View {
     @State private var contentHeight: CGFloat = 0
 
     /// What fits under the menu bar; past that it scrolls.
-    private var roomHeight: CGFloat { max(360, (NSScreen.main?.visibleFrame.height ?? 800) - 60) }
+    private var roomHeight: CGFloat { max(360, OnScreen.shared.menuRoom - 60) }
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: contentHeight > roomHeight) {

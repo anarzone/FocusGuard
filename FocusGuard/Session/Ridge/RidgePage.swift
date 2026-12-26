@@ -59,6 +59,18 @@ struct RidgePage: Equatable, Sendable {
     }
 
     func name(_ key: String) -> String { names[key]?.name ?? key }
+
+    /// When an app or a site was in front, whatever it counts as, for lighting
+    /// it up. `spans(of:)` has only the work in it.
+    func moments(of key: String) -> [RidgeTrace.Span] {
+        RidgeTrace.Span.merged(pieces.filter { $0.key == key }.map { .init(start: $0.start, end: $0.end) }, gap: 5 * 60, least: 20)
+    }
+
+    /// The part of the day to draw: `base`, and always all of this one.
+    func shown(_ base: ClosedRange<TimeInterval>) -> ClosedRange<TimeInterval> {
+        let last = pieces.last?.end ?? 0, first = day.stretches.first?.start ?? base.lowerBound
+        return min(base.lowerBound, max(0, first - 1800))...max(base.upperBound, last + 1800)
+    }
 }
 
 /// A week of days, the ones to come left out.

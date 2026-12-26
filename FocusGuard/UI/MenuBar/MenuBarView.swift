@@ -31,6 +31,8 @@ struct MenuBarView: View {
     /// The Apps pane's, kept here: what was changed can still be undone after
     /// the pane was closed.
     @State private var apps = AppsMenuLight(model: AppsPageModel(.menu), pointer: AppsPointer())
+    /// The Insights pane's: it opens on the last numbers.
+    @State private var insights = InsightsMenuLight(model: InsightsMenuModel(), pointer: InsightsPointer())
     @ReduceMotion private var reduceMotion
     @AppStorage(SessionDefaultsKey.label) private var defaultLabel = ""
     @AppStorage(SessionDefaultsKey.durationMinutes) private var defaultMinutes = 50
@@ -82,14 +84,14 @@ struct MenuBarView: View {
                 menuItems(for: phase)
             } else {
                 DayPanel(appState: appState, phase: phase, now: now, minutes: $minutes, pane: $openPane, musicOpen: $musicOpen,
-                         goal: $sessionGoal, goalSuggestions: goalSuggestions, start: start, onOpenMain: onOpenMain, dismiss: dismiss, apps: apps)
+                         goal: $sessionGoal, goalSuggestions: goalSuggestions, start: start, onOpenMain: onOpenMain, dismiss: dismiss, apps: apps, insights: insights)
             }
         }
         .frame(width: 308)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnHeight = $0 }
 
             if let pane = openPane {
-                MenuPaneView(pane: pane, appState: appState, apps: classic ? nil : apps, onOpenMain: onOpenMain, dismiss: dismiss,
+                MenuPaneView(pane: pane, appState: appState, apps: classic ? nil : apps, insights: classic ? nil : insights, onOpenMain: onOpenMain, dismiss: dismiss,
                              open: { openPane = $0 }) {
                     openPane = nil
                 }
@@ -104,6 +106,8 @@ struct MenuBarView: View {
         .onChange(of: classic) { if classic { restoreLength() } }
         .onAppear { appState.refreshMenuStats(force: true) }
         .onAppear { if !classic { appState.refreshDay(force: true) } }
+        // Once, after the menu itself: Insights then opens with its numbers.
+        .onChange(of: OnScreen.shared.menuShownAt) { if !classic { Task { await insights.model.prepare(appState) } } }
         .onAppear(perform: refreshGoalSuggestions)
         .onAppear { Task { await appState.pickUp.refreshMenuPlaces(force: true) } }
         .task {

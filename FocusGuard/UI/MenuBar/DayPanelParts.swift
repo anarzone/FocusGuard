@@ -57,16 +57,16 @@ struct DaySky: View {
     }
 }
 
-/// The same with the moments of the app looked at in the Apps pane beside it.
-/// Only this reads the pointer: the rest of the panel isn't drawn again for it.
+/// The same with the moments of what's looked at in the pane beside it. Only
+/// this reads the pointer: the rest of the panel isn't drawn again for it.
 struct DayLitSky: View {
     let sky: DaySky
-    /// Nil while that pane is closed.
-    let apps: AppsMenuLight?
+    /// Nil while no such pane is open.
+    let lights: (@MainActor () -> [RidgeTrace.Span])?
 
     var body: some View {
         var sky = sky
-        sky.lights = apps?.lights ?? []
+        sky.lights = lights?() ?? []
         return sky
     }
 }
