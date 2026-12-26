@@ -202,6 +202,21 @@ final class RidgePageTests: XCTestCase {
         XCTAssertEqual(try context.fetch(FetchDescriptor<AppRule>()).map(\.priority), [300], "Still the user's own")
     }
 
+    /// Of two rules that match, the newer one wins: Undo mustn't make the
+    /// older one the newer.
+    func testForgetAndUndoKeepWhichRuleWins() throws {
+        context.insert(AppRule(pattern: "google.com", matchKind: .host, classification: .neutral, priority: 300, createdAt: F.at(0, 1)))
+        context.insert(AppRule(pattern: "docs.google.com", matchKind: .host, classification: .focus, priority: 300, createdAt: F.at(0, 2)))
+        try context.save()
+        let classifier = Classifier(context: context)
+        let docs = { classifier.classify(bundleId: "", windowTitle: nil, url: "https://docs.google.com/d/1") }
+        XCTAssertEqual(docs(), .focus)
+        let undo = try XCTUnwrap(classifier.forget("google.com", isSite: true))
+        XCTAssertEqual(docs(), .focus)
+        classifier.undo(undo)
+        XCTAssertEqual(docs(), .focus)
+    }
+
     func testStrictsLockRefusesToForgetABlockedSite() throws {
         let classifier = Classifier(context: context)
         XCTAssertNotNil(classifier.sort("example.com", isSite: true, as: .distraction))

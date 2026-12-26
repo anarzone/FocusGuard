@@ -44,6 +44,11 @@ final class EscalationEngine {
                                block: Int(blockThreshold), strict: strictMode)
     }
 
+    /// The preset picked in Settings; nil when the timings were set by hand.
+    var picked: DriftResponse? {
+        .exactly(silence: Int(silenceThreshold), notify: Int(notifyThreshold), block: Int(blockThreshold), strict: strictMode)
+    }
+
     /// A preset for a stretch of the day, such as the weekly coach's
     /// "Strict after 17:00". Used only while it's stricter than `preset`.
     @ObservationIgnored var presetOverride: (Date) -> DriftResponse? = { _ in nil }
@@ -53,6 +58,13 @@ final class EscalationEngine {
         guard let override = presetOverride(now), wander != .stepIn || override.strictness > preset.strictness else { return preset }
         return override
     }
+
+    /// Seconds before "It's for work" can be pressed: Strict's wait, which
+    /// belongs to its pause screen, so only while that can come.
+    var forWorkWait: Int { stepsIn() ? policy.forWorkWaitSeconds : 0 }
+
+    /// The coach's rule running now, when it comes before what the user chose.
+    func coachInstead(at now: Date = .now) -> DriftResponse? { wander == .stepIn ? nil : presetOverride(now) }
 
     /// What the block screen lets you do, from the preset in force.
     var policy: OverridePolicy { presetInForce().overridePolicy }
@@ -209,6 +221,15 @@ final class EscalationEngine {
 
     static func allowKey(for snapshot: ActivitySnapshot) -> String {
         snapshot.url.flatMap { URL(string: $0)?.host?.lowercased() } ?? snapshot.bundleIdentifier
+    }
+
+    /// The user doesn't want sites held any more: takes down what's up.
+    func letGo() {
+        currentStreakStartedAt = nil
+        lastNotifiedAt = nil
+        reblockKey = nil
+        blocked = nil
+        dismissDriftBlock()
     }
 
     func resetForSessionEnd() {

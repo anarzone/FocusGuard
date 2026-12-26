@@ -4,7 +4,7 @@
 import { Conn, GET_APP_URL } from '../src/lib/protocol.js';
 import { clock, displayHost, goalLabel, isWebURL, lastSeen, listSummary, minutesLabel, minutesPhrase, pagePattern, timeOfDay, withoutHostDot } from '../src/lib/format.js';
 import { plural, t } from '../src/lib/i18n.js';
-import { barSegments, breakClock, listLocked, presetName, presetRules, sessionClock } from '../src/lib/view.js';
+import { barSegments, breakClock, listLocked, presetName, presetRules, sessionClock, holdsSites } from '../src/lib/view.js';
 import { appIcon, ask, h, icons, localizePage, mount, reportAppearance, shieldIcon, siteTile, subscribe, tell } from '../src/lib/dom.js';
 
 await localizePage();
@@ -341,11 +341,12 @@ function sessionView(state) {
   const s = state.session;
   const paused = state.phase === 'paused';
   const pro = !!state.plan.features?.blockInBrowser;
-  const blockingOn = pro && siteAccess && !paused;
+  const blockingOn = pro && siteAccess && !paused && holdsSites(state);
   const preset = presetName(state.preset);
   const sub = paused
     ? t('popupPausedSub', preset)
-    : blockingOn ? t('popupFocusingBlockingSub', preset) : t('popupFocusingSub', preset);
+    : blockingOn ? t('popupFocusingBlockingSub', preset)
+      : holdsSites(state) ? t('popupFocusingSub', preset) : t('popupFocusingNotHeld');
   const c0 = sessionClock(s);
   return [
     header({
@@ -420,8 +421,9 @@ function blockedCard(state) {
     b.parts.length && state.plan.features?.partsOfSites ? h('div', { class: 'group' },
       h('div', { class: 'group-label' }, t('popupPartsOfSites')),
       h('div', { class: 'pills' }, b.parts.map((s) => h('span', null, s)))) : null,
-    !b.sites.length && !b.parts.length ? h('div', { class: 'rule' }, t('popupNothingBlocked')) : null,
-    h('div', { class: 'rule' }, ruleLine(state)));
+    !holdsSites(state) ? h('div', { class: 'rule' }, t('popupNotHeld'))
+      : !b.sites.length && !b.parts.length ? h('div', { class: 'rule' }, t('popupNothingBlocked')) : null,
+    holdsSites(state) ? h('div', { class: 'rule' }, ruleLine(state)) : null);
 }
 
 function freeCard(state) {

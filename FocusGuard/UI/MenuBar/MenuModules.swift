@@ -142,12 +142,13 @@ struct DriftModule: View {
                                        : String(localized: "Screen blocks\nin \(left) s")
             }
         }
+        guard drift.stepsIn else { return "" }
         return drift.pausesTab ? String(localized: "Tab\npaused") : String(localized: "Screen\nblocked")
     }
 
     /// Strict holds "It's for work" back for a few seconds.
     private func forWorkWait(away: Int) -> Int {
-        max(0, policy.forWorkWaitSeconds - away)
+        drift.stepsIn ? max(0, policy.forWorkWaitSeconds - away) : 0
     }
 
     private func forWorkTitle(away: Int) -> String {

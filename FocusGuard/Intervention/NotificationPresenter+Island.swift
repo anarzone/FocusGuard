@@ -83,7 +83,7 @@ extension NotificationPresenter {
                      kicker: String(localized: "Break over"),
                      title: String(localized: "Ready for another \(minutes) minutes?", comment: "Plural on minutes: 1 minute / 2 minutes"),
                      body: breakMinutes.map { String(localized: "You took a \($0)-minute break.") }
-                        ?? String(localized: "Blocking comes back when you start."))
+                        ?? (stepsIn() ? String(localized: "Blocking comes back when you start.") : String(localized: "Start whenever you like.")))
     }
 
     /// Beside the site's name on the small island, so shorter than the banner's words.

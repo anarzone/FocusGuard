@@ -32498,6 +32498,22 @@
         }
       }
     },
+    "Notifications are off, so the card can't come." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirişlər sönülüdür, ona görə kart gələ bilmir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilungen sind aus, deshalb kann die Karte nicht kommen."
+          }
+        }
+      }
+    },
     "Notifications paused" : {
       "localizations" : {
         "az" : {
@@ -37768,6 +37784,23 @@
         }
       }
     },
+    "Right now your weekly coach's rule comes first: %@." : {
+      "comment" : "A preset: Gentle, Standard or Strict",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hazırda həftəlik kouçunuzun qaydası öndədir: %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerade hat die Regel deines Wochen-Coachs Vorrang: %@."
+          }
+        }
+      }
+    },
     "Right on your %@ goal." : {
       "localizations" : {
         "az" : {
@@ -37980,22 +38013,6 @@
         }
       }
     },
-    "See all %lld ›" : {
-      "localizations" : {
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hamısına bax: %lld ›"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle %lld ansehen ›"
-          }
-        }
-      }
-    },
     "See plans" : {
       "localizations" : {
         "de" : {
@@ -38202,6 +38219,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beispielkarte zeigen"
+          }
+        }
+      }
+    },
+    "Show all %lld" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hamısını göstər: %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %lld zeigen"
+          }
+        }
+      }
+    },
+    "Show fewer" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha az göstər"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weniger zeigen"
           }
         }
       }
@@ -41600,6 +41649,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Morgen starten"
+          }
+        }
+      }
+    },
+    "Start whenever you like." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İstədiyiniz vaxt başlayın."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fang an, wann du willst."
           }
         }
       }
@@ -50482,18 +50547,18 @@
         }
       }
     },
-    "You asked to be left alone when you wander off, so none comes" : {
+    "You asked to be left alone when you wander off" : {
       "localizations" : {
         "az" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yayınanda sizə toxunulmamasını istəmisiniz, ona görə gəlmir"
+            "value" : "Yayınanda sizə toxunulmamasını istəmisiniz"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du möchtest beim Abschweifen in Ruhe gelassen werden, also kommt keiner"
+            "value" : "Du möchtest beim Abschweifen in Ruhe gelassen werden"
           }
         }
       }

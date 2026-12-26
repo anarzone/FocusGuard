@@ -69,9 +69,15 @@ export function passFor(state, host, now = Date.now()) {
   return (state?.blocking?.passes || []).find((p) => p.until > now && hostMatches(host, p.host)) || null;
 }
 
+// Whether sites are held in a session. Off when the user asked to be left
+// alone, or only told. Apps from before the choice don't say.
+export function holdsSites(state) {
+  return state?.blocking?.stepsIn !== false;
+}
+
 // Strict: the blocked list is locked while a session runs, open-ended ones too.
 export function listLocked(state) {
-  return !!state?.policy?.locksDuringSession && (state.phase === 'focusing' || state.phase === 'paused');
+  return holdsSites(state) && !!state?.policy?.locksDuringSession && (state.phase === 'focusing' || state.phase === 'paused');
 }
 
 // The toolbar button: which glyph, how full, the badge and the tooltip.

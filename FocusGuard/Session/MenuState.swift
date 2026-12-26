@@ -10,6 +10,8 @@ struct DriftInfo: Equatable {
     let blocksAt: Date?
     /// A browser tab gets paused rather than the screen blocked.
     var pausesTab = false
+    /// Something happens about it, now or soon.
+    var stepsIn = true
 
     var displayName: String {
         let host = snapshot.url.flatMap { URL(string: $0)?.host }
@@ -220,17 +222,21 @@ extension AppState {
 
     /// A drift counts once it outlasts the engine's silence window, so a
     /// two-second glance at a distracting tab doesn't flip the menu.
+    ///
+    /// Nil for whoever asked to be left alone: it only shows in their day.
     func currentDrift(now: Date = .now) -> DriftInfo? {
-        guard let since = escalationEngine.currentStreakStartedAt,
+        let stepsIn = escalationEngine.stepsIn(at: now)
+        guard stepsIn || escalationEngine.wander != .leaveAlone,
+              let since = escalationEngine.currentStreakStartedAt,
               let snapshot = tracker.currentSnapshot,
               snapshot.classification == .distraction,
               now.timeIntervalSince(since) >= escalationEngine.silenceThreshold else { return nil }
-        let blocksAt = escalationEngine.strictMode || !escalationEngine.stepsIn(at: now)
+        let blocksAt = escalationEngine.strictMode || !stepsIn
             ? nil
             : since.addingTimeInterval(escalationEngine.blockThreshold)
         let pausesTab = tabPause.isEnabled && snapshot.url != nil
             && BrowserTabReader.isBrowser(bundleIdentifier: snapshot.bundleIdentifier)
-        return DriftInfo(since: since, snapshot: snapshot, blocksAt: blocksAt, pausesTab: pausesTab)
+        return DriftInfo(since: since, snapshot: snapshot, blocksAt: blocksAt, pausesTab: pausesTab, stepsIn: stepsIn)
     }
 
     // MARK: - Daily limits
@@ -371,10 +377,11 @@ extension AppState {
     }
 
     /// Switches the preset, unless Strict has it locked. Returns whether it
-    /// changed. Picking how firmly to step in means stepping in.
+    /// changed. Picking how firmly to step in means stepping in, except where
+    /// it's picked for what daily limits do (`stepsIn: false`).
     @discardableResult
-    func setDriftResponse(_ response: DriftResponse) -> Bool {
-        guard setWanderOff(.stepIn) else { return false }
+    func setDriftResponse(_ response: DriftResponse, stepsIn: Bool = true) -> Bool {
+        guard stepsIn ? setWanderOff(.stepIn) : !isStrictLocked else { return false }
         response.apply(to: escalationEngine)
         return true
     }
@@ -385,8 +392,10 @@ extension AppState {
         guard !isStrictLocked else { return false }
         escalationEngine.wander = wander
         wander.save()
-        // The one card is a nudge: asking for it turns nudges on.
-        if wander == .tellOnce { UserDefaults.standard.set(true, forKey: SettingsKeys.Escalation.notificationsEnabled) }
+        if !escalationEngine.stepsIn() {
+            escalationEngine.letGo()
+            tabPause.letAllThrough()
+        }
         return true
     }
 

@@ -66,7 +66,7 @@ struct AnalyzerTriggersCard: View {
                 Text("\(rank)")
                     .font(.system(size: 11, weight: .bold))
                     .frame(width: 20, height: 20)
-                    .background(Circle().fill(isPicked ? Theme.focus : Theme.chip))
+                    .background(Circle().fill(isPicked ? Theme.focusFill : Theme.chip))
                     .foregroundStyle(isPicked ? Color.white : Theme.primaryText)
                 AnalyzerTriggerChain(steps: trigger.steps)
                 Spacer(minLength: 8)
@@ -164,7 +164,7 @@ struct AnalyzerTriggersCard: View {
                                          measure: .longestStretch))
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(Theme.focus)
+                    .tint(Theme.focusFill)
                     .controlSize(.small)
                     .padding(.top, 2)
                 }

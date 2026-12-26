@@ -239,9 +239,6 @@ struct MainWindowView: View {
                 SettingsHome(appState: appState, open: { pane in
                     settingsPane = pane
                     showsSettingsHome = false
-                }, openApps: {
-                    appsMode = .rules
-                    tab = .apps
                 })
             }
         }

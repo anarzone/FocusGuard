@@ -529,6 +529,7 @@ final class ExtensionBridge {
                             allowed: allowedForWork.sorted(), lockedUntil: nil)
         )
         let stepsIn = stepsInProvider()
+        state.blocking.stepsIn = stepsIn
         if stepsIn {
             let list = blockList(now: now)
             state.blocking.sites = list.sites

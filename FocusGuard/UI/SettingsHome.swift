@@ -7,7 +7,6 @@ struct SettingsHome: View {
     @Bindable var appState: AppState
     /// Opens one of the detailed pages.
     let open: (SettingsPane) -> Void
-    let openApps: () -> Void
 
     var body: some View {
         ScrollView {
@@ -27,7 +26,7 @@ struct SettingsHome: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                     VStack(alignment: .leading, spacing: 30) {
-                        SettingsTaught(appState: appState, openApps: openApps)
+                        SettingsTaught(appState: appState)
                         everythingElse
                     }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -145,9 +144,11 @@ struct WanderChoices: View {
     /// In the menu: smaller, without the timings.
     var isCompact = false
 
-    /// Nil when the timings were set by hand.
-    @State private var preset: DriftResponse? = DriftResponse.current
     @State private var showsTimings = false
+    /// The preset under the pointer: what it does, before picking it.
+    @State private var considered: DriftResponse?
+    @AppStorage(SettingsKeys.showNotifications) private var showsCards = true
+    @AppStorage(SettingsKeys.Escalation.notificationsEnabled) private var nudges = true
 
     private var engine: EscalationEngine { appState.escalationEngine }
 
@@ -158,15 +159,38 @@ struct WanderChoices: View {
             choice(.tellOnce, String(localized: "Tell me once"), String(localized: "One card, half a minute in, while going back still saves your stretch."))
             choice(.stepIn, String(localized: "Hold the site"), engine.strictMode ? String(localized: "It's put away as soon as you drift.") : String(localized: "A nudge first, then it's put away."))
             if engine.wander == .stepIn { howFirmly.padding(.leading, isCompact ? 28 : 34).padding(.trailing, 10).padding(.bottom, 8) }
-            if locked {
-                Text("Strict stays on until this session ends.")
-                    .font(.system(size: 12)).foregroundStyle(Theme.secondaryText).padding(.horizontal, 10)
+            if engine.wander == .tellOnce, !showsCards || !nudges { cardsAreOff }
+            if let coach = engine.coachInstead() {
+                note(String(localized: "Right now your weekly coach's rule comes first: \(coach.title).", comment: "A preset: Gentle, Standard or Strict"))
+            } else if locked {
+                note(String(localized: "Strict stays on until this session ends."))
             }
         }
         .disabled(locked)
         .opacity(locked ? 0.6 : 1)
         .padding(.horizontal, -10)
-        .sheet(isPresented: $showsTimings, onDismiss: { preset = DriftResponse.current }) { DriftTimingsSheet(appState: appState) }
+        .sheet(isPresented: $showsTimings) { DriftTimingsSheet(appState: appState) }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(.system(size: isCompact ? 11 : 12)).foregroundStyle(Theme.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 10).padding(.top, 4)
+    }
+
+    /// The one card can't come while notifications or nudges are off.
+    private var cardsAreOff: some View {
+        HStack(spacing: 10) {
+            Text("Notifications are off, so the card can't come.")
+                .font(.system(size: isCompact ? 11 : 12)).foregroundStyle(Theme.distractionInk)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Turn on") {
+                showsCards = true
+                nudges = true
+            }
+            .buttonStyle(.capsule(.secondary, height: 26))
+        }
+        .padding(.leading, isCompact ? 35 : 38).padding(.trailing, 10).padding(.vertical, 4)
     }
 
     private func choice(_ wander: WanderOff, _ title: String, _ detail: String) -> some View {
@@ -200,8 +224,8 @@ struct WanderChoices: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 4) {
                 ForEach(DriftResponse.allCases) { response in
-                    let on = preset == response
-                    Button { if appState.setDriftResponse(response) { preset = response } } label: {
+                    let on = engine.picked == response
+                    Button { appState.setDriftResponse(response) } label: {
                         Text(response.title)
                             .font(.system(size: isCompact ? 12 : 13, weight: .semibold))
                             .foregroundStyle(on ? .white : Theme.primaryText)
@@ -212,13 +236,19 @@ struct WanderChoices: View {
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
+                    .onHover { inside in
+                        if inside { considered = response } else if considered == response { considered = nil }
+                    }
+                    .accessibilityHint(SettingsSessionsPane.summary(response))
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
             .padding(.top, 8)
-            Text(preset.map(SettingsSessionsPane.summary) ?? String(localized: "You've tuned the timings by hand. Pick a preset to go back to one."))
+            Text((considered ?? engine.picked).map(SettingsSessionsPane.summary) ?? String(localized: "You've tuned the timings by hand. Pick a preset to go back to one."))
                 .font(.system(size: isCompact ? 11 : 12)).foregroundStyle(Theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
+                // As tall as the longest, so nothing moves under the pointer.
+                .frame(minHeight: isCompact ? 28 : 32, alignment: .topLeading)
             if !isCompact { Button("Fine-tune the timings…") { showsTimings = true }.buttonStyle(.textLink) }
         }
     }
@@ -293,7 +323,6 @@ struct SettingsMusic: View {
 /// to take it back.
 struct SettingsTaught: View {
     @Bindable var appState: AppState
-    let openApps: () -> Void
 
     struct Item: Identifiable, Equatable {
         let key: String
@@ -318,6 +347,7 @@ struct SettingsTaught: View {
 
     static let shown = 4
     @State private var items: [Item] = []
+    @State private var showsAll = false
     @State private var forgotten: Forgotten?
     @State private var refused: String?
 
@@ -326,13 +356,15 @@ struct SettingsTaught: View {
             HStack(alignment: .firstTextBaseline) {
                 DayTitle(String(localized: "What you've taught it"))
                 Spacer(minLength: 0)
-                if items.count > Self.shown { Button("See all \(items.count) ›") { openApps() }.buttonStyle(.textLink) }
+                if items.count > Self.shown {
+                    Button(showsAll ? String(localized: "Show fewer") : String(localized: "Show all \(items.count)")) { showsAll.toggle() }.buttonStyle(.textLink)
+                }
             }
             if items.isEmpty, forgotten == nil {
                 Text("Nothing yet. Click an app in your day to say what it is to you.")
                     .font(.system(size: 13)).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
             }
-            ForEach(items.prefix(Self.shown)) { item in
+            ForEach(showsAll ? items : Array(items.prefix(Self.shown))) { item in
                 HStack(spacing: 10) {
                     Text(item.text).font(.system(size: 14)).foregroundStyle(Theme.primaryText).lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 0)
@@ -382,6 +414,8 @@ struct SettingsTaught: View {
             memory.save()
             forgotten = Forgotten(item: item, undo: nil)
         } else if let undo = appState.classifier.forget(item.key, isSite: item.isSite) {
+            // Smart categories had sorted it before the user did: their rule is back.
+            if let record = appState.smartCategories.record(for: item.key) { appState.smartCategories.restore(record) }
             forgotten = Forgotten(item: item, undo: undo)
         } else {
             forgotten = nil

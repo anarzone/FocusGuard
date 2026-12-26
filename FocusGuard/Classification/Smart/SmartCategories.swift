@@ -270,6 +270,8 @@ final class SmartCategories {
     }
 
     /// Puts a smart rule back after the window's sort flow undid a pick.
+    func record(for key: String) -> SmartRecord? { store.records[key] }
+
     func restore(_ record: SmartRecord) {
         guard store.records[record.key]?.status == .applied, smartRule(for: record) == nil,
               isUnsorted(bundleId: record.bundleId, host: record.host) else { return }

@@ -79,6 +79,38 @@ final class WanderOffTests: XCTestCase {
         XCTAssertEqual(engine.presetInForce(at: start), .standard)
     }
 
+    /// Strict's wait belongs to its pause screen: on the one card, "It's for
+    /// work" has to work at once.
+    func testItsForWorkNeedsNoWaitWithoutAPauseScreen() {
+        engine.strictMode = true
+        XCTAssertEqual(engine.forWorkWait, 10)
+        engine.wander = .tellOnce
+        XCTAssertEqual(engine.forWorkWait, 0)
+    }
+
+    func testTheCoachsRuleIsNamedOnlyWhereItComesFirst() {
+        engine.presetOverride = { _ in .strict }
+        XCTAssertNil(engine.coachInstead(at: start), "Stepping in anyway, there's nothing to explain")
+        engine.wander = .leaveAlone
+        XCTAssertEqual(engine.coachInstead(at: start), .strict)
+    }
+
+    func testLettingGoTakesTheScreenDown() {
+        spend(0, 95)
+        XCTAssertTrue(overlay.isPresenting)
+        engine.wander = .leaveAlone
+        engine.letGo()
+        XCTAssertFalse(overlay.isPresenting)
+        XCTAssertNil(engine.currentStreakStartedAt)
+    }
+
+    func testThePickedPresetIsNilWhenTunedByHand() {
+        XCTAssertEqual(engine.picked, .standard)
+        engine.blockThreshold = 77
+        XCTAssertNil(engine.picked)
+        XCTAssertEqual(engine.preset, .standard)
+    }
+
     func testDailyLimitsKeepTheirRules() {
         for wander in WanderOff.allCases {
             engine.wander = wander

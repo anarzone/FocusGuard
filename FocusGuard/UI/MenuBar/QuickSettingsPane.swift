@@ -20,8 +20,20 @@ struct QuickSettingsPane: View {
     @State private var newSite = ""
     @State private var newMinutes = 30
     @State private var limitNote: String?
+    @State private var contentHeight: CGFloat = 0
+
+    /// What fits under the menu bar; past that it scrolls.
+    private var roomHeight: CGFloat { max(360, (NSScreen.main?.visibleFrame.height ?? 800) - 60) }
 
     var body: some View {
+        ScrollView(.vertical, showsIndicators: contentHeight > roomHeight) {
+            content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(height: contentHeight > 0 ? min(contentHeight, roomHeight) : nil)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
             PaneTitle(title: String(localized: "Quick settings"), close: close) {
                 if entitlements.isUnlocked(.unlimitedLimits) { ProBadge() } else { FreeBadge() }

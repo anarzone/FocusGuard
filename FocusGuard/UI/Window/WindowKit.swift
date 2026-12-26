@@ -7,7 +7,7 @@ import SwiftUI
 /// values first, then dark (`TodayDark`, `ReportsDark`).
 extension Theme {
     /// Captions and axis labels.
-    static let tertiaryText = windowColor(light: hex(0x63717F), dark: hex(0x8C9BB0))
+    static let tertiaryText = windowColor(light: hex(0x5A6876), dark: hex(0x8C9BB0))
     /// Body copy in cards and legends.
     static let bodyText = windowColor(light: hex(0x33434F), dark: hex(0xD3DBE6))
     /// Behind a bar or a progress line.
