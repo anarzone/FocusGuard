@@ -445,11 +445,20 @@ actor StatsStore {
                 return day.offset < index ? sum + day.element.worked : day.offset == index ? sum + day.element.worked(until: into) : sum
             }
             let from = span(first).start, to = span(week.dates.last ?? today).end
-            // A month the app wasn't there for yet is nothing to compare with.
+            // One the app wasn't there for from its first day is nothing to compare with:
+            // half a month would make the next one look twice as good.
             let compared = unit == .month ? before.prefix((index ?? before.count) + 1) : before[...]
+            let wasThere = before.first.map { first in firstTracked(context, startHour: hour, calendar: calendar).map { $0 <= first.day } ?? false } ?? false
             return InsightsWeek(week: week, span: DateInterval(start: from, end: max(from, min(now, to))),
-                                before: compared.contains { $0.tracked >= 60 } ? worked : nil)
+                                before: wasThere && compared.contains { $0.tracked >= 60 } ? worked : nil)
         }
+    }
+
+    /// The first of the user's days with anything on record.
+    private func firstTracked(_ context: ModelContext, startHour: Int, calendar: Calendar) -> Date? {
+        var first = FetchDescriptor<ActivityEvent>(sortBy: [SortDescriptor(\.startedAt)])
+        first.fetchLimit = 1
+        return (try? context.fetch(first))?.first.map { RidgeClock.day(of: $0.startedAt, startHour: startHour, calendar: calendar) }
     }
 
     /// The days of a week or a month, and of the one before it, that aren't

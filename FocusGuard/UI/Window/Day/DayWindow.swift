@@ -158,17 +158,17 @@ struct DayWindow: View {
     /// The day's sessions where they were, between the water and the hours.
     @ViewBuilder private func sessions(_ size: CGSize) -> some View {
         if sun == nil, let day = model.day {
-            ForEach(day.sessions) { summary in
+            let bars = day.sessions.compactMap { summary -> (summary: SessionSummary, span: ClosedRange<CGFloat>)? in
                 let from = max(shown.lowerBound, summary.start.timeIntervalSince(day.page.start))
                 let to = min(shown.upperBound, (summary.end ?? now).timeIntervalSince(day.page.start))
-                let left = x(from, size.width), width = max(12, x(to, size.width) - left)
-                if to > from {
-                    DaySessionBar(summary: summary, width: width, sky: sky, onRename: { model.rename(summary, to: $0, appState) },
-                                  onDelete: { model.delete(summary, appState) })
-                        .position(x: left + width / 2, y: size.height - 36)
-                }
+                return to > from ? (summary, x(from, size.width)...x(to, size.width)) : nil
             }
-            if let first = day.sessions.map({ x($0.start.timeIntervalSince(day.page.start), size.width) }).min(), first > 130 {
+            ForEach(Array(zip(bars, DaySessionBar.places(bars.map(\.span)))), id: \.0.summary.id) { bar, place in
+                DaySessionBar(summary: bar.summary, width: place.upperBound - place.lowerBound, sky: sky, onRename: { model.rename(bar.summary, to: $0, appState) },
+                              onDelete: { model.delete(bar.summary, appState) })
+                    .position(x: (place.lowerBound + place.upperBound) / 2, y: size.height - 36)
+            }
+            if let first = bars.map(\.span.lowerBound).min(), first > 130 {
                 label(String(localized: "your sessions", comment: "Label in the picture: the bars are the day's sessions")).position(x: 62, y: size.height - 36)
             }
         }
@@ -367,8 +367,14 @@ struct DayWindow: View {
         if !isDay {
             guard let span = model.span else { return [] }
             let (first, second) = DayWindowWords.week(span.week, known: known, now: elapsed) { FocusGoal.seconds(on: $0) }
+            let rate = DayWindowWords.rate(worked: span.week.worked, away: span.lost)
+            // Only its last days are there: it says so, rather than comparing them.
+            if let start = Entitlements.shared.historyStart(), let from = span.week.dates.first, from < start {
+                return [second.isEmpty ? first : second, rate,
+                        String(localized: "Free keeps \(Plan.freeHistoryDays) days, from \(start.formatted(.dateTime.day().month(.wide))). Earlier days are part of Pro.")].filter { !$0.isEmpty }
+            }
             // A month is held against the one before it, a week against usual days.
-            return [model.range == .month ? DayWindowWords.month(span) : first, second, DayWindowWords.rate(worked: span.week.worked, away: span.lost)].filter { !$0.isEmpty }
+            return [model.range == .month ? DayWindowWords.month(span) : first, second, rate].filter { !$0.isEmpty }
         }
         let toGoal = DayWindowWords.goal(worked: worked, goal: goal, isToday: isToday)
         if session != nil, isToday { return [String(localized: "\(DayPanelWords.duration(worked)) today.", comment: "A duration: focused today"), toGoal] }
@@ -386,6 +392,7 @@ struct DayWindow: View {
     // MARK: - Under it
 
     private var days: [RidgeDay] { isDay ? page.map { [$0.day] } ?? [] : model.week?.read ?? [] }
+    private var isRead: Bool { isDay ? model.page != nil : model.span != nil }
     private var sharesTitle: String {
         switch model.range {
         case .day:   return String(localized: "Where it went")
@@ -398,10 +405,11 @@ struct DayWindow: View {
         HStack(alignment: .top, spacing: 48) {
             VStack(alignment: .leading, spacing: 0) {
                 if !appState.permissions.allGranted { DayPermission() }
-                DayShares(title: sharesTitle, days: days, name: model.name, picked: $picked, lit: $lit, canCopy: !isDay) { key, kind in
+                // Not read yet: nothing rather than "Nothing yet".
+                if isRead { DayShares(title: sharesTitle, days: days, name: model.name, picked: $picked, lit: $lit, canCopy: !isDay) { key, kind in
                     picked = nil
                     model.sort(key, as: kind, appState)
-                }
+                } }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             Group {
@@ -411,7 +419,7 @@ struct DayWindow: View {
                     // Not read yet: nothing rather than "0 of 7 days".
                     Color.clear.frame(height: 1)
                 } else if model.range == .month {
-                    DayWeeks(weeks: model.weeks) { model.go(toWeek: $0, appState) }
+                    if let weeks = model.weeks { DayWeeks(weeks: weeks) { model.go(toWeek: $0, appState) } }
                 } else if !isDay || !known.knowsUsual {
                     DayKnows(isNew: !known.knowsUsual, rows: DayWindowWords.known(known, name: model.name, clock: clock))
                 } else {

@@ -70,7 +70,11 @@ enum DayWindowWords {
     /// isn't time missing.
     static func week(_ week: RidgeWeek, known: RidgeKnown, now: TimeInterval, goal: (Date) -> TimeInterval) -> (String, String) {
         let worked = week.read.filter { $0.isWorking || ($0.day == week.today && $0.worked > 0) }
-        guard !worked.isEmpty else { return (String(localized: "No working day yet this week."), "") }
+        guard !worked.isEmpty else {
+            let isCurrent = week.dates.contains(week.today)
+            if week.isMonth { return (isCurrent ? String(localized: "No working day yet this month.") : String(localized: "No working day that month."), "") }
+            return (isCurrent ? String(localized: "No working day yet this week.") : String(localized: "No working day that week."), "")
+        }
         let reached = worked.filter { $0.worked >= goal($0.day) }.count
         let goals = String(localized: "Goal reached on \(reached) of \(worked.count) days.", comment: "Plural on the second number")
         guard let usualDay = known.usualDay, let byNow = known.usual(by: now), !worked.isEmpty else {

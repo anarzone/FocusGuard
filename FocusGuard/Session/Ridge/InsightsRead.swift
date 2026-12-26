@@ -74,8 +74,11 @@ struct InsightsWeek: Equatable, Sendable {
     /// Without the days before `start`, and without a comparison that needs them.
     func clipped(from start: Date) -> InsightsWeek {
         guard let first = week.dates.first else { return self }
+        // The one before has to be there from its own first day.
+        let calendar = Calendar.current, last = calendar.startOfDay(-1, from: first)
+        let from = calendar.dateInterval(of: week.isMonth ? .month : .weekOfYear, for: last)?.start ?? last
         return InsightsWeek(week: week.clipped(from: start), span: DateInterval(start: max(span.start, min(start, span.end)), end: span.end),
-                            before: Calendar.current.startOfDay(-1, from: first) < start || first < start ? nil : before)
+                            before: from < start ? nil : before)
     }
 }
 

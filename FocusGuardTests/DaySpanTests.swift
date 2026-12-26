@@ -39,6 +39,7 @@ final class DaySpanTests: XCTestCase {
 
     /// Against the same days of the month before; work at 0:30 on the 1st is still the last day's.
     func testAMonthIsHeldAgainstTheSameDaysOfTheOneBefore() async throws {
+        work(10, 30, 10, minutes: 60)
         for day in [2, 10, 20, 28] { work(11, day, 10, minutes: 120) }
         for day in [1, 10] { work(12, day, 10, minutes: 180) }
         work(12, 1, 0.5, minutes: 30)
@@ -52,7 +53,7 @@ final class DaySpanTests: XCTestCase {
         XCTAssertEqual(november.week.dates.count, 30)
         XCTAssertFalse(november.isCurrent)
         XCTAssertEqual(november.week.worked, 8.5 * 3600, accuracy: 1, "With the half hour after midnight")
-        XCTAssertNil(november.before, "The app wasn't there in October")
+        XCTAssertNil(november.before, "The app was only there from the 30th of October")
         XCTAssertEqual(DayWindowWords.month(november), "")
     }
 
@@ -63,6 +64,46 @@ final class DaySpanTests: XCTestCase {
         try context.save()
         let december = await month(at(12, 6, 14), now: at(12, 6, 14))
         XCTAssertNil(december.before)
+    }
+
+    /// It came in the middle of October: November isn't "24 hours more", now or later.
+    func testHalfAMonthIsNoComparison() async throws {
+        for day in 15...30 { work(10, day, 10, minutes: 60) }
+        for day in 1...30 { work(11, day, 10, minutes: 60) }
+        for day in 1...8 { work(12, day, 10, minutes: 60) }
+        try context.save()
+        let during = await month(at(11, 20, 14), now: at(11, 20, 14)), after = await month(at(11, 20), now: at(12, 9, 14))
+        XCTAssertNil(during.before)
+        XCTAssertNil(after.before)
+        let december = await month(at(12, 9, 14), now: at(12, 9, 14))
+        XCTAssertEqual(try XCTUnwrap(december.before), 9 * 3600, accuracy: 1, "November was whole: its first nine mornings")
+        // The same for a week: the app came on a Thursday.
+        let second = await stats.insightsSpan(.weekOfYear, at(10, 21), now: at(12, 9, 14), runs: [], waits: [], calendar: calendar)
+        XCTAssertNil(second.before)
+        let third = await stats.insightsSpan(.weekOfYear, at(10, 28), now: at(12, 9, 14), runs: [], waits: [], calendar: calendar)
+        XCTAssertNotNil(third.before)
+    }
+
+    /// Nobody worked in it: that's said of that week, not of this one.
+    func testATimeOffIsSaidOfItsOwnWeekOrMonth() async throws {
+        work(9, 1, 10, minutes: 60)
+        try context.save()
+        func words(_ unit: Calendar.Component, _ date: Date) async -> String {
+            let span = await stats.insightsSpan(unit, date, now: at(12, 9, 14), runs: [], waits: [], calendar: calendar)
+            return DayWindowWords.week(span.week, known: RidgeKnown(), now: 0) { _ in 3600 }.0
+        }
+        let texts = [await words(.weekOfYear, at(12, 9)), await words(.weekOfYear, at(11, 9)), await words(.month, at(12, 9)), await words(.month, at(11, 9))]
+        XCTAssertEqual(texts, ["No working day yet this week.", "No working day that week.", "No working day yet this month.", "No working day that month."])
+    }
+
+    /// Three short sessions back to back: each can still be clicked.
+    func testShortSessionsDontCoverEachOther() {
+        let places = DaySessionBar.places([100...104, 108...112, 116...180, 300...301])
+        XCTAssertEqual(places.map(\.lowerBound), [100, 108, 116, 300])
+        XCTAssertEqual(places[0].upperBound, 107)
+        XCTAssertEqual(places[2].upperBound, 180, "As long as it was")
+        XCTAssertEqual(places[3].upperBound, 312, "Wide enough to click")
+        for (a, b) in zip(places, places.dropFirst()) { XCTAssertLessThan(a.upperBound, b.lowerBound) }
     }
 
     /// Longer than the month before: the 31st has nothing beside it.

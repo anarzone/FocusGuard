@@ -21,7 +21,8 @@ final class DayWindowModel {
     /// Another one was asked for: what's shown is still the one before.
     private(set) var isWaiting = false
     /// Time at work in each of the last weeks, oldest first, this one last.
-    private(set) var weeks: [WeekTotal] = []
+    /// Nil until they're read.
+    private(set) var weeks: [WeekTotal]?
     private(set) var memory = RidgeMemory.load()
     /// Nil is today, whichever day that is by now.
     private(set) var date: Date?
@@ -85,7 +86,8 @@ final class DayWindowModel {
             back += days.count
         }
         guard let current else { return }
-        if page?.isToday == true { totals[current, default: 0] += page?.day.worked ?? 0 }
+        // An earlier day may be the one that's open.
+        totals[current, default: 0] += (page?.isToday == true ? page?.day.worked : appState.day?.today.worked) ?? 0
         let first = calendar.date(byAdding: .weekOfYear, value: 1 - Self.weekCount, to: current) ?? current
         let fresh = totals.filter { $0.key >= first }.map { WeekTotal(start: $0.key, focus: $0.value, isCurrent: $0.key == current) }.sorted { $0.start < $1.start }
         // Weeks before the app was there aren't weeks without work.
@@ -100,8 +102,9 @@ final class DayWindowModel {
         guard range != self.range || back != 0 else { return }
         self.range = range
         back = 0
-        // As it was last time, or nothing: never a week's numbers for a month.
-        span = lastRead[range]
+        // As it was last time today, or nothing: never a week's numbers for a
+        // month, nor last month's on the 1st.
+        span = lastRead[range].flatMap { $0.week.today == appState.day?.today.day ? $0 : nil }
         isWaiting = range != .day && span == nil
         Task { await load(appState) }
     }

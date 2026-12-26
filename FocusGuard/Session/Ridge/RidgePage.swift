@@ -82,6 +82,7 @@ struct RidgeWeek: Equatable, Sendable {
     let today: Date
     let names: [String: RidgeName]
 
+    var isMonth: Bool { dates.count > 7 }
     var read: [RidgeDay] { dates.compactMap { days[$0] } }
     var worked: TimeInterval { RidgeMath.total(read) { $0.worked } }
 

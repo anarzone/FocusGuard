@@ -149,6 +149,16 @@ struct DaySessionBar: View {
 
     static let height: CGFloat = 18
 
+    /// Where the bars go: as long as their sessions, wide enough to click,
+    /// and never over the next one.
+    static func places(_ spans: [ClosedRange<CGFloat>]) -> [ClosedRange<CGFloat>] {
+        spans.map { span in
+            let next = spans.map(\.lowerBound).filter { $0 > span.lowerBound }.min() ?? .infinity
+            let width = max(6, min(max(12, span.upperBound - span.lowerBound), next - span.lowerBound - 1))
+            return span.lowerBound...(span.lowerBound + width)
+        }
+    }
+
     var body: some View {
         Button { isOpen = true } label: {
             Capsule().fill(sky.ink.opacity(isHovered || isOpen ? 1 : 0.7))
@@ -158,7 +168,7 @@ struct DaySessionBar: View {
                             .foregroundStyle(sky.bottom).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 4)
                     }
                 }
-                .frame(width: max(12, width), height: Self.height)
+                .frame(width: width, height: Self.height)
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

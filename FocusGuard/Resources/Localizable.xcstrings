@@ -32490,6 +32490,54 @@
         }
       }
     },
+    "No working day that month." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Həmin ay iş günü olmayıb."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Monat gab es keinen Arbeitstag."
+          }
+        }
+      }
+    },
+    "No working day that week." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Həmin həftə iş günü olmayıb."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In dieser Woche gab es keinen Arbeitstag."
+          }
+        }
+      }
+    },
+    "No working day yet this month." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ay hələ iş günü yoxdur."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Monat noch kein Arbeitstag."
+          }
+        }
+      }
+    },
     "No working day yet this week." : {
       "localizations" : {
         "az" : {
