@@ -106,7 +106,7 @@ final class PushOnIslandTests: XCTestCase {
         XCTAssertEqual(push.memory.records.count, 1)
         island.press(screen.up!.buttons[0])
         XCTAssertNil(screen.up)
-        XCTAssertEqual(commands, [.startSession(minutes: 45)])
+        XCTAssertEqual(commands, [.startWithMusic(minutes: 45)])
         XCTAssertEqual(push.memory.records.map(\.used), [true])
         await pass(2, working: true, elsewhere: true)
         XCTAssertEqual(push.memory.records.map(\.back), [true])

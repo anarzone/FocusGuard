@@ -28,6 +28,32 @@ final class FocusMusicTests: XCTestCase {
         XCTAssertNil(SpotifyLink.webURL(for: "lofi"))
     }
 
+    // MARK: - "45 min with your music"
+
+    private func music(_ uris: [String], selected: String?) throws -> FocusMusic {
+        let suite = "FocusMusicTests-\(UUID().uuidString)", defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
+        defaults.set(try JSONEncoder().encode(uris.map { SavedPlaylist(uri: $0, title: $0, imageURL: nil) }), forKey: SettingsKeys.Music.playlists)
+        defaults.set(selected, forKey: SettingsKeys.Music.selected)
+        return FocusMusic(defaults: defaults)
+    }
+
+    /// Apple Music is on every Mac, so these count as playable.
+    func testWithYourMusicMeansTheSessionsPlaylistOrTheOneSavedLast() throws {
+        let first = "applemusic:playlist:1", last = "applemusic:playlist:2"
+        XCTAssertEqual(try music([first, last], selected: first).asked?.uri, first)
+        XCTAssertEqual(try music([first, last], selected: nil).asked?.uri, last, "None picked for sessions: a saved one is still their music")
+        XCTAssertNil(try music([], selected: nil).asked, "Then the button doesn't promise any")
+    }
+
+    func testWhatAlreadyPlaysStays() async throws {
+        let focus = try music(["applemusic:playlist:1"], selected: nil)
+        focus.isPlaying = { _ in true }
+        await focus.playAsAsked()
+        XCTAssertFalse(focus.sessionOwnsPlayback, "So ending the session doesn't pause it either")
+        XCTAssertNil(focus.player(for: .appleMusic).lastStartedURI)
+    }
+
     // MARK: - Reading Spotify
 
     func testReadsTheCurrentTrack() throws {

@@ -110,7 +110,7 @@ final class IslandRecents {
         switch command {
         case .openToday, .openPlans, .openAnalyzer, .openYourWeek:
             return button
-        case .startSession, .takeBreak, .startFromOffer:
+        case .startSession, .startWithMusic, .takeBreak, .startFromOffer:
             return !busy && now < item.expires ? button : nil
         case .planSessions(let slots):
             // Past the morning, the afternoon's slots are still worth planning.

@@ -631,7 +631,7 @@ final class IslandTests: XCTestCase {
             (.sessionFinished, { self.presenter.presentSessionComplete(name: "Run", minutes: 50, focusPercent: 88, zoneMinutes: 34, breakMinutes: 10) },
              [.takeBreak(minutes: 10), .startSession(minutes: 50)]),
             (.breakOver, { self.presenter.presentBreakOver() }, [.startSession(minutes: 50), .takeBreak(minutes: 5)]),
-            (.push, { self.presenter.presentPush(PushLine(kind: .soFar, title: "2h done, 2h to go.", body: "x"), minutes: 45, withMusic: true, place: "reddit.com", fill: 0.5) }, [.startSession(minutes: 45), nil]),
+            (.push, { self.presenter.presentPush(PushLine(kind: .soFar, title: "2h done, 2h to go.", body: "x"), minutes: 45, withMusic: true, place: "reddit.com", fill: 0.5) }, [.startWithMusic(minutes: 45), nil]),
             (.limit, { self.presenter.presentLimitWarning(name: "reddit.com", minutesLeft: 5, minutesToday: 30) }, [.openToday, nil]),
             (.morningPlan, { self.presenter.presentMorningPlan(plan) }, [.planSessions([slot]), nil]),
             (.plannedSession, { self.presenter.presentPlannedSession(at: slot, minutes: 25) },

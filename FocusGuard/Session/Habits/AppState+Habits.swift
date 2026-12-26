@@ -105,6 +105,9 @@ extension AppState {
             startBreak(durationMinutes: min(max(minutes, FocusActions.breakRange.lowerBound), FocusActions.breakRange.upperBound))
         case .startSession(let minutes):
             actions.start(minutes: minutes, now: now)
+        case .startWithMusic(let minutes):
+            guard case .started = actions.start(minutes: minutes, now: now), FeatureFlags.music else { return }
+            Task { await music.playAsAsked() }
         case .startFromOffer(let since, let minutes):
             actions.start(minutes: minutes, startedAt: habits.takeAutoStartOffer(since: since), now: now)
         case .snoozeAutoStart:
