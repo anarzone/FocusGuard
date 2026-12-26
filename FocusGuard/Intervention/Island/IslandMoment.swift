@@ -4,14 +4,14 @@ import SwiftUI
 /// What the island is showing. The order is `IslandRules.rank`'s.
 enum IslandKind: String, CaseIterable, Codable {
     case drift, wait, limit, sessionFinished, pickUp, plannedSession, breakOver
-    case autoStart, driftPrompt, morningPlan, wrapUp, weekReady, reminder, trial
+    case autoStart, push, morningPlan, wrapUp, weekReady, reminder, trial
     case sample
 
     /// About this moment only: once seen, it never comes back, even when
     /// something else pushed it off the island or a quiet time held it.
     var isMomentary: Bool {
         switch self {
-        case .wait, .autoStart, .driftPrompt: return true
+        case .wait, .autoStart, .push: return true
         default: return false
         }
     }
@@ -20,7 +20,7 @@ enum IslandKind: String, CaseIterable, Codable {
     /// the others keep away for a while (`IslandRules.betweenSuggestions`).
     var isSuggestion: Bool {
         switch self {
-        case .wait, .autoStart, .driftPrompt, .pickUp: return true
+        case .wait, .autoStart, .push, .pickUp: return true
         default: return false
         }
     }
@@ -30,7 +30,7 @@ enum IslandKind: String, CaseIterable, Codable {
     /// an offer counts from a stretch of work the relaunch ended.
     var survivesRelaunch: Bool {
         switch self {
-        case .drift, .wait, .pickUp, .autoStart, .sample: return false
+        case .drift, .wait, .pickUp, .autoStart, .push, .sample: return false
         default: return true
         }
     }

@@ -28,14 +28,18 @@ struct IslandLearning: Codable, Equatable, Sendable {
 
     static let restAfter = 4
     static let pauseAfter = 8
+    /// Once a day at most as it is, so half as many say enough.
+    static let pushPauseAfter = 4
     static let probationMisses = 2
     static let pauseDays = 14
     static let longPauseDays = 30
 
+    static func pauseAfter(_ kind: IslandKind) -> Int { kind == .push ? pushPauseAfter : pauseAfter }
+
     /// The kinds that learn. The rest always show.
     static func learns(_ kind: IslandKind) -> Bool {
         switch kind {
-        case .autoStart, .driftPrompt, .pickUp, .plannedSession, .morningPlan, .wrapUp, .weekReady: return true
+        case .autoStart, .push, .pickUp, .plannedSession, .morningPlan, .wrapUp, .weekReady: return true
         case .drift, .wait, .limit, .sessionFinished, .breakOver, .reminder, .trial, .sample: return false
         }
     }
@@ -87,7 +91,7 @@ struct IslandLearning: Codable, Equatable, Sendable {
         let before = state(kind, now: now)
         var entry = entries[kind.rawValue] ?? Entry()
         entry.streak += 1
-        let limit = entry.onProbation ? Self.probationMisses : Self.pauseAfter
+        let limit = entry.onProbation ? Self.probationMisses : Self.pauseAfter(kind)
         if entry.streak >= limit {
             let days = entry.onProbation ? Self.longPauseDays : Self.pauseDays
             entry.pausedUntil = calendar.date(byAdding: .day, value: days, to: calendar.startOfDay(for: now))

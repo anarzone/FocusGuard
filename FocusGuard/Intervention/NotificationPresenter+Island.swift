@@ -91,12 +91,13 @@ extension NotificationPresenter {
         String(localized: "island.drifting", defaultValue: "Drifting?", comment: "On the small island, beside the site's name. Keep it short: 75 points at most")
     }
 
-    func driftPromptMoment(host: String) -> IslandMoment {
-        IslandMoment(kind: .driftPrompt, key: "driftPrompt-\(host)", pillName: host, pillValue: Self.driftingPillValue,
-                     kicker: String(localized: "A few visits this hour"),
-                     title: String(localized: "Drifting to \(host)?"),
-                     body: String(localized: "A short session might help."),
-                     tone: .attention, fill: 0.6)
+    /// The ring is how much of the goal is done.
+    func pushMoment(_ line: PushLine, place: String?, fill: Double) -> IslandMoment {
+        IslandMoment(kind: .push, key: "push",
+                     pillName: place ?? String(localized: "Your day"),
+                     pillValue: String(localized: "\(Int(PushRules.after / 60)) min", comment: "Compact minutes"),
+                     kicker: String(localized: "Your day"), title: line.title, body: line.body,
+                     fill: fill, startsOpen: true)
     }
 
     func limitMoment(name: String, minutesLeft: Int, used: Int, minutesToday: Int, recentTitle: String, now: Date = .now) -> IslandMoment {

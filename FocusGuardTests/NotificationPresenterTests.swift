@@ -33,7 +33,7 @@ final class NotificationPresenterTests: XCTestCase {
         presenter.presentDistractionWarning(appName: "Safari", currentURL: "https://youtube.com")
         presenter.presentSessionComplete(name: "Steady Run", minutes: 42, focusPercent: 84, zoneMinutes: 30, breakMinutes: 10)
         presenter.presentBreakOver()
-        presenter.presentDriftPrompt(host: "youtube.com")
+        presenter.presentPush(PushLine(kind: .soFar, title: "2h done, 2h to go.", body: "You've been on youtube.com for 10 minutes."), minutes: 45, withMusic: false, place: "youtube.com", fill: 0.5)
         presenter.presentLimitWarning(name: "youtube.com", minutesLeft: 5, minutesToday: 30)
         presenter.presentEveningWrapUp(EveningWrapUp(focusedMinutes: 200, goalMinutes: 240, streak: 0, best: nil, tomorrowStart: nil))
         presenter.presentAutoStartOffer(AutoStartOffer(since: Date().addingTimeInterval(-300), appNames: ["Xcode"], bundleId: nil))
@@ -172,6 +172,6 @@ final class NotificationPresenterTests: XCTestCase {
     func testCategoryIdentifiersKeepTheirKind() {
         sendEverything()
         let kinds = sent.compactMap { NotificationCategory(identifier: $0.content.categoryIdentifier) }
-        XCTAssertEqual(kinds, [.nudge, .sessionComplete, .breakOver, .driftPrompt, .limit, .wrapUp, .autoStart, .trialEnding])
+        XCTAssertEqual(kinds, [.nudge, .sessionComplete, .breakOver, .push, .limit, .wrapUp, .autoStart, .trialEnding])
     }
 }

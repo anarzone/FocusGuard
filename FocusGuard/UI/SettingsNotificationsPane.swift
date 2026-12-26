@@ -9,6 +9,7 @@ struct SettingsNotificationsPane: View {
     @AppStorage(SettingsKeys.showNotifications) private var allowed = true
     @AppStorage(SettingsKeys.Escalation.notificationsEnabled) private var nudges = true
     @AppStorage(HabitSettings.meetingAwareness) private var quietInCalls = true
+    @AppStorage(HabitSettings.push) private var push = true
     @AppStorage(HabitSettings.autoStartOffer) private var autoStartOffer = false
     @AppStorage(HabitSettings.morningPlan) private var morningPlan = false
     @AppStorage(HabitSettings.eveningWrapUp) private var eveningWrapUp = false
@@ -30,6 +31,10 @@ struct SettingsNotificationsPane: View {
             }
             .disabled(!allowed)
             SettingsSection(String(localized: "Your day")) {
+                SettingsToggle(title: String(localized: "A push when you drift off", comment: "Settings: one card a day, after ten minutes on distractions"),
+                               detail: PushWords.settings(appState.push.memory, without: appState.push.memory.without(appState.day?.known.days ?? []), now: .now),
+                               isOn: $push)
+                SettingsDivider()
                 SettingsToggle(title: String(localized: "Morning plan"),
                                detail: String(localized: "A \(Self.hour(HabitSchedule.morningHours.lowerBound)) notification with free slots for today's sessions"),
                                isOn: $morningPlan)

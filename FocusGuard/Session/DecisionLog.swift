@@ -27,6 +27,9 @@ final class DecisionLog {
         /// The day's rules, once a day: how many days and stretches they
         /// read, and how often each was right (`RidgeReport.logLine`).
         case rules
+        /// The one push a day: shown or kept to itself and why, and whether
+        /// they were back at work ten minutes later.
+        case push
     }
 
     struct Entry: Codable, Equatable {

@@ -11,9 +11,12 @@ enum PickUpSettings {
     /// "Forget my last places": nothing from before this counts.
     static let forgetBefore = "pickUp.forgetBefore"
 
-    /// Everything's on until it's switched off.
+    /// The cards that come by themselves: off until they're wanted. The log
+    /// showed them put off or closed 33 times for 3 seen.
+    static let offByDefault = [afterCall, afterAway, afterDrift]
+
     static func isOn(_ key: String, _ defaults: UserDefaults = .standard) -> Bool {
-        defaults.object(forKey: key) as? Bool ?? true
+        defaults.object(forKey: key) as? Bool ?? !offByDefault.contains(key)
     }
 
     static func bringBackCount(_ defaults: UserDefaults = .standard) -> Int {

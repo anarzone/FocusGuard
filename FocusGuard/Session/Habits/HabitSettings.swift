@@ -11,6 +11,8 @@ enum HabitSettings {
     static let fridayWeek = "habits.fridayWeek.enabled"
     /// "You've been in Xcode 5 minutes. Start a session?"
     static let autoStartOffer = "habits.autoStartOffer.enabled"
+    /// One line after ten minutes on distractions (`PushRules`).
+    static let push = "habits.push.enabled"
     /// Calls count as neutral, and nudges wait until the call ends.
     static let meetingAwareness = "habits.meetingAwareness.enabled"
     /// The hour the morning plan starts going out; missing means 09:00.

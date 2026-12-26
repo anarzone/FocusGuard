@@ -22,7 +22,8 @@ final class AppState {
     /// Daily limits on sites and apps, counted all day.
     let limits: DailyLimitsEngine
     let calendarAutostart: CalendarAutostartCoordinator
-    let patternDetector: PatternDetector
+    /// The one push a day, outside sessions.
+    let push: PushCoordinator
     let breakManager: BreakManager
     let breakOverlay: BreakOverlayController
     /// Morning plan, evening wrap-up, auto-start offers, calls.
@@ -122,7 +123,7 @@ final class AppState {
         self.escalationEngine = engine
         self.limits = limits
         self.calendarAutostart = CalendarAutostartCoordinator(sessionManager: manager)
-        self.patternDetector = PatternDetector(presenter: presenter)
+        self.push = PushCoordinator(defaults: UITestMode.defaults)
         let breaks = BreakManager()
         self.breakManager = breaks
         self.breakOverlay = BreakOverlayController()
@@ -183,8 +184,8 @@ final class AppState {
                 let inActiveSession = manager?.currentSession != nil
                     && manager?.currentSession?.pausedAt == nil
                 let onBreak = self?.breakManager.isOnBreak ?? false
-                // EscalationEngine + PatternDetector stay silent during a
-                // break — interruptions defeat the point.
+                // EscalationEngine stays silent during a break —
+                // interruptions defeat the point.
                 // Time in FocusGuard's own windows never counts as drift:
                 // the engine sees a neutral moment, which resets any streak.
                 let observed = tracker?.isFrontmostSelf == true ? snap.asNeutral(at: .now) : snap.observed(at: .now)
@@ -194,10 +195,9 @@ final class AppState {
                 if tracker?.isFrontmostSelf == true, case .drift = blockOverlay?.current?.reason { behindDriftBlock = true }
                 if !onBreak {
                     if !behindDriftBlock { engine?.observe(snapshot: observed, isInSession: inActiveSession) }
-                    self?.patternDetector.observe(snapshot: observed, isInSession: inActiveSession,
-                                                  whileToolWorks: self?.waits.isWaiting ?? false)
                 }
             }
+            if let self, !UITestMode.isOn { self.push.observe(self.pushMoment()) }
             self?.habits.tick()
             self?.integrations.tick()
             self?.maybeAutoPauseOrResume()
@@ -304,6 +304,7 @@ final class AppState {
             wireIntegrations()
             if FeatureFlags.pickUp { wirePickUp(opener: pickUpOpener) }
             if FeatureFlags.waits { wireWaits() }
+            wirePush()
             tracker.start()
             bridge.start(appState: self)
         }
@@ -373,11 +374,8 @@ final class AppState {
             return
         }
         refreshingDay = true
-        let runs = WaitLog.shared.runs, waits = WaitLog.shared.records, memory = RidgeMemory.load()
-        // Something the user said is neither, anywhere, isn't asked about again.
-        let settled = memory.leftAlone.union(userRules().filter { $0.classification == .neutral }.map(\.pattern))
         Task {
-            let report = await stats.ridge(now: now, runs: runs, waits: waits, leftAlone: settled, mayAsk: memory.mayAsk(now: now))
+            let report = await readDay(now: now)
             if day != report { day = report }
             refreshingDay = false
             if refreshesDayAgain {
@@ -385,6 +383,14 @@ final class AppState {
                 refreshDay(force: true)
             }
         }
+    }
+
+    /// The user's day up to `now`, read afresh.
+    func readDay(now: Date) async -> RidgeReport {
+        let runs = WaitLog.shared.runs, waits = WaitLog.shared.records, memory = RidgeMemory.load()
+        // Something the user said is neither, anywhere, isn't asked about again.
+        let settled = memory.leftAlone.union(userRules().filter { $0.classification == .neutral }.map(\.pattern))
+        return await stats.ridge(now: now, runs: runs, waits: waits, leftAlone: settled, mayAsk: memory.mayAsk(now: now))
     }
 
     /// Once a day, how the day's rules do on the real days, as counts in the
