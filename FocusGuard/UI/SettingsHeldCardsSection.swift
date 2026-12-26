@@ -5,7 +5,6 @@ enum HeldCardsCopy {
     static func name(_ kind: IslandKind) -> String {
         switch kind {
         case .autoStart:      return String(localized: "Offers to start a session", comment: "Settings, cards you let pass: a kind of card")
-        case .push:           return String(localized: "A push when you drift off", comment: "Settings: one card a day, after ten minutes on distractions")
         case .pickUp:         return String(localized: "Back to where you were", comment: "Settings, cards you let pass: a kind of card")
         case .plannedSession: return String(localized: "Planned sessions", comment: "Settings, cards you let pass: a kind of card")
         case .morningPlan:    return String(localized: "Morning plan", comment: "Settings, cards you let pass: a kind of card")

@@ -12,22 +12,38 @@ final class PushCoordinator {
         /// In a session, on a break or in a call: other rules hold there.
         var isElsewhere = false
         var toolWorks = false
+        /// Someone touched the Mac just now, or a video plays.
+        var isPresent = true
+
+        var isRight: Bool { place != nil && !isElsewhere && !toolWorks && isPresent }
     }
 
+    enum Outcome { case shown, waiting, tooSoon, notAllowed }
+
     var readDay: (Date) async -> RidgeReport? = { _ in nil }
+    /// How it went before there were pushes, up to today.
+    var readBefore: (Date) async -> PushTally? = { _ in nil }
     var goal: (Date) -> TimeInterval = { FocusGoal.seconds(on: $0) }
     var isDayOff: (Date) -> Bool = { !StreakCalculator.counts($0) }
-    /// Offers the card. `shown` is called when it's really on screen.
-    var present: (PushLine, _ minutes: Int, _ fill: Double) -> Void = { _, _, _ in }
+    /// The length to offer. Nil: a meeting is about to start.
+    var length: (RidgeKnown, Date) -> Int? = { known, _ in known.suggestion().minutes }
+    /// Things may have changed while the day was read.
+    var currentMoment: () -> Moment?  = { nil }
+    var present: (PushLine, _ place: String?, _ minutes: Int, _ fill: Double) -> Outcome = { _, _, _, _ in .notAllowed }
+    var withdraw: () -> Void = {}
     var log: (String, String?) -> Void = { DecisionLog.shared.record(.push, $0, detail: $1) }
 
     private(set) var memory: PushMemory
     private let defaults: UserDefaults
     private var watcher = PushWatcher()
+    private var nextTry: Date = .distantPast
+    private var isConsidering = false
     /// Offered, not on screen yet.
-    private var offered: (line: PushLine.Kind, day: Date, without: PushHistory)?
-    /// On screen or just answered: whether they get back to work is being watched.
-    private var judging: (until: Date, worked: TimeInterval, last: Date, without: PushHistory)?
+    private var offered: (line: PushLine.Kind, day: String)?
+    /// Offered or on screen, not answered.
+    private var isOut = false
+    /// Whether they get back to work is being watched.
+    private var judging: (until: Date, worked: TimeInterval, last: Date, wasAtWork: Bool)?
     /// The read after a long drift, for tests to wait on.
     private(set) var considering: Task<Void, Never>?
 
@@ -46,39 +62,70 @@ final class PushCoordinator {
 
     func observe(_ moment: Moment) {
         judge(moment)
+        // Back at it, or a session began: there's nothing left to say.
+        if isOut, moment.isAtWork || moment.isElsewhere {
+            isOut = false
+            offered = nil
+            withdraw()
+        }
         guard HabitSettings.isOn(HabitSettings.push, defaults), !moment.isElsewhere else { return watcher.reset() }
-        guard let drift = watcher.observe(moment.place, at: moment.now) else { return }
-        considering = Task { await consider(drift, moment) }
+        guard let drift = watcher.observe(moment.place, at: moment.now), moment.isRight, moment.now >= nextTry, !isConsidering else { return }
+        isConsidering = true
+        considering = Task {
+            await consider(drift, moment.now)
+            isConsidering = false
+        }
     }
 
-    private func consider(_ drift: PushWatcher.Drift, _ moment: Moment) async {
-        guard let report = await readDay(moment.now) else { return }
-        let goal = goal(report.today.day), day = report.today.day
-        if let silence = PushRules.silence(report, goal: goal, memory: memory, toolWorks: moment.toolWorks, isDayOff: isDayOff(day), now: moment.now) {
+    private func consider(_ drift: PushWatcher.Drift, _ now: Date) async {
+        nextTry = now.addingTimeInterval(PushRules.retry)
+        guard let report = await readDay(now) else { return }
+        // A session, a tool or work itself may have come up while it read.
+        guard currentMoment()?.isRight ?? true else { return nextTry = now.addingTimeInterval(PushRules.gap) }
+        let goal = goal(report.today.day)
+        if let silence = PushRules.silence(report, goal: goal, memory: memory, isDayOff: isDayOff(report.today.day), now: now) {
+            watcher.finish()
             return log("silent", silence.rawValue)
         }
-        let without = memory.without(report.known.days)
-        guard memory.helps(without: without) else {
-            memory.rest(from: moment.now)
-            memory.save(defaults)
-            return log("rests", nil)
+        guard let minutes = length(report.known, now) else { return }
+        let line = PushLine.choose(report, goal: goal, drift: drift, last: memory.records.last?.line, now: now)
+        offered = (line.kind, HabitFormat.dayKey(report.today.day))
+        isOut = true
+        switch present(line, drift.place, minutes, min(1, report.today.worked / goal)) {
+        case .shown:
+            watcher.finish()
+            shown(at: now)
+        case .waiting:
+            watcher.finish()
+        case .tooSoon:
+            (offered, isOut) = (nil, false)
+        case .notAllowed:
+            (offered, isOut) = (nil, false)
+            watcher.finish()
+            log("silent", PushRules.Silence.notAllowed.rawValue)
         }
-        let line = PushLine.choose(report, goal: goal, place: drift.place, last: memory.records.last?.line, now: moment.now)
-        offered = (line.kind, day, without)
-        present(line, report.known.suggestion().minutes, min(1, report.today.worked / goal))
     }
 
     /// It's on screen.
     func shown(at now: Date) {
         guard let offered else { return }
         self.offered = nil
+        let isFirst = memory.records.isEmpty
         memory.records.append(.init(day: offered.day, at: now, line: offered.line))
         memory.save(defaults)
-        judging = (now.addingTimeInterval(PushRules.backWithin), 0, now, offered.without)
+        judging = (now.addingTimeInterval(PushRules.backWithin), 0, now, false)
         log("shown", offered.line.rawValue)
+        if isFirst, memory.before == nil { Task { await noteBefore(now) } }
+    }
+
+    private func noteBefore(_ now: Date) async {
+        guard let before = await readBefore(now), memory.before == nil else { return }
+        memory.before = before
+        memory.save(defaults)
     }
 
     func answered(used: Bool) {
+        isOut = false
         guard used, let last = memory.records.indices.last else { return }
         memory.records[last].used = true
         memory.save(defaults)
@@ -87,17 +134,24 @@ final class PushCoordinator {
     /// A minute of work within ten minutes is being back at it, pressed or not.
     private func judge(_ moment: Moment) {
         guard var going = judging else { return }
-        // The tracker may look seldom; what's between two far looks isn't known.
-        if moment.isAtWork { going.worked += min(moment.now.timeIntervalSince(going.last), PushRules.gap) }
+        // Only between two looks that both found work: what a sleeping Mac or
+        // a glance leaves in between isn't known to be any.
+        let step = min(moment.now, going.until).timeIntervalSince(going.last)
+        if moment.isAtWork, going.wasAtWork, step > 0, moment.now.timeIntervalSince(going.last) <= PushRules.gap { going.worked += step }
         going.last = moment.now
+        going.wasAtWork = moment.isAtWork
         judging = going
         let isBack = going.worked >= PushRules.backWork
         guard isBack || moment.now >= going.until else { return }
         judging = nil
         guard let last = memory.records.indices.last else { return }
         memory.records[last].back = isBack
-        memory.save(defaults)
         log(isBack ? "back" : "notBack", memory.records[last].line.rawValue)
+        if let why = memory.needsRest {
+            memory.rest(why, from: moment.now)
+            log("rests", why.rawValue)
+        }
+        memory.save(defaults)
     }
 
     /// "Erase all data".
@@ -107,5 +161,6 @@ final class PushCoordinator {
         watcher.reset()
         offered = nil
         judging = nil
+        isOut = false
     }
 }

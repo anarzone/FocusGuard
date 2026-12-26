@@ -13,25 +13,30 @@ enum PushRules {
     /// Back at it: this much work within this long.
     static let backWork: TimeInterval = 60
     static let backWithin: TimeInterval = 10 * 60
-    /// One place names the run when most of it was there.
-    static let mostly = 0.6
-    /// Pushes to judge it by, and long drifts without one to judge against.
+    /// One place names the run when nearly all of it was there.
+    static let nearlyAll = 0.9
+    /// Nobody to speak to: no input for this long, and no video keeping the screen awake.
+    static let present: TimeInterval = 60
+    /// Something stood in the way: this long before the same drift is looked at again.
+    static let retry: TimeInterval = 5 * 60
+    /// Pushes to judge it by, and long drifts from before it to judge against.
     static let enough = 8
-    static let enoughWithout = 5
-    /// No better than saying nothing: how long it then says nothing.
+    static let enoughBefore = 5
+    /// In a row with no answer and no way back to work.
+    static let letGo = 4
     static let restDays = 30
+    static let letGoRestDays = 14
     /// Close enough to the goal for that to be the thing to say.
     static let nearGoal: TimeInterval = 90 * 60
 
-    /// Why it stays quiet, for the log.
+    /// Why it stays quiet for the rest of a drift, for the log.
     enum Silence: String {
-        case off, resting, alreadyToday, goalReached, dayOff, late, toolWorks
+        case resting, alreadyToday, goalReached, dayOff, late, notAllowed
     }
 
-    static func silence(_ report: RidgeReport, goal: TimeInterval, memory: PushMemory, toolWorks: Bool, isDayOff: Bool, now: Date) -> Silence? {
+    static func silence(_ report: RidgeReport, goal: TimeInterval, memory: PushMemory, isDayOff: Bool, now: Date) -> Silence? {
         if let until = memory.restsUntil, now < until { return .resting }
-        if memory.records.contains(where: { $0.day == report.today.day }) { return .alreadyToday }
-        if toolWorks { return .toolWorks }
+        if memory.records.last?.day == HabitFormat.dayKey(report.today.day) { return .alreadyToday }
         if isDayOff { return .dayOff }
         if goal <= 0 || report.today.worked >= goal { return .goalReached }
         // Past the hours they ever work at, the day is over, goal or not.
@@ -40,64 +45,81 @@ enum PushRules {
     }
 }
 
-/// Follows a run of distractions as it happens, and says once when it's long.
+/// Follows a run of distractions as it happens.
 struct PushWatcher {
     struct Drift: Equatable {
-        let since: Date
-        /// "x.com", when most of it was there.
+        let minutes: Int
+        /// "x.com", when it was nearly all there and still is.
         let place: String?
     }
 
     private var since: Date?
     private var last: Date?
     private var places: [String: TimeInterval] = [:]
-    private var isTold = false
+    private var isDone = false
 
+    /// Long enough, at every look until `finish`.
     /// - Parameter place: the distraction in front, "" for one that isn't to be named. Nil: something else is.
     mutating func observe(_ place: String?, at now: Date) -> Drift? {
-        if let last, now.timeIntervalSince(last) > PushRules.gap { reset() }
+        if let last, now.timeIntervalSince(last) > PushRules.gap { self = PushWatcher() }
         guard let place else { return nil }
         places[place, default: 0] += last.map { now.timeIntervalSince($0) } ?? 0
         last = now
-        let start = since ?? now
+        let start = since ?? now, length = now.timeIntervalSince(start)
         since = start
-        guard !isTold, now.timeIntervalSince(start) >= PushRules.after else { return nil }
-        isTold = true
-        let top = places.max { $0.value < $1.value }, all = places.values.reduce(0, +)
-        return Drift(since: start, place: top.flatMap { $0.value >= all * PushRules.mostly && !$0.key.isEmpty ? $0.key : nil })
+        guard !isDone, length >= PushRules.after else { return nil }
+        return Drift(minutes: Int(length / 60), place: !place.isEmpty && (places[place] ?? 0) >= length * PushRules.nearlyAll ? place : nil)
     }
 
+    /// Nothing more to say about this run.
+    mutating func finish() { isDone = true }
     mutating func reset() { self = PushWatcher() }
 }
 
-/// Long drifts on a day, and how many of them ended in work by themselves:
-/// what a push has to beat.
-struct PushHistory: Equatable, Sendable {
+/// A long drift on a past day, as the push would have met it.
+struct PushDrift: Equatable, Sendable {
+    /// From the day's start.
+    let at: TimeInterval
+    /// Time at work by then.
+    let worked: TimeInterval
+    let isBack: Bool
+
+    /// Where a tool was still working, it's the moment that ended, as the push waits for it too.
+    static func read(_ pieces: [RidgeInput.Piece], runs: [RidgeInput.Run]) -> [PushDrift] {
+        var spans: [(start: TimeInterval, end: TimeInterval)] = []
+        for piece in pieces where piece.kind == .distraction {
+            if let last = spans.last, piece.start - last.end <= PushRules.gap { spans[spans.count - 1].end = piece.end } else { spans.append((piece.start, piece.end)) }
+        }
+        let work = pieces.filter { $0.kind == .work }
+        return spans.compactMap { span in
+            var at = span.start + PushRules.after
+            while let run = runs.first(where: { $0.start <= at && $0.end > at }) { at = run.end }
+            guard at <= span.end else { return nil }
+            func worked(_ from: TimeInterval, _ to: TimeInterval) -> TimeInterval { RidgeMath.total(work) { max(0, min($0.end, to) - max($0.start, from)) } }
+            return PushDrift(at: at, worked: worked(0, at), isBack: worked(at, at + PushRules.backWithin) >= PushRules.backWork)
+        }
+    }
+}
+
+/// How often they went back to work, of how many times.
+struct PushTally: Codable, Equatable, Sendable {
     var times = 0
     var back = 0
+    var share: Double { times > 0 ? Double(back) / Double(times) : 0 }
 
-    static func + (a: PushHistory, b: PushHistory) -> PushHistory { PushHistory(times: a.times + b.times, back: a.back + b.back) }
-
-    static func read(_ pieces: [RidgeInput.Piece]) -> PushHistory {
-        var history = PushHistory(), run: (start: TimeInterval, end: TimeInterval)?, isCounted = false
-        for piece in pieces where piece.kind == .distraction {
-            if let going = run, piece.start - going.end <= PushRules.gap { run = (going.start, piece.end) } else { (run, isCounted) = ((piece.start, piece.end), false) }
-            guard let run, !isCounted, run.end - run.start >= PushRules.after else { continue }
-            isCounted = true
-            let from = run.start + PushRules.after, to = from + PushRules.backWithin
-            let worked = RidgeMath.total(pieces.filter { $0.kind == .work }) { max(0, min($0.end, to) - max($0.start, from)) }
-            history.times += 1
-            if worked >= PushRules.backWork { history.back += 1 }
-        }
-        return history
+    /// One a day at most, with the goal open and within the hours they work, as the push itself.
+    mutating func add(_ drifts: [PushDrift], goal: TimeInterval, until end: TimeInterval?) {
+        guard let first = drifts.first(where: { $0.worked < goal && $0.at <= end ?? .infinity }) else { return }
+        times += 1
+        if first.isBack { back += 1 }
     }
 }
 
 /// The pushes so far and what came of them.
 struct PushMemory: Codable, Equatable {
     struct Record: Codable, Equatable {
-        /// The user's own day.
-        let day: Date
+        /// The user's own day, "2026-12-26": the same one in any time zone.
+        let day: String
         let at: Date
         let line: PushLine.Kind
         /// They pressed Start.
@@ -106,28 +128,31 @@ struct PushMemory: Codable, Equatable {
         var back: Bool?
     }
 
+    enum Rest: String, Codable { case letGo, noHelp }
+
     var records: [Record] = []
     var restsUntil: Date?
+    var restsFor: Rest?
     /// After a rest it's judged afresh.
     var countsFrom: Date?
+    /// Before there were pushes: what it has to beat. Read once, at the first
+    /// one. Later days are no measure: the drifts left on them are the ones it kept quiet about.
+    var before: PushTally?
 
     var judged: [Record] { records.filter { $0.back != nil && $0.at >= countsFrom ?? .distantPast } }
-    var wentBack: Int { judged.filter { $0.back == true }.count }
+    var after: PushTally { PushTally(times: judged.count, back: judged.filter { $0.back == true }.count) }
 
-    /// Whether it does better than saying nothing. True until there's enough to tell.
-    func helps(without: PushHistory) -> Bool {
-        guard judged.count >= PushRules.enough, without.times >= PushRules.enoughWithout else { return true }
-        return Double(wentBack) / Double(judged.count) > Double(without.back) / Double(without.times)
+    /// Whether it should say nothing for a while, and why.
+    var needsRest: Rest? {
+        let last = judged.suffix(PushRules.letGo)
+        if last.count == PushRules.letGo, last.allSatisfy({ !$0.used && $0.back == false }) { return .letGo }
+        guard after.times >= PushRules.enough, let before, before.times >= PushRules.enoughBefore else { return nil }
+        return after.share > before.share ? nil : .noHelp
     }
 
-    /// Long drifts on days nothing was said.
-    func without(_ days: [RidgeDay]) -> PushHistory {
-        let said = Set(records.map(\.day))
-        return days.filter { !said.contains($0.day) }.reduce(PushHistory()) { $0 + $1.drifts }
-    }
-
-    mutating func rest(from now: Date, calendar: Calendar = .current) {
-        restsUntil = calendar.startOfDay(PushRules.restDays, from: now)
+    mutating func rest(_ why: Rest, from now: Date, calendar: Calendar = .current) {
+        restsUntil = calendar.startOfDay(why == .letGo ? PushRules.letGoRestDays : PushRules.restDays, from: now)
+        restsFor = why
         countsFrom = restsUntil
     }
 

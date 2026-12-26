@@ -19,19 +19,19 @@ struct PushLine: Equatable {
     let body: String
 
     /// - Parameters:
-    ///   - place: where the time went, when it was one place.
+    ///   - drift: how long, and where when it was one place.
     ///   - last: the kind said last time.
     ///   - clock: a date as a time of day.
-    static func choose(_ report: RidgeReport, goal: TimeInterval, place: String?, last: Kind?, now: Date, clock: (Date) -> String = { menuClock($0) }) -> PushLine {
-        let lines = Kind.allCases.compactMap { make($0, report, goal: goal, place: place, now: now, clock: clock) }
+    static func choose(_ report: RidgeReport, goal: TimeInterval, drift: PushWatcher.Drift, last: Kind?, now: Date, clock: (Date) -> String = { menuClock($0) }) -> PushLine {
+        let lines = Kind.allCases.compactMap { make($0, report, goal: goal, drift: drift, now: now, clock: clock) }
         return lines.first { $0.kind != last } ?? lines[0]
     }
 
     /// Nil when it isn't true today. `soFar` always is.
-    private static func make(_ kind: Kind, _ report: RidgeReport, goal: TimeInterval, place: String?, now: Date, clock: (Date) -> String) -> PushLine? {
-        let worked = report.today.worked, left = max(60, ((goal - worked) / 60).rounded(.up) * 60), minutes = Int(PushRules.after / 60)
-        let been = place.map { String(localized: "You've been on \($0) for \(minutes) minutes.", comment: "A site or an app, then minutes, always 10") }
-            ?? String(localized: "You've been on distractions for \(minutes) minutes.", comment: "Minutes, always 10")
+    private static func make(_ kind: Kind, _ report: RidgeReport, goal: TimeInterval, drift: PushWatcher.Drift, now: Date, clock: (Date) -> String) -> PushLine? {
+        let worked = report.today.worked, left = max(60, ((goal - worked) / 60).rounded(.up) * 60), minutes = drift.minutes
+        let been = drift.place.map { String(localized: "You've been on \($0) for \(minutes) minutes.", comment: "A site or an app, then minutes, 10 or more") }
+            ?? String(localized: "You've been on distractions for \(minutes) minutes.", comment: "Minutes, 10 or more")
         let toGo = DayPanelWords.duration(left)
         switch kind {
         case .nearGoal:

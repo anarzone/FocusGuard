@@ -114,8 +114,8 @@ struct RidgeDay: Equatable, Sendable {
     var sat: TimeInterval = 0
     var runs = 0
     var tries: [RidgeInput.Try] = []
-    /// Long runs of distractions, and how many ended in work by themselves.
-    var drifts = PushHistory()
+    /// Long runs of distractions, as the push goes by them.
+    var drifts: [PushDrift] = []
     /// For the picture.
     var trace = RidgeTrace()
 
@@ -163,7 +163,7 @@ extension RidgeDay {
         // One still going from the day before is that day's.
         day.runs = input.runs.filter { $0.start >= 0 }.count
         day.tries = input.tries
-        day.drifts = .read(input.pieces)
+        day.drifts = PushDrift.read(input.pieces, runs: input.runs)
         day.trace = .make(priced, runs: input.runs, until: input.until)
         return day
     }

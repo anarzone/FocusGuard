@@ -32,7 +32,7 @@ struct SettingsNotificationsPane: View {
             .disabled(!allowed)
             SettingsSection(String(localized: "Your day")) {
                 SettingsToggle(title: String(localized: "A push when you drift off", comment: "Settings: one card a day, after ten minutes on distractions"),
-                               detail: PushWords.settings(appState.push.memory, without: appState.push.memory.without(appState.day?.known.days ?? []), now: .now),
+                               detail: PushWords.settings(appState.push.memory, quietInCalls: quietInCalls, now: .now),
                                isOn: $push)
                 SettingsDivider()
                 SettingsToggle(title: String(localized: "Morning plan"),

@@ -92,12 +92,14 @@ extension NotificationPresenter {
     }
 
     /// The ring is how much of the goal is done.
-    func pushMoment(_ line: PushLine, place: String?, fill: Double) -> IslandMoment {
+    func pushMoment(_ line: PushLine, place: String?, minutes: Int, fill: Double) -> IslandMoment {
         IslandMoment(kind: .push, key: "push",
                      pillName: place ?? String(localized: "Your day"),
-                     pillValue: String(localized: "\(Int(PushRules.after / 60)) min", comment: "Compact minutes"),
+                     pillValue: String(localized: "\(minutes) min", comment: "Compact minutes"),
                      kicker: String(localized: "Your day"), title: line.title, body: line.body,
-                     fill: fill, startsOpen: true)
+                     fill: fill, startsOpen: true,
+                     // The title is about then: it would be wrong in the evening.
+                     recentTitle: String(localized: "\(minutes) minutes on distractions", comment: "In the menu's list of today's cards. Minutes, 10 or more"))
     }
 
     func limitMoment(name: String, minutesLeft: Int, used: Int, minutesToday: Int, recentTitle: String, now: Date = .now) -> IslandMoment {

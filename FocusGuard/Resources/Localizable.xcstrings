@@ -8897,6 +8897,23 @@
         }
       }
     },
+    "%lld minutes on distractions" : {
+      "comment" : "In the menu's list of today's cards. Minutes, 10 or more",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yayınmaya %lld dəqiqə"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Minuten bei Ablenkungen"
+          }
+        }
+      }
+    },
     "%lld minutes so far" : {
       "comment" : "Plural on minutes: 1 minute so far",
       "localizations" : {
@@ -15157,6 +15174,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vorher"
+          }
+        }
+      }
+    },
+    "Before there was a card: %lld of %lld." : {
+      "comment" : "Two counts: how often they went back to work by themselves",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kart olmayanda: %2$lld dəfədən %1$lld."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bevor es die Karte gab: %1$lld von %2$lld."
           }
         }
       }
@@ -26622,23 +26656,6 @@
         }
       }
     },
-    "It didn't get you back to work more often than saying nothing, so it rests until %@." : {
-      "comment" : "A date",
-      "localizations" : {
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kart sizi susmaqdan daha çox işə qaytarmadı, ona görə %@ tarixinədək dayanır."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sie hat dich nicht öfter zurück an die Arbeit gebracht als keine Karte. Deshalb pausiert sie bis %@."
-          }
-        }
-      }
-    },
     "It ends %lld in 10 of your stretches and counts as neither work nor a distraction. You're usually back in %@." : {
       "comment" : "A number out of 10, then a duration",
       "localizations" : {
@@ -34924,6 +34941,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine nach der anderen, die meistgenutzten zuerst. Jede Wahl korrigiert auch frühere Berichte."
+          }
+        }
+      }
+    },
+    "One card a day at most: after 10 minutes on distractions, while your goal is open. Never while a tool works or on a break." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gündə ən çoxu bir kart: hədəfiniz hələ tamamlanmayıbsa, 10 dəqiqə yayındıqdan sonra. Alət işləyərkən və ya fasilədə heç vaxt."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchstens eine Karte am Tag: nach 10 Minuten Ablenkung, solange dein Ziel offen ist. Nie, während ein Tool arbeitet oder in der Pause."
           }
         }
       }
@@ -46158,6 +46191,23 @@
         }
       }
     },
+    "The card didn't get you back to work more often than no card, so it rests until %@." : {
+      "comment" : "A date",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kart sizi kartsız vaxtdan daha çox işə qaytarmadı, ona görə %@ tarixinədək dayanır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Karte hat dich nicht öfter zurück an die Arbeit gebracht als keine Karte. Deshalb pausiert sie bis %@."
+          }
+        }
+      }
+    },
     "The card won’t call it a drift while %@ works either." : {
       "comment" : "Analyzer question: after the lead: the tool",
       "localizations" : {
@@ -52415,23 +52465,6 @@
         }
       }
     },
-    "Without a card: %lld of %lld." : {
-      "comment" : "Two counts: how often they went back to work by themselves",
-      "localizations" : {
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kartsız: %2$lld dəfədən %1$lld."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ohne Karte: %1$lld von %2$lld."
-          }
-        }
-      }
-    },
     "Work" : {
       "comment" : "What an app or a site is to the user. Column title and short button",
       "localizations" : {
@@ -53384,6 +53417,23 @@
         }
       }
     },
+    "You let the last %lld cards go by, so it rests until %@." : {
+      "comment" : "A count, always 4, then a date",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son %1$lld karta reaksiya vermədiniz, ona görə %2$@ tarixinədək dayanır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast die letzten %1$lld Karten verstreichen lassen. Deshalb pausiert sie bis %2$@."
+          }
+        }
+      }
+    },
     "You marked %lld of these as not a distraction. If that’s how you work, say so once and it stops counting here." : {
       "comment" : "Analyzer question: how many moments the user ruled out",
       "localizations" : {
@@ -54082,12 +54132,12 @@
       }
     },
     "You've been on %@ for %lld minutes." : {
-      "comment" : "A site or an app, then minutes, always 10",
+      "comment" : "A site or an app, then minutes, 10 or more",
       "localizations" : {
         "az" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$lld dəqiqədir %1$@ üzərindəsiniz."
+            "value" : "%2$lld dəqiqədir %1$@ açıqdır."
           }
         },
         "de" : {
@@ -54099,7 +54149,7 @@
       }
     },
     "You've been on distractions for %lld minutes." : {
-      "comment" : "Minutes, always 10",
+      "comment" : "Minutes, 10 or more",
       "localizations" : {
         "az" : {
           "stringUnit" : {

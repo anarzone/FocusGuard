@@ -92,6 +92,8 @@ class NotificationPresenter: DistractionNotifier, LimitNotifying {
         case sent
         /// On the island, which shows it when the time is right.
         case onIsland
+        /// The island won't show it: another card just did, or this kind keeps being let go by.
+        case held
     }
 
     /// The one place that decides how a notification shows: on the island,
@@ -105,8 +107,7 @@ class NotificationPresenter: DistractionNotifier, LimitNotifying {
         }
         var look = moment ?? reminderMoment(for: request)
         look.buttons = islandButtons(for: request) + look.buttons
-        island.post(look)
-        return .onIsland
+        return island.post(look) ? .onIsland : .held
     }
 
     func categoryActions(_ identifier: String) -> [UNNotificationAction] {
@@ -237,7 +238,7 @@ class NotificationPresenter: DistractionNotifier, LimitNotifying {
     /// The one push a day: a true line about the day, and a session one click away.
     /// - Parameter place: where they've been, for the small island. Nil: several.
     @discardableResult
-    func presentPush(_ line: PushLine, minutes: Int, withMusic: Bool, place: String?, fill: Double) -> Delivery {
+    func presentPush(_ line: PushLine, minutes: Int, withMusic: Bool, place: String?, driftMinutes: Int = 10, fill: Double) -> Delivery {
         let start = withMusic ? String(localized: "\(minutes) min with your music", comment: "Button: starts a session of that many minutes and the user's playlist")
             : String(localized: "Start \(minutes) minutes", comment: "Plural on minutes: 1 minute / 2 minutes")
         let request = Self.request(
@@ -245,7 +246,7 @@ class NotificationPresenter: DistractionNotifier, LimitNotifying {
             category: category(.push, [(.startSession, start), (.notToday, String(localized: "Not today"))]),
             info: [NotificationInfo.minutes: minutes]
         )
-        return deliver(request, as: .general, moment: pushMoment(line, place: place, fill: fill))
+        return deliver(request, as: .general, moment: pushMoment(line, place: place, minutes: driftMinutes, fill: fill))
     }
 
     /// A fair test finished: its result waits on My day.

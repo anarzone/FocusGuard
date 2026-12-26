@@ -11,6 +11,10 @@ final class PushTests: XCTestCase {
     private var minutes = 0
     private var logged: [String] = []
     private var report: RidgeReport?
+    /// What's going on once the day has been read. Nil: still the same.
+    private var current: PushCoordinator.Moment?
+    private var outcome = PushCoordinator.Outcome.shown
+    private var withdrawn = 0
 
     override func setUp() async throws {
         suite = "PushTests-\(UUID().uuidString)"
@@ -45,10 +49,13 @@ final class PushTests: XCTestCase {
         push.goal = { _ in 4 * 3600 }
         push.isDayOff = { _ in false }
         push.log = { [unowned self] outcome, detail in logged.append([outcome, detail].compactMap { $0 }.joined(separator: ":")) }
-        push.present = { [unowned self, unowned push] line, minutes, _ in
+        push.currentMoment = { [unowned self] in current }
+        push.withdraw = { [unowned self] in withdrawn += 1 }
+        push.present = { [unowned self] line, _, minutes, _ in
+            guard outcome == .shown else { return outcome }
             shown.append(line)
             self.minutes = minutes
-            push.shown(at: clock)
+            return .shown
         }
         return push
     }
@@ -56,10 +63,10 @@ final class PushTests: XCTestCase {
     private var clock = Date(timeIntervalSinceReferenceDate: 820_000_000)
 
     /// Lets `minutes` pass in 5-second looks.
-    private func pass(_ minutes: Double, _ push: PushCoordinator, on place: String? = nil, working: Bool = false, elsewhere: Bool = false, tool: Bool = false) async {
+    private func pass(_ minutes: Double, _ push: PushCoordinator, on place: String? = nil, working: Bool = false, elsewhere: Bool = false, tool: Bool = false, present: Bool = true) async {
         for _ in 0..<Int(minutes * 12) {
             clock += 5
-            push.observe(.init(now: clock, place: place, isAtWork: working, isElsewhere: elsewhere, toolWorks: tool))
+            push.observe(.init(now: clock, place: place, isAtWork: working, isElsewhere: elsewhere, toolWorks: tool, isPresent: present))
             await push.considering?.value
         }
     }
@@ -105,17 +112,16 @@ final class PushTests: XCTestCase {
 
     func testWhyItStaysQuiet() {
         let now = start, open = day(worked: 170)
-        func why(_ report: RidgeReport, memory: PushMemory = PushMemory(), tool: Bool = false, off: Bool = false) -> PushRules.Silence? {
-            PushRules.silence(report, goal: 4 * 3600, memory: memory, toolWorks: tool, isDayOff: off, now: now)
+        func why(_ report: RidgeReport, memory: PushMemory = PushMemory(), off: Bool = false) -> PushRules.Silence? {
+            PushRules.silence(report, goal: 4 * 3600, memory: memory, isDayOff: off, now: now)
         }
         XCTAssertNil(why(open))
         XCTAssertEqual(why(day(worked: 240)), .goalReached, "Rest is earned")
-        XCTAssertEqual(why(open, tool: true), .toolWorks)
         XCTAssertEqual(why(open, off: true), .dayOff)
         XCTAssertEqual(why(day(worked: 170, window: 3600...9 * 3600)), .late, "An hour after they ever work")
         XCTAssertNil(why(day(worked: 170, window: 3600...12 * 3600)))
         var memory = PushMemory()
-        memory.rest(from: now.addingTimeInterval(-86_400))
+        memory.rest(.noHelp, from: now.addingTimeInterval(-86_400))
         XCTAssertEqual(why(open, memory: memory), .resting)
     }
 
@@ -123,30 +129,81 @@ final class PushTests: XCTestCase {
 
     func testItSaysWhatIsTrueToday() {
         func line(_ worked: Double, last: PushLine.Kind? = nil, place: String? = "x.com") -> PushLine {
-            PushLine.choose(day(worked: worked), goal: 4 * 3600, place: place, last: last, now: start)
+            PushLine.choose(day(worked: worked), goal: 4 * 3600, drift: .init(minutes: 12, place: place), last: last, now: start)
         }
         XCTAssertEqual(line(170).title, "1h 10m and today's goal is done.")
-        XCTAssertEqual(line(170).body, "You've been on x.com for 10 minutes.")
-        XCTAssertEqual(line(170, place: nil).body, "You've been on distractions for 10 minutes.")
+        XCTAssertEqual(line(170).body, "You've been on x.com for 12 minutes.")
+        XCTAssertEqual(line(170, place: nil).body, "You've been on distractions for 12 minutes.")
         XCTAssertEqual(line(170, last: .nearGoal).title, "You did 2h 50m in one go today.", "Not the same twice in a row")
         XCTAssertEqual(line(20).title, "20m done, 3h 40m to go.")
         XCTAssertEqual(line(20, last: .soFar).title, "20m done, 3h 40m to go.", "Nothing else is true yet")
         XCTAssertEqual(line(0).title, "4h to your goal.")
     }
 
-    /// Two places, neither most of it: neither is named.
-    func testAPlaceIsNamedOnlyWhenItWasMostlyThat() {
-        var watcher = PushWatcher(), drift: PushWatcher.Drift?
-        for second in stride(from: 0.0, through: 620, by: 5) {
-            drift = watcher.observe(second < 310 ? "x.com" : "news.com", at: start.addingTimeInterval(second)) ?? drift
+    /// "On x.com for 10 minutes" has to be so: not when some of it was elsewhere, nor when something else is in front.
+    func testAPlaceIsNamedOnlyWhenItWasAllThere() {
+        func drift(_ place: (Double) -> String) -> PushWatcher.Drift? {
+            var watcher = PushWatcher(), drift: PushWatcher.Drift?
+            for second in stride(from: 0.0, through: 620, by: 5) { drift = watcher.observe(place(second), at: start.addingTimeInterval(second)) ?? drift }
+            return drift
         }
-        XCTAssertNotNil(drift)
-        XCTAssertNil(drift?.place)
-        watcher.reset()
-        drift = nil
-        for second in stride(from: 0.0, through: 620, by: 5) { drift = watcher.observe("", at: start.addingTimeInterval(second)) ?? drift }
-        XCTAssertNotNil(drift)
-        XCTAssertNil(drift?.place, "A private window has no name")
+        XCTAssertEqual(drift { _ in "x.com" }, .init(minutes: 10, place: "x.com"))
+        XCTAssertEqual(drift { $0 < 390 ? "x.com" : "news.com" }, .init(minutes: 10, place: nil), "6.5 minutes of it")
+        XCTAssertEqual(drift { $0 < 610 ? "x.com" : "news.com" }, .init(minutes: 10, place: nil), "It isn't there any more")
+        XCTAssertEqual(drift { _ in "" }, .init(minutes: 10, place: nil), "A private window has no name")
+    }
+
+    // MARK: The moment has to be right
+
+    /// A tool still working, or nobody there: it waits, and comes while the drift goes on.
+    func testWhatStandsInTheWayOnlyPutsItOff() async {
+        let push = make()
+        await pass(12, push, on: "x.com", tool: true)
+        await pass(1, push, on: "x.com", present: false)
+        XCTAssertEqual(shown, [])
+        await pass(1, push, on: "x.com")
+        XCTAssertEqual(shown.map(\.body), ["You've been on x.com for 13 minutes."])
+    }
+
+    /// Another card was just there: this one waits five minutes, rather than the whole drift being lost.
+    func testAnotherCardJustBeforeIt() async {
+        let push = make()
+        outcome = .tooSoon
+        await pass(11, push, on: "x.com")
+        outcome = .shown
+        await pass(3, push, on: "x.com")
+        XCTAssertEqual(shown, [])
+        await pass(2, push, on: "x.com")
+        XCTAssertEqual(shown.count, 1)
+        XCTAssertEqual(push.memory.records.count, 1)
+    }
+
+    func testAMomentThatChangedWhileItRead() async {
+        let push = make()
+        current = .init(now: clock, place: "x.com", isElsewhere: true)
+        await pass(11, push, on: "x.com")
+        current = .init(now: clock, place: nil, isAtWork: true)
+        await pass(3, push, on: "x.com")
+        XCTAssertEqual(shown, [], "A session began, or they went back to work")
+    }
+
+    /// Waiting behind a shared screen, or up: back at work, it goes away by itself.
+    func testItGoesOnceTheyreBackAtIt() async {
+        let push = make()
+        outcome = .waiting
+        await pass(10.5, push, on: "x.com")
+        await pass(0.2, push, working: true)
+        XCTAssertEqual(withdrawn, 1)
+        push.shown(at: clock)
+        XCTAssertTrue(push.memory.records.isEmpty, "It never came up, so the day still has its card")
+    }
+
+    func testOneADayInAnyTimeZone() {
+        var memory = PushMemory()
+        let today = day(worked: 170)
+        memory.records = [.init(day: HabitFormat.dayKey(today.today.day), at: start, line: .soFar)]
+        XCTAssertEqual(PushRules.silence(today, goal: 4 * 3600, memory: memory, isDayOff: false, now: start), .alreadyToday)
+        XCTAssertFalse(memory.records[0].day.isEmpty)
     }
 
     // MARK: Whether it helps
@@ -168,44 +225,101 @@ final class PushTests: XCTestCase {
         XCTAssertEqual(shown.map(\.kind), [.nearGoal, .longest])
     }
 
-    /// No better than saying nothing: it goes quiet for a month, then gets a fresh start.
-    func testItGoesQuietWhenItDoesntHelp() async {
-        var known = RidgeKnown()
-        // Six days with a long drift each; twice they went back by themselves.
-        known.days = (20..<26).map { back in
-            let date = Calendar.current.startOfDay(for: start.addingTimeInterval(-Double(back) * 86_400))
-            return .read(RidgeInput(day: date, pieces: pieces([(30, .work, "app.Editor"), (12, .distraction, "x.com"), (20, back < 22 ? .work : .neutral, "app.Other")])))
-        }
-        var memory = PushMemory()
-        XCTAssertEqual(memory.without(known.days), PushHistory(times: 6, back: 2))
-        for index in 0..<8 {
-            memory.records.append(.init(day: start.addingTimeInterval(-Double(index + 1) * 86_400), at: start.addingTimeInterval(-Double(index + 1) * 86_400), line: .soFar, back: index < 2))
-        }
-        XCTAssertFalse(memory.helps(without: PushHistory(times: 6, back: 2)), "2 of 8 against 2 of 6")
-        XCTAssertTrue(memory.helps(without: PushHistory(times: 20, back: 2)), "2 of 8 against 2 of 20")
-        XCTAssertTrue(memory.helps(without: PushHistory(times: 2, back: 2)), "Too little to hold it against")
-        memory.save(defaults)
-
+    /// A sleeping Mac, or six glances, is no work. It used to count as being back.
+    func testOnlyTimeReallyWorkedCounts() async {
         let push = make()
-        report = day(worked: 170, known: known)
         await pass(10.5, push, on: "x.com")
-        XCTAssertEqual(shown, [])
-        XCTAssertEqual(logged, ["rests"])
-        XCTAssertTrue(PushWords.settings(push.memory, without: PushHistory(), now: clock).contains("rests until"))
-        clock += Double(PushRules.restDays + 1) * 86_400
-        report = day(worked: 170, back: -PushRules.restDays - 1, known: known)
-        await pass(10.5, push, on: "x.com")
-        XCTAssertEqual(shown.count, 1, "Judged afresh after the rest")
+        clock += 180
+        push.observe(.init(now: clock, isAtWork: true))
+        XCTAssertNil(push.memory.records[0].back)
+        for _ in 0..<6 {
+            clock += 9
+            push.observe(.init(now: clock, place: "x.com"))
+            clock += 1
+            push.observe(.init(now: clock, isAtWork: true))
+        }
+        XCTAssertNil(push.memory.records[0].back)
+        clock += 11 * 3600
+        push.observe(.init(now: clock, isAtWork: true))
+        XCTAssertEqual(push.memory.records[0].back, false, "Work the next morning isn't within ten minutes")
     }
 
-    /// Kept in step with the rule itself: ten minutes in a row, back within ten.
+    private func records(_ back: [Bool], used: Bool = true) -> [PushMemory.Record] {
+        back.enumerated().map { .init(day: "day\($0.offset)", at: start.addingTimeInterval(Double($0.offset - 30) * 86_400), line: .soFar, used: used, back: $0.element) }
+    }
+
+    func testWhenItShouldRest() {
+        func rest(_ back: [Bool], used: Bool = true, before: PushTally?) -> PushMemory.Rest? {
+            PushMemory(records: records(back, used: used), before: before).needsRest
+        }
+        let two = [true, true] + [Bool](repeating: false, count: 6)
+        XCTAssertEqual(rest(two, before: PushTally(times: 6, back: 2)), .noHelp, "2 of 8 against 2 of 6")
+        XCTAssertNil(rest(two, before: PushTally(times: 20, back: 2)), "2 of 8 against 2 of 20")
+        XCTAssertNil(rest(two, before: PushTally(times: 3, back: 3)), "Too little to hold it against")
+        XCTAssertNil(rest(two, before: nil))
+        XCTAssertEqual(rest([true, false, false, false, false], used: false, before: nil), .letGo, "Four in a row")
+        XCTAssertNil(rest([false, false, true, false, false], used: false, before: nil))
+    }
+
+    func testItRestsAndThenGetsAFreshStart() async {
+        var memory = PushMemory(records: records([true] + [Bool](repeating: false, count: 6)), before: PushTally(times: 6, back: 2))
+        memory.save(defaults)
+        let push = make()
+        await pass(10.5, push, on: "x.com")
+        await pass(11, push, on: "x.com")
+        XCTAssertEqual(logged.suffix(2), ["notBack:nearGoal", "rests:noHelp"])
+        XCTAssertTrue(PushWords.settings(push.memory, quietInCalls: true, now: clock).contains("rests until"))
+        report = day(worked: 170, back: -5)
+        clock += 5 * 86_400
+        await pass(10.5, push, on: "x.com")
+        XCTAssertEqual(shown.count, 1)
+        clock += Double(PushRules.restDays) * 86_400
+        report = day(worked: 170, back: -PushRules.restDays - 5)
+        await pass(10.5, push, on: "x.com")
+        XCTAssertEqual(shown.count, 2)
+        memory = push.memory
+        XCTAssertNil(memory.needsRest, "Judged afresh")
+    }
+
+    /// Read once, at the first card. Later days only hold what it kept quiet about.
+    func testWhatItHasToBeatIsReadOnce() async {
+        let push = make()
+        var reads = 0
+        push.readBefore = { _ in
+            reads += 1
+            return PushTally(times: 16, back: 3)
+        }
+        await pass(10.5, push, on: "x.com")
+        await Task.yield()
+        XCTAssertEqual(push.memory.before, PushTally(times: 16, back: 3))
+        report = day(worked: 170, back: -1)
+        clock += 86_400
+        await pass(10.5, push, on: "x.com")
+        XCTAssertEqual(shown.count, 2)
+        XCTAssertEqual(reads, 1)
+    }
+
+    /// The past by the push's own rules: ten minutes in a row, no tool working, back within ten.
     func testLongDriftsOfAPastDay() {
-        func read(_ parts: [(Double, RidgeInput.Kind, String)]) -> PushHistory { .read(pieces(parts)) }
-        XCTAssertEqual(read([(9, .distraction, "x.com"), (20, .work, "e")]), PushHistory(), "Too short")
-        XCTAssertEqual(read([(6, .distraction, "x.com"), (0.5, .neutral, "chat"), (5, .distraction, "news.com"), (20, .work, "e")]), PushHistory(times: 1, back: 1))
-        XCTAssertEqual(read([(6, .distraction, "x.com"), (2, .work, "e"), (6, .distraction, "x.com")]), PushHistory(), "Not in a row")
-        XCTAssertEqual(read([(30, .distraction, "x.com"), (20, .work, "e")]), PushHistory(times: 1, back: 0), "Twenty minutes later")
-        XCTAssertEqual(read([(12, .distraction, "x.com"), (0.5, .work, "e"), (30, .neutral, "chat")]), PushHistory(times: 1, back: 0), "Half a minute isn't being back")
+        func read(_ parts: [(Double, RidgeInput.Kind, String)], runs: [RidgeInput.Run] = []) -> [Bool] { PushDrift.read(pieces(parts), runs: runs).map(\.isBack) }
+        let first: TimeInterval = 4 * 3600
+        XCTAssertEqual(read([(9, .distraction, "x.com"), (20, .work, "e")]), [], "Too short")
+        XCTAssertEqual(read([(6, .distraction, "x.com"), (0.5, .neutral, "chat"), (5, .distraction, "news.com"), (20, .work, "e")]), [true])
+        XCTAssertEqual(read([(6, .distraction, "x.com"), (2, .work, "e"), (6, .distraction, "x.com")]), [], "Not in a row")
+        XCTAssertEqual(read([(30, .distraction, "x.com"), (20, .work, "e")]), [false], "Twenty minutes later")
+        XCTAssertEqual(read([(12, .distraction, "x.com"), (0.5, .work, "e"), (30, .neutral, "chat")]), [false], "Half a minute isn't being back")
+        XCTAssertEqual(read([(12, .distraction, "x.com"), (20, .work, "e")], runs: [.init(start: first, seconds: 1800)]), [], "A tool worked all along")
+        XCTAssertEqual(read([(30, .distraction, "x.com"), (20, .work, "e")], runs: [.init(start: first, seconds: 1500)]), [true], "From when the tool was done")
+    }
+
+    /// Only what the push itself would have met: the first of a day, with the goal open, within their hours.
+    func testTheTallyCountsWhatThePushWouldHaveMet() {
+        var tally = PushTally()
+        func drift(_ hour: Double, worked: Double, back: Bool) -> PushDrift { .init(at: hour * 3600, worked: worked * 3600, isBack: back) }
+        tally.add([drift(8, worked: 2, back: true), drift(10, worked: 3, back: false)], goal: 4 * 3600, until: 18 * 3600)
+        tally.add([drift(14, worked: 5, back: false)], goal: 4 * 3600, until: 18 * 3600)
+        tally.add([drift(19, worked: 1, back: false)], goal: 4 * 3600, until: 18 * 3600)
+        XCTAssertEqual(tally, PushTally(times: 1, back: 1))
     }
 
     // MARK: Around it
@@ -217,14 +331,5 @@ final class PushTests: XCTestCase {
         defaults.set(true, forKey: HabitSettings.autoStartOffer)
         PushCoordinator.retireOlderCards(defaults)
         XCTAssertTrue(HabitSettings.isOn(HabitSettings.autoStartOffer, defaults), "Switched on again, it stays on")
-    }
-
-    func testFourLetGoByAndItPauses() {
-        var learning = IslandLearning()
-        for index in 0..<4 {
-            learning.shown(.push, now: start.addingTimeInterval(Double(index) * 86_400))
-            learning.passed(.push, now: start.addingTimeInterval(Double(index) * 86_400))
-        }
-        XCTAssertNotNil(learning.holds(.push, now: start.addingTimeInterval(4 * 86_400)))
     }
 }

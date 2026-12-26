@@ -5,12 +5,40 @@ extension AppState {
     func wirePush() {
         PushCoordinator.retireOlderCards(.standard)
         push.readDay = { [weak self] in await self?.readDay(now: $0) }
-        push.present = { [weak self] line, minutes, fill in
-            guard let self else { return }
-            let sent = notificationPresenter.presentPush(line, minutes: minutes, withMusic: startsWithMusic, place: pushPlace(), fill: fill)
-            // macOS shows it by itself; the island says when it does.
-            if sent == .sent { push.shown(at: .now) }
+        push.readBefore = { [weak self] in await self?.longDrifts(before: $0) }
+        push.currentMoment = { [weak self] in self?.pushMoment() }
+        push.length = { [weak self] in self?.pushLength($0, now: $1) }
+        push.withdraw = { [weak self] in self?.island?.remove(key: "push") }
+        push.present = { [weak self] line, place, minutes, fill in
+            guard let self else { return .notAllowed }
+            switch notificationPresenter.presentPush(line, minutes: minutes, withMusic: startsWithMusic, place: place, fill: fill) {
+            case .onIsland: return .waiting
+            case .held:     return .tooSoon
+            case .dropped:  return .notAllowed
+            // macOS shows it by itself, if it may.
+            case .sent:     return notificationPresenter.macOSAllows() ? .shown : .notAllowed
+            }
         }
+    }
+
+    /// The length the menu would open on. Nil when there's no room before the next meeting.
+    private func pushLength(_ known: RidgeKnown, now: Date) -> Int? {
+        let meeting = integrations.nextMeeting.flatMap { $0.isShown(at: now) ? $0.start : nil }
+        let suggested = known.suggestion(untilCall: meeting?.timeIntervalSince(now))
+        guard suggested.reason != .afterCall else { return nil }
+        return DayPanelWords.opening(suggested: suggested, usual: notificationPresenter.usualMinutes, call: meeting, now: now)
+    }
+
+    /// The twelve weeks before `now`, two at a time, by the push's own rules.
+    private func longDrifts(before now: Date) async -> PushTally? {
+        let runs = WaitLog.shared.runs, report = await readDay(now: now)
+        var tally = PushTally()
+        for back in stride(from: 0, to: 6 * StatsStore.ridgeStep, by: StatsStore.ridgeStep) {
+            for (day, drifts) in await stats.ridgeDrifts(back: back, now: now, runs: runs) where StreakCalculator.counts(day) {
+                tally.add(drifts, goal: FocusGoal.seconds(on: day), until: report.window?.upperBound)
+            }
+        }
+        return tally
     }
 
     /// A session now would start the user's playlist.
@@ -22,15 +50,13 @@ extension AppState {
     /// What's going on right now. Read at each of the tracker's looks.
     func pushMoment(now: Date = .now) -> PushCoordinator.Moment {
         let isThere = !tracker.isAway && !tracker.isSuspended && !tracker.isFrontmostSelf, front = isThere ? tracker.currentSnapshot : nil
-        return .init(now: now, place: front?.classification == .distraction ? pushPlace() ?? "" : nil,
-                     isAtWork: front?.classification == .focus,
-                     isElsewhere: sessionManager.currentSession != nil || breakManager.isOnBreak || habits.currentCall != nil,
-                     toolWorks: waits.isWaiting)
-    }
-
-    /// "x.com", or the app's name. Never a private window's.
-    private func pushPlace() -> String? {
-        guard let front = tracker.currentSnapshot, !front.isPrivateWindow else { return nil }
-        return BlockRequest.displayHost(front.url) ?? front.appName
+        var moment = PushCoordinator.Moment(now: now, isAtWork: front?.classification == .focus,
+                                            isElsewhere: sessionManager.currentSession != nil || breakManager.isOnBreak || habits.currentCall != nil,
+                                            toolWorks: waits.isWaiting)
+        guard let front, front.classification == .distraction else { return moment }
+        // Never a private window's name, where the browser says that it's one.
+        moment.place = front.isPrivateWindow ? "" : BlockRequest.displayHost(front.url) ?? front.appName
+        moment.isPresent = IdleMonitor.secondsSinceInput() < PushRules.present || IdleMonitor.displayKeptAwake()
+        return moment
     }
 }

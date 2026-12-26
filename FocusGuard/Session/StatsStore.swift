@@ -507,6 +507,16 @@ actor StatsStore {
         }
     }
 
+    /// The long drifts of those same two weeks, by day.
+    func ridgeDrifts(back: Int, now: Date, runs: [RunRecord], calendar: Calendar = .current) -> [Date: [PushDrift]] {
+        read { context in
+            let (hour, today) = ridgeToday(context, now: now, calendar: calendar)
+            let days = (1...Self.ridgeStep).reversed().map { calendar.startOfDay(-(back + $0), from: today) }
+            let read = ridgeDays(context, days: days, now: now, runs: runs) { RidgeClock.span(of: $0, startHour: hour, calendar: calendar) }
+            return Dictionary(read.map { ($0.day, $0.drifts) }, uniquingKeysWith: { a, _ in a })
+        }
+    }
+
     private func ridgeWeek(_ context: ModelContext, holding date: Date, unit: Calendar.Component = .weekOfYear, now: Date, runs: [RunRecord],
                            waits: [WaitRecord], calendar: Calendar) -> RidgeWeek {
         let (hour, today) = ridgeToday(context, now: now, calendar: calendar)

@@ -82,6 +82,12 @@ final class IslandRecents {
         save()
     }
 
+    /// "Erase all data".
+    func erase() {
+        items = []
+        save()
+    }
+
     /// Today's, newest first.
     func today(now: Date) -> [IslandRecent] {
         items.filter { calendar.isDate($0.at, inSameDayAs: now) }
