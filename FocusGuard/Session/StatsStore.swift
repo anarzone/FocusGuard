@@ -368,7 +368,23 @@ actor StatsStore {
     ///
     /// - Parameter date: any calendar day; nil or one still to come is today.
     func ridgePage(_ date: Date?, now: Date, runs: [RunRecord], waits: [WaitRecord], calendar: Calendar = .current) -> RidgePage {
+        read { ridgePage($0, date, now: now, runs: runs, waits: waits, calendar: calendar).page }
+    }
+
+    /// The same with its sessions, and what was in them, for the menu's Insights.
+    func insightsDay(_ date: Date?, now: Date, runs: [RunRecord], waits: [WaitRecord], calendar: Calendar = .current) -> InsightsDay {
         read { context in
+            let (page, data) = ridgePage(context, date, now: now, runs: runs, waits: waits, calendar: calendar)
+            let split = InsightsDay.split(page.pieces, sessions: data.events.filter { $0.session != nil }.map {
+                .init(start: $0.start.timeIntervalSince(page.start), end: $0.end.timeIntervalSince(page.start))
+            })
+            let sessions = MenuInsightsBuilder.sessions(from: page.start, to: page.end, context: context).map { MenuInsightsBuilder.summary(for: $0, now: now) }
+            return InsightsDay(page: page, sessions: sessions, inSessions: split.inSessions, between: split.between)
+        }
+    }
+
+    private func ridgePage(_ context: ModelContext, _ date: Date?, now: Date, runs: [RunRecord], waits: [WaitRecord],
+                           calendar: Calendar) -> (page: RidgePage, data: CoachData) {
             let (hour, today) = ridgeToday(context, now: now, calendar: calendar)
             let day = min(date.map { calendar.startOfDay(for: $0) } ?? today, today), isToday = day == today
             var span = RidgeClock.span(of: day, startHour: hour, calendar: calendar)
@@ -377,9 +393,8 @@ actor StatsStore {
             let input = RidgeReader.input(day: day, span: span, data: data, runs: runs, isOver: !isToday)
             var sums = RidgeDay.read(input)
             sums.sat = RidgeReader.sat(waits, in: span)
-            return RidgePage(day: sums, start: span.start, end: span.end, isToday: isToday, pieces: input.pieces,
-                             runs: input.runs, names: RidgeReader.names(data.events))
-        }
+            return (RidgePage(day: sums, start: span.start, end: span.end, isToday: isToday, pieces: input.pieces,
+                              runs: input.runs, names: RidgeReader.names(data.events)), data)
     }
 
     /// The last days, today with them, by the user's own days, and when every
@@ -405,20 +420,43 @@ actor StatsStore {
 
     /// The week `now` is in, by the user's own days.
     func ridgeWeek(now: Date, runs: [RunRecord], waits: [WaitRecord], calendar: Calendar = .current) -> RidgeWeek {
+        read { ridgeWeek($0, holding: now, now: now, runs: runs, waits: waits, calendar: calendar) }
+    }
+
+    /// Any week, with the time at work in the one before it: up to the same
+    /// moment while this one is still going.
+    func insightsWeek(_ date: Date, now: Date, runs: [RunRecord], waits: [WaitRecord], calendar: Calendar = .current) -> InsightsWeek {
         read { context in
+            let week = ridgeWeek(context, holding: date, now: now, runs: runs, waits: waits, calendar: calendar)
             let (hour, today) = ridgeToday(context, now: now, calendar: calendar)
             func span(_ day: Date) -> DateInterval { RidgeClock.span(of: day, startHour: hour, calendar: calendar) }
-            let first = calendar.dateInterval(of: .weekOfYear, for: today)?.start ?? today
-            let dates = (0..<7).map { calendar.startOfDay($0, from: first) }
-            var days: [Date: RidgeDay] = [:]
-            for day in ridgeDays(context, days: dates.filter { $0 < today }, now: now, runs: runs, span: span) { days[day.day] = day }
+            let before = ridgeDays(context, days: week.dates.map { calendar.startOfDay(-7, from: $0) }, now: now, runs: runs, span: span)
+            let into = now.timeIntervalSince(span(today).start)
+            let worked = zip(week.dates, before).reduce(0) { sum, day in
+                day.0 < today || !week.dates.contains(today) ? sum + day.1.worked : day.0 == today ? sum + day.1.worked(until: into) : sum
+            }
+            return InsightsWeek(week: week, before: before.contains { $0.tracked >= 60 } ? worked : nil)
+        }
+    }
+
+    private func ridgeWeek(_ context: ModelContext, holding date: Date, now: Date, runs: [RunRecord], waits: [WaitRecord], calendar: Calendar) -> RidgeWeek {
+        let (hour, today) = ridgeToday(context, now: now, calendar: calendar)
+        func span(_ day: Date) -> DateInterval { RidgeClock.span(of: day, startHour: hour, calendar: calendar) }
+        // At 1:00 on a Monday it's still the week that ends on Sunday.
+        let day = min(today, RidgeClock.day(of: date, startHour: hour, calendar: calendar))
+        let first = calendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day
+        let dates = (0..<7).map { calendar.startOfDay($0, from: first) }
+        var days: [Date: RidgeDay] = [:]
+        for day in ridgeDays(context, days: dates.filter { $0 < today }, now: now, runs: runs, span: span) { days[day.day] = day }
+        var names = ridgeNames
+        if dates.contains(today) {
             let sofar = DateInterval(start: span(today).start, end: max(span(today).start, min(now, span(today).end)))
             let data = CoachDataReader.read(context, interval: sofar)
             days[today] = .read(RidgeReader.input(day: today, span: sofar, data: data, runs: runs, isOver: false))
-            for day in days.keys { days[day]?.sat = RidgeReader.sat(waits, in: span(day)) }
-            let names = ridgeNames.merging(RidgeReader.names(data.events)) { _, new in new }
-            return RidgeWeek(dates: dates, days: days, today: today, names: names)
+            names.merge(RidgeReader.names(data.events)) { _, new in new }
         }
+        for day in days.keys { days[day]?.sat = RidgeReader.sat(waits, in: span(day)) }
+        return RidgeWeek(dates: dates, days: days, today: today, names: names)
     }
 
     /// Calendar days read at a time, and at most: 4 weeks hold 28 working

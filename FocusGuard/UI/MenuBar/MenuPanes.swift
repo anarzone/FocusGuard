@@ -75,8 +75,9 @@ struct PaneButtons: View {
 struct MenuPaneView: View {
     let pane: MenuPane
     @Bindable var appState: AppState
-    /// The new Apps pane's. Nil in the earlier menu, which keeps its own.
+    /// The new Apps and Insights panes'. Nil in the earlier menu, which keeps its own ones.
     var apps: AppsMenuLight?
+    var insights: InsightsMenuLight?
     let onOpenMain: (MainTab) -> Void
     let dismiss: () -> Void
     /// Switches to another pane (Insights › Weekly coach).
@@ -87,7 +88,12 @@ struct MenuPaneView: View {
         Group {
             switch pane {
             case .insights:
-                InsightsPane(appState: appState, onOpenMain: onOpenMain, dismiss: dismiss, close: close, openPane: open)
+                if let insights, let apps {
+                    InsightsMenuPane(appState: appState, model: insights.model, apps: apps.model, pointer: insights.pointer, onOpenMain: onOpenMain,
+                                     dismiss: dismiss, close: close, openPane: open)
+                } else {
+                    InsightsPane(appState: appState, onOpenMain: onOpenMain, dismiss: dismiss, close: close, openPane: open)
+                }
             case .apps:
                 if let apps {
                     AppsMenuPane(appState: appState, model: apps.model, pointer: apps.pointer, onOpenMain: onOpenMain, dismiss: dismiss, close: close)
@@ -100,7 +106,10 @@ struct MenuPaneView: View {
                 // Only reachable with FeatureFlags.debrief on.
                 DebriefPaneHost(appState: appState, onOpenMain: onOpenMain, dismiss: dismiss, close: close)
             case .coach:
-                WeeklyCoachPane(close: close, seeWeek: { open(.insights) })
+                WeeklyCoachPane(close: close, seeWeek: {
+                    insights?.model.range = .week
+                    open(.insights)
+                })
             }
         }
         .padding(.horizontal, 14)

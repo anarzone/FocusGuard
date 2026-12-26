@@ -82,9 +82,7 @@ struct DayWindow: View {
 
     private var shown: ClosedRange<TimeInterval> {
         let base = report?.shown() ?? 4 * 3600...14 * 3600
-        guard let whole = model.page else { return base }
-        let last = whole.pieces.last?.end ?? 0, first = whole.day.stretches.first?.start ?? base.lowerBound
-        return min(base.lowerBound, max(0, first - 1800))...max(base.upperBound, last + 1800)
+        return model.page?.shown(base) ?? base
     }
 
     private var worked: TimeInterval { showsWeek ? model.week?.worked ?? 0 : page?.day.worked ?? 0 }

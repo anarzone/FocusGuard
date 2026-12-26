@@ -86,6 +86,30 @@ final class MenuClickTests: XCTestCase {
         }
     }
 
+    /// Any day and any week, and back to the day from the week's picture.
+    func testInsightsGoThroughDaysAndWeeks() {
+        launch(extra: ["-FocusGuardUITestSeed", "month"])
+        click(button("Insights"))
+        waitForText("Today, ", "It doesn't open on today")
+        waitForText("Where it went", "Today's apps are missing")
+        shoot("menu-insights-day")
+        click(button("Day before"))
+        waitForText("your usual day", "It didn't go to the day before")
+        click(button("Day after"))
+        waitForText("Today, ", "It didn't come back to today")
+        click(button("Week"))
+        waitForText("This week", "The week didn't open")
+        waitForText("last week.", "It isn't compared with the week before")
+        shoot("menu-insights-week")
+        click(button("Previous week"))
+        waitForText("Last week", "It didn't go a week back")
+        // Any day of it, by what its picture says.
+        let day = window.buttons.matching(NSPredicate(format: "label CONTAINS 'focus rate'")).firstMatch
+        click(day)
+        waitForText("usual day", "The day didn't open from the picture")
+        shoot("menu-insights-earlier-day")
+    }
+
     /// The Apps pane from the first question to a site added from the search.
     func testAppsAreSortedBesideTheMenu() {
         launch(extra: ["-FocusGuardUITestSeed", "month"])

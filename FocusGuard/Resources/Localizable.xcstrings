@@ -2265,6 +2265,40 @@
         }
       }
     },
+    "%@ less than by this time last week." : {
+      "comment" : "A duration",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keçən həftənin bu vaxtından %@ az."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ weniger als letzte Woche um diese Zeit."
+          }
+        }
+      }
+    },
+    "%@ less than the week before." : {
+      "comment" : "A duration",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Əvvəlki həftədən %@ az."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ weniger als in der Woche davor."
+          }
+        }
+      }
+    },
     "%@ less than usual by now." : {
       "comment" : "A duration",
       "localizations" : {
@@ -2408,6 +2442,40 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ more than %2$@"
+          }
+        }
+      }
+    },
+    "%@ more than by this time last week." : {
+      "comment" : "A duration",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keçən həftənin bu vaxtından %@ çox."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mehr als letzte Woche um diese Zeit."
+          }
+        }
+      }
+    },
+    "%@ more than the week before." : {
+      "comment" : "A duration",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Əvvəlki həftədən %@ çox."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mehr als in der Woche davor."
           }
         }
       }
@@ -5817,6 +5885,23 @@
         }
       }
     },
+    "%@, your best day: %@, %@ focus rate" : {
+      "comment" : "A weekday, the time at work, a percentage",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, ən yaxşı gününüz: %2$@, fokus dərəcəsi %3$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, dein bester Tag: %2$@, Fokusrate %3$@"
+          }
+        }
+      }
+    },
     "%@." : {
       "shouldTranslate" : false
     },
@@ -6331,6 +6416,23 @@
         }
       }
     },
+    "%@: %@, %@ focus rate" : {
+      "comment" : "A weekday, the time at work, a percentage",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@, fokus dərəcəsi %3$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@, Fokusrate %3$@"
+          }
+        }
+      }
+    },
     "%@: %@." : {
       "comment" : "A fact: This week: 2h.\nAn experiment's name and how it changed things: A 15-minute limit on x.com: 24 → 8 min a day.\nMornings: 09:00 to 12:00.",
       "shouldTranslate" : false
@@ -6644,6 +6746,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@: heç bir fokuslu mərhələ yox, %2$@ diqqət yayındıranlarda."
+          }
+        }
+      }
+    },
+    "%@: no work" : {
+      "comment" : "A weekday",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: iş yoxdur"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: keine Arbeit"
           }
         }
       }
@@ -12205,6 +12324,22 @@
         }
       }
     },
+    "All apps ›" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bütün tətbiqlər ›"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Apps ›"
+          }
+        }
+      }
+    },
     "All settings…" : {
       "localizations" : {
         "az" : {
@@ -14246,6 +14381,38 @@
         }
       }
     },
+    "As much as by this time last week." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keçən həftənin bu vaxtındakı qədər."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So viel wie letzte Woche um diese Zeit."
+          }
+        }
+      }
+    },
+    "As much as the week before." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Əvvəlki həftədəki qədər."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So viel wie in der Woche davor."
+          }
+        }
+      }
+    },
     "Ask" : {
       "comment" : "A Pro feature: asking questions about your own focus\nSidebar section where you ask questions about your own data\nThe name of the Ask feature: questions about your focus",
       "localizations" : {
@@ -15936,6 +16103,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suche leeren"
+          }
+        }
+      }
+    },
+    "Click a day to open it." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açmaq üçün günə klikləyin."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klick auf einen Tag, um ihn zu öffnen."
           }
         }
       }
@@ -18215,6 +18398,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Days in a row" : {
+      "comment" : "Under a number: the streak of days the goal was reached",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ardıcıl gün"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tage in Folge"
           }
         }
       }
@@ -28308,6 +28508,22 @@
         }
       }
     },
+    "Longest stretch" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ən uzun fasiləsiz iş"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Längste Phase"
+          }
+        }
+      }
+    },
     "Longest stretch %@. Most drift: %@, %@." : {
       "comment" : "A duration, an app or site, and how long the user spent there",
       "localizations" : {
@@ -33146,6 +33362,22 @@
         }
       }
     },
+    "Nothing was tracked the week before." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Əvvəlki həftə heç nə qeydə alınmayıb."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Woche davor wurde nichts erfasst."
+          }
+        }
+      }
+    },
     "Nothing was tracked this day." : {
       "localizations" : {
         "az" : {
@@ -37406,6 +37638,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anbieter"
+          }
+        }
+      }
+    },
+    "Pulled you away" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sizi yayındırıb"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hat dich weggezogen"
           }
         }
       }
@@ -51215,6 +51463,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arbeit"
+          }
+        }
+      }
+    },
+    "Work as a share of work and distractions. What's neither, like chat, mail and calls, is left out." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İşin iş və yayındıran vaxt içindəki payı. Heç biri olmayanlar, məsələn çat, poçt və zənglər sayılmır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteil der Arbeit an Arbeit und Ablenkungen. Was weder noch ist, wie Chat, Mail und Anrufe, zählt nicht mit."
           }
         }
       }

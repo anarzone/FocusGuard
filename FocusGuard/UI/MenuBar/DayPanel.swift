@@ -17,6 +17,7 @@ struct DayPanel: View {
     let onOpenMain: (MainTab) -> Void
     let dismiss: () -> Void
     var apps: AppsMenuLight?
+    var insights: InsightsMenuLight?
 
     @AppStorage(DayPanel.classicKey) private var classic = false
     @AppStorage("menu.lastSessionMinutes", store: UITestMode.defaults) private var lastMinutes = 0
@@ -39,7 +40,7 @@ struct DayPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             DayLitSky(sky: DaySky(words: words, report: report, now: now, preview: preview, risen: risen, goalReached: worked >= goalSeconds),
-                      apps: pane == .apps ? apps : nil)
+                      lights: lights)
             Group {
                 switch phase {
                 case .ready:                        ready
@@ -66,6 +67,15 @@ struct DayPanel: View {
     }
 
     // MARK: - The day
+
+    /// What the open pane is pointing at.
+    private var lights: (@MainActor () -> [RidgeTrace.Span])? {
+        switch pane {
+        case .apps:     return apps.map { apps in { apps.lights } }
+        case .insights: return insights.map { insights in { insights.lights } }
+        default:        return nil
+        }
+    }
 
     private var report: RidgeReport? { appState.day }
     private var worked: TimeInterval { report?.today.worked ?? appState.menuStats.today.focus }

@@ -1,0 +1,214 @@
+import SwiftData
+import XCTest
+@testable import FocusGuard
+
+/// The menu's Insights: its numbers come from the user's own days, like the
+/// mountains beside it.
+@MainActor
+final class InsightsMenuTests: XCTestCase {
+    private var container: ModelContainer!
+    private var stats: StatsStore!
+    private var context: ModelContext { container.mainContext }
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin") ?? .current
+        calendar.firstWeekday = 2
+        return calendar
+    }
+
+    override func setUp() async throws {
+        let schema = Schema([Session.self, ActivityEvent.self, TitleOptOut.self, AppRule.self])
+        container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
+        stats = StatsStore(container: container)
+    }
+
+    /// December 2026: the 21st is a Monday.
+    private func at(_ day: Int, _ hour: Double) -> Date {
+        let start = calendar.date(from: DateComponents(year: 2026, month: 12, day: day)) ?? .distantPast
+        return start.addingTimeInterval(hour * 3600)
+    }
+
+    @discardableResult
+    private func add(_ day: Int, _ hour: Double, _ minutes: Double, _ kind: Classification, _ app: String = "Editor", site: String? = nil, in session: Session? = nil) -> ActivityEvent {
+        let start = at(day, hour)
+        let event = ActivityEvent(startedAt: start, endedAt: start.addingTimeInterval(minutes * 60), bundleIdentifier: site == nil ? "app.\(app)" : "com.google.Chrome",
+                                  appName: site == nil ? app : "Google Chrome", url: site.map { "https://\($0)/" }, session: session)
+        event.classification = kind
+        context.insert(event)
+        return event
+    }
+
+    private func session(_ day: Int, _ hour: Double, _ minutes: Double) -> Session {
+        let session = Session(startedAt: at(day, hour), status: .completed, plannedDurationMinutes: Int(minutes))
+        session.endedAt = session.startedAt.addingTimeInterval(minutes * 60)
+        context.insert(session)
+        return session
+    }
+
+    private func day(_ date: Date?, now: Date) async -> InsightsDay {
+        await stats.insightsDay(date, now: now, runs: [], waits: [], calendar: calendar)
+    }
+    private func week(_ date: Date, now: Date) async -> InsightsWeek {
+        await stats.insightsWeek(date, now: now, runs: [], waits: [], calendar: calendar)
+    }
+
+    /// Late work belongs to the day it began on, in every number at once.
+    func testAtHalfPastOneItIsStillTheDayBefore() async throws {
+        add(24, 15, 60, .focus)
+        let late = session(24, 23.5, 60)
+        add(24, 23.5, 50, .focus, in: late)
+        add(25, 0.4, 6, .distraction, site: "x.com", in: late)
+        try context.save()
+        let now = at(25, 1.5), today = await day(nil, now: now), week = await week(now, now: now)
+        XCTAssertEqual(today.page.day.day, at(24, 0))
+        XCTAssertTrue(today.page.isToday)
+        XCTAssertEqual(today.page.day.worked, 110 * 60, accuracy: 1)
+        XCTAssertEqual(today.inSessions.focus, 50 * 60, accuracy: 1)
+        XCTAssertEqual(today.inSessions.distraction, 6 * 60, accuracy: 1)
+        XCTAssertEqual(today.between.focus, 60 * 60, accuracy: 1)
+        XCTAssertEqual(today.sessions.count, 1)
+        XCTAssertEqual(InsightsDay.usage(today.page).map(\.name), ["Editor", "x.com"])
+        XCTAssertEqual(week.week.today, at(24, 0))
+        XCTAssertEqual(week.week.worked, today.page.day.worked, accuracy: 1, "The week says the same")
+        XCTAssertNil(week.week.days[at(25, 0)], "It hasn't begun")
+    }
+
+    func testInAndBetweenSessionsAddUpToTheDay() async throws {
+        let first = session(23, 9, 45)
+        add(23, 9, 30, .focus, in: first)
+        add(23, 9.5, 5, .neutral, "Chat", in: first)
+        add(23, 9.6, 5, .distraction, site: "x.com", in: first)
+        add(23, 11, 40, .focus)
+        add(23, 12, 20, .distraction, site: "x.com")
+        try context.save()
+        let day = await day(at(23, 12), now: at(24, 12))
+        XCTAssertFalse(day.page.isToday)
+        XCTAssertEqual(day.all.focus, day.page.day.worked, accuracy: 1)
+        XCTAssertEqual(day.all.distraction, day.page.day.away, accuracy: 1)
+        XCTAssertEqual([day.inSessions.focus, day.inSessions.neutral, day.inSessions.distraction].map { ($0 / 60).rounded() }, [30, 5, 5])
+        XCTAssertEqual([day.between.focus, day.between.distraction].map { ($0 / 60).rounded() }, [40, 20])
+        XCTAssertEqual(try XCTUnwrap(day.page.day.focusRate), 70.0 / 95, accuracy: 0.001)
+    }
+
+    /// Up to the same moment last week while this one is going, whole after.
+    func testAWeekIsComparedFairly() async throws {
+        for back in [14, 7, 0] {
+            for day in 21...25 where day - back > 0 { add(day - back, 10, 60 + Double(back), .focus) }
+        }
+        add(18, 20, 90, .focus)
+        try context.save()
+        // Friday at noon: last Friday's evening is still to come.
+        let now = at(25, 12), this = await week(now, now: now)
+        XCTAssertTrue(this.isCurrent)
+        XCTAssertEqual(this.week.worked, 5 * 60 * 60, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(this.before), 5 * 67 * 60, accuracy: 1)
+        XCTAssertEqual(InsightsWords.versus(this), "35m less than by this time last week.")
+        let last = await week(at(17, 12), now: now)
+        XCTAssertFalse(last.isCurrent)
+        XCTAssertEqual(last.week.dates.first, at(14, 0))
+        XCTAssertEqual(last.week.worked, (5 * 67 + 90) * 60, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(last.before), 5 * 74 * 60, accuracy: 1)
+        XCTAssertEqual(InsightsWords.versus(last), "55m more than the week before.")
+        XCTAssertEqual(last.best?.day, at(18, 0))
+        let first = await week(at(8, 12), now: now)
+        XCTAssertNil(first.before)
+        XCTAssertEqual(InsightsWords.versus(first), "Nothing was tracked the week before.")
+    }
+
+    func testTheDaysAWeekCountsForTheGoal() async throws {
+        for day in 21...24 { add(day, 9, day == 22 ? 100 : 300, .focus) }
+        add(25, 9, 30, .focus)
+        try context.save()
+        let now = at(25, 12), week = await week(now, now: now).week
+        XCTAssertEqual(InsightsWords.goals(week, goal: { _ in 4 * 3600 }), "3 of 5")
+        XCTAssertEqual(InsightsWords.day(at(27, 0), week.days[at(27, 0)], isBest: false).contains("focus rate"), false, "Still to come")
+    }
+
+    /// An app that was sorted differently during the day is what most of it was.
+    func testAnAppIsWhatMostOfItsTimeWas() async throws {
+        add(23, 9, 40, .focus, "Browser")
+        add(23, 10, 10, .neutral, "Browser")
+        add(23, 11, 0.5, .focus, "Blink")
+        try context.save()
+        let rows = InsightsDay.usage(await day(at(23, 0), now: at(24, 12)).page)
+        XCTAssertEqual(rows.map(\.name), ["Browser"], "Half a minute isn't worth a row")
+        XCTAssertEqual(rows.first?.classification, .focus)
+        XCTAssertEqual(try XCTUnwrap(rows.first).seconds, 50 * 60, accuracy: 1)
+    }
+
+    // MARK: Which day, which week
+
+    private final class Source: AppsPageSource {
+        let container: ModelContainer, classifier: Classifier, stats: StatsStore
+        let windowPages = WindowPageCache()
+        let smartCategories: SmartCategories
+        var smartShown: SmartCategories? { nil }
+        var limitsNow: [LimitStatus] { [] }
+        var leftAlone: Set<String> { [] }
+        func leaveAlone(_ key: String, _ leaves: Bool) {}
+        func dayChanged() {}
+
+        init(_ container: ModelContainer, _ stats: StatsStore, _ defaults: UserDefaults) {
+            self.container = container
+            self.stats = stats
+            classifier = Classifier(context: container.mainContext)
+            smartCategories = SmartCategories(container: container, classifier: classifier, optedOut: { [] }, isUnlocked: { _ in false }, startTrial: { _ in },
+                                              model: { nil }, defaults: defaults, flagOn: false)
+        }
+    }
+
+    func testSteppingThroughDaysAndWeeks() async throws {
+        let suite = "InsightsMenuTests", defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        add(24, 10, 60, .focus)
+        add(25, 10, 30, .focus)
+        try context.save()
+        let source = Source(container, stats, defaults), model = InsightsMenuModel(), now = at(25, 12), today = at(25, 0)
+        await model.load(source, now: now, calendar: calendar)
+        XCTAssertEqual(model.day?.page.isToday, true)
+        XCTAssertEqual(model.shown(now: now, calendar: calendar)?.to, now)
+        model.step(-1, today: today, calendar: calendar)
+        await model.load(source, now: now, calendar: calendar)
+        XCTAssertEqual(try XCTUnwrap(model.day).page.day.worked, 3600, accuracy: 1)
+        XCTAssertEqual(model.apps.map(\.name), ["Editor"])
+        let shown = try XCTUnwrap(model.shown(now: now, calendar: calendar))
+        XCTAssertEqual(shown.to.timeIntervalSince(shown.from), 86_400, accuracy: 1, "The whole day")
+        XCTAssertTrue(model.canGoBack(historyStart: nil, now: now, calendar: calendar))
+        XCTAssertFalse(model.canGoBack(historyStart: at(24, 0), now: now, calendar: calendar), "Free's history ends there")
+        model.step(1, today: today, calendar: calendar)
+        XCTAssertNil(model.date, "Today again, whichever day that is by now")
+
+        model.range = .week
+        model.stepWeek(1)
+        XCTAssertEqual(model.weekOffset, 0, "Nothing to see in the next one")
+        await model.load(source, now: now, calendar: calendar)
+        XCTAssertEqual(model.week?.isCurrent, true)
+        XCTAssertFalse(model.canGoBack(historyStart: at(20, 0), now: now, calendar: calendar))
+        model.stepWeek(-1)
+        await model.load(source, now: now, calendar: calendar)
+        XCTAssertEqual(model.week?.week.dates.first, at(14, 0))
+        let whole = try XCTUnwrap(model.shown(now: now, calendar: calendar))
+        XCTAssertEqual([whole.from, whole.to], [at(14, 0), at(21, 0)])
+        model.go(to: at(24, 0), today: today)
+        XCTAssertEqual(model.range, .day)
+        XCTAssertEqual(model.date, at(24, 0))
+    }
+
+    /// The picture beside it is today's: another day's moments don't belong in it.
+    func testOnlyTodayLightsUpBesideIt() async throws {
+        let suite = "InsightsMenuTests.light", defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        add(25, 10, 30, .focus)
+        try context.save()
+        let source = Source(container, stats, defaults), light = InsightsMenuLight(model: InsightsMenuModel(), pointer: InsightsPointer())
+        await light.model.load(source, now: at(25, 12), calendar: calendar)
+        light.pointer.entered("a", [.init(start: 0, end: 60)])
+        light.pointer.left("b")
+        XCTAssertEqual(light.lights.count, 1)
+        light.model.go(to: at(24, 0), today: at(25, 0))
+        await light.model.load(source, now: at(25, 12), calendar: calendar)
+        XCTAssertTrue(light.lights.isEmpty)
+        light.pointer.left("a")
+        XCTAssertTrue(light.pointer.spans.isEmpty)
+    }
+}
