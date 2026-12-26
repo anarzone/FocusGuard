@@ -24179,8 +24179,8 @@
         }
       }
     },
-    "Go through its %lld guesses" : {
-      "comment" : "Plural on the number of apps and sites it has a guess about",
+    "Go through its guesses (%lld)" : {
+      "comment" : "How many apps and sites it has a guess about",
       "localizations" : {
         "az" : {
           "stringUnit" : {
@@ -24892,6 +24892,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zugriff erlauben"
+          }
+        }
+      }
+    },
+    "Guesses that wait for your yes" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Təsdiqinizi gözləyən təxminlər"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vermutungen, die auf dein Ja warten"
+          }
+        }
+      }
+    },
+    "Guesses that wait for your yes: %lld" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Təsdiqinizi gözləyən təxminlər: %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vermutungen, die auf dein Ja warten: %lld"
           }
         }
       }
@@ -32740,6 +32772,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine Treffer."
+          }
+        }
+      }
+    },
+    "Nothing matches. To add a site, type its address, like reddit.com." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heç nə tapılmadı. Sayt əlavə etmək üçün ünvanını yazın, məsələn reddit.com."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Treffer. Für eine neue Website gib ihre Adresse ein, etwa reddit.com."
           }
         }
       }
@@ -45595,6 +45643,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Endpunkt-URL des Anbieters ist ungültig."
+          }
+        }
+      }
+    },
+    "The rest is sorted. You left %lld as is." : {
+      "comment" : "How many apps and sites the user chose not to sort",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qalanı çeşidlənib. %lld ədədini olduğu kimi saxlamısınız."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Rest ist sortiert. %lld hast du gelassen, wie es ist."
           }
         }
       }

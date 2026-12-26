@@ -128,7 +128,8 @@ final class AppState {
         self.breakOverlay = BreakOverlayController()
         self.habits = HabitsCoordinator(sessions: manager, breaks: breaks, tracker: tracker,
                                         presenter: presenter, context: context)
-        self.debriefs = DebriefCoordinator(context: context, isOptedOut: { [weak cache] in cache?.isOptedOut($0) ?? true })
+        self.debriefs = DebriefCoordinator(context: context, isOptedOut: { [weak cache] in cache?.isOptedOut($0) ?? true },
+                                            defaults: UITestMode.defaults)
         self.integrations = IntegrationsCoordinator()
         // The UI tests' copy never reaches other apps.
         let pickUpOpener = SystemPickUpOpener()

@@ -80,7 +80,12 @@ final class AppsPageModel {
     private struct Change {
         /// The app, the site or the rule it was about.
         let pattern: String
+        let kind: RuleMatchKind
         let name: String
+        /// What the rules for it said right after.
+        let left: [String]
+        /// Nothing was changed but the round: it was set aside.
+        var isSkip = false
         /// False when Strict refuses.
         let back: @MainActor () -> Bool
     }
@@ -98,11 +103,18 @@ final class AppsPageModel {
     private(set) var hasAnswered = false
 
     var queue: AppsQueue { AppsQueue(items, waiting: waiting, leftAlone: leftAlone, range: range) }
-    /// What's worth asking comes first, also when it turned up during another pass.
+    /// What's worth asking comes first, also when it turned up during another
+    /// pass. Except for the guesses: whoever asked for those gets them first.
     private var inPass: [AppsItem] {
         let queue = queue
-        return pass == .worth ? queue.worth : queue.worth + queue[pass]
+        switch pass {
+        case .worth:         return queue.worth
+        case .small, .check: return queue.worth + queue[pass]
+        case .guesses:       return queue.worth.filter { $0.suggestion != nil } + queue.guesses + queue.worth.filter { $0.suggestion == nil }
+        }
     }
+    /// "2 of 5": one set aside or left as it is still counts.
+    var progress: (now: Int, of: Int) { (answered.count + skippedCount + 1, answered.count + inPass.count) }
     /// What's still to be asked, most time first.
     var left: [AppsItem] { inPass.filter { !skipped.contains($0.id) } }
     var asked: AppsItem? { left.first }
@@ -126,11 +138,32 @@ final class AppsPageModel {
     func start(_ pass: AppsQueue.Pass) {
         self.pass = pass
         skipped = []
+        changes.removeAll(where: \.isSkip)
         answered = []
         picked = nil
     }
 
-    func skip(_ item: AppsItem) { skipped.insert(item.id) }
+    /// The menu was opened with the panel still in it. A round of guesses goes
+    /// on where it was; one that's done, or was about today, starts over.
+    func reopened() {
+        if pass == .worth || left.isEmpty { start(.worth) }
+    }
+
+    func skip(_ item: AppsItem) {
+        guard skipped.insert(item.id).inserted else { return }
+        // ⌘Z takes back the last thing they did, and this was it.
+        toast = nil
+        keep(Change(pattern: item.target, kind: item.isSite ? .host : .bundleId, name: item.name, left: [], isSkip: true) { [weak self] in
+            self?.skipped.remove(item.id)
+            return true
+        })
+    }
+
+    /// Shows an app or a site this may not have read itself.
+    func look(at item: AppsItem) {
+        if seen[item.id] == nil { seen[item.id] = item }
+        picked = .item(item.id)
+    }
 
     // MARK: Reading
 
@@ -218,6 +251,7 @@ final class AppsPageModel {
         let used = Set(items.map(\.id))
         let guesses = (appState.smartShown?.needsYou ?? []).filter { !used.contains($0.key) }.map { item(about: $0, appState) }
         if waiting != guesses { waiting = guesses }
+        forgetOutdated(appState)
         let left = appState.leftAlone
         if leftAlone != left { leftAlone = left }
     }
@@ -258,7 +292,7 @@ final class AppsPageModel {
         let wasAsked = picked == nil && asked?.id == item.id
         // Their answer to a guess: it isn't suggested again.
         let guess = item.source == .none ? item.suggestion : nil
-        change(item.target, name: item.name, says: AppsPageWords.sorted(item.name, as: classification), appState) {
+        change(item.target, item.isSite ? .host : .bundleId, name: item.name, says: AppsPageWords.sorted(item.name, as: classification), appState) {
             guard let undo = appState.classifier.sort(item.target, isSite: item.isSite, as: classification) else { return nil }
             if let guess { appState.smartCategories.noteAccepted(guess) }
             return {
@@ -269,62 +303,65 @@ final class AppsPageModel {
         }
         guard wasAsked, self.item(item.id)?.source == .user else { return }
         hasAnswered = true
-        // The last one of a round: the next question starts another.
+        noteAnswered(item)
+    }
+
+    /// The last one of a round: the next question starts another.
+    private func noteAnswered(_ item: AppsItem) {
         if left.isEmpty { answered = [] } else { answered.insert(item.id) }
     }
 
-    /// Adds a site that wasn't used yet.
-    func add(site: String, as classification: Classification, _ appState: any AppsPageSource) {
-        change(site, name: site, says: AppsPageWords.sorted(site, as: classification), appState) {
-            appState.classifier.sort(site, isSite: true, as: classification).map { undo in { appState.classifier.undo(undo) } }
+    /// Adds a site that wasn't used yet, or a part of one.
+    func add(_ address: String, _ kind: RuleMatchKind = .host, as classification: Classification, _ appState: any AppsPageSource) {
+        change(address, kind, name: address, says: AppsPageWords.sorted(address, as: classification, kind: kind), appState) {
+            appState.classifier.sort(address, kind, as: classification).map { undo in { appState.classifier.undo(undo) } }
         }
     }
 
     /// A rule was made in the sheet: it's taken back like any other change.
     func added(_ rule: NewRuleSheet.Saved, _ appState: any AppsPageSource) {
-        change(rule.pattern, name: rule.name, says: AppsPageWords.sorted(rule.name, as: rule.classification, kind: rule.kind), appState) {
+        change(rule.pattern, rule.kind, name: rule.name, says: AppsPageWords.sorted(rule.name, as: rule.classification, kind: rule.kind), appState) {
             { appState.classifier.undo(rule.undo) }
         }
     }
 
     /// Forgets what the user said: FocusGuard's own rule is back, or none.
     func forget(_ item: AppsItem, _ appState: any AppsPageSource) {
-        change(item.target, name: item.name, says: String(localized: "\(item.name) is back to how it was.", comment: "An app or a site"), appState) {
+        change(item.target, item.isSite ? .host : .bundleId, name: item.name, says: String(localized: "\(item.name) is back to how it was.", comment: "An app or a site"), appState) {
             forget(item.target, item.isSite ? .host : .bundleId, appState)
         }
     }
 
     /// It stays as it is and isn't asked about again, nor its guess offered.
     func leave(_ item: AppsItem, _ appState: any AppsPageSource) {
-        let guess = item.source == .none ? item.suggestion : nil
-        change(item.target, name: item.name,
+        let wasAsked = picked == nil && asked?.id == item.id
+        change(item.target, item.isSite ? .host : .bundleId, name: item.name,
                says: String(localized: "\(item.name) stays as it is. It won't ask again.", comment: "An app or a site"), appState) {
             appState.leaveAlone(item.target, true)
-            if let guess { appState.smartCategories.dismiss(guess) }
             return {
                 appState.leaveAlone(item.target, false)
-                if let guess { appState.smartCategories.putBack(guess) }
                 return true
             }
         }
+        if wasAsked { noteAnswered(item) }
     }
 
     /// Undoes what smart categories did on their own.
     func refuseSmart(_ item: AppsItem, _ appState: any AppsPageSource) {
-        change(item.target, name: item.name, says: String(localized: "\(item.name) is back to how it was.", comment: "An app or a site"), appState) {
+        change(item.target, item.isSite ? .host : .bundleId, name: item.name, says: String(localized: "\(item.name) is back to how it was.", comment: "An app or a site"), appState) {
             refuseSmart(item.target, appState)
         }
     }
 
     func change(_ rule: RuleItem, to classification: Classification, _ appState: any AppsPageSource) {
         let name = rule.kind == .titleRegex ? TitleRule.readable(rule.pattern) : rule.title
-        change(rule.pattern, name: name, says: AppsPageWords.sorted(name, as: classification, kind: rule.kind), appState) {
+        change(rule.pattern, rule.kind, name: name, says: AppsPageWords.sorted(name, as: classification, kind: rule.kind), appState) {
             appState.classifier.sort(rule.pattern, rule.kind, as: classification).map { undo in { appState.classifier.undo(undo) } }
         }
     }
 
     func remove(_ rule: RuleItem, _ appState: any AppsPageSource) {
-        change(rule.pattern, name: rule.title,
+        change(rule.pattern, rule.kind, name: rule.title,
                says: String(localized: "The rule for \(rule.title) is gone.", comment: "A rule about an app, a site or a window title"), appState) {
             // Smart categories remember that it was taken back, and don't try again.
             rule.source == .smart ? refuseSmart(rule.pattern, appState) ?? forget(rule.pattern, rule.kind, appState)
@@ -351,6 +388,7 @@ final class AppsPageModel {
 
     /// The last change goes back; pressed again, the one before it.
     func takeBack(_ appState: any AppsPageSource) {
+        forgetOutdated(appState)
         guard let change = changes.last else { return }
         isChanging = true
         let isBack = change.back()
@@ -358,8 +396,9 @@ final class AppsPageModel {
         guard isBack else { return refuse(change.name) }
         changes.removeLast()
         skipped = skipped.filter { item($0)?.target != change.pattern }
-        answered = answered.filter { item($0)?.target != change.pattern }
         toast = nil
+        guard !change.isSkip else { return picked = nil }
+        answered = answered.filter { item($0)?.target != change.pattern }
         follow(change.pattern, appState)
         // Back in front of them, if they were looking at another one.
         if picked != nil, item(change.pattern) != nil { picked = .item(change.pattern) }
@@ -368,16 +407,32 @@ final class AppsPageModel {
 
     /// Makes a change, says so, and keeps the way back.
     /// - Parameter make: hands back how to undo it. Nil when Strict refuses.
-    private func change(_ pattern: String, name: String, says text: String, _ appState: any AppsPageSource, make: () -> (@MainActor () -> Bool)?) {
+    private func change(_ pattern: String, _ kind: RuleMatchKind, name: String, says text: String, _ appState: any AppsPageSource,
+                        make: () -> (@MainActor () -> Bool)?) {
         isChanging = true
         let back = make()
         isChanging = false
         guard let back else { return refuse(name) }
-        changes.append(Change(pattern: pattern, name: name, back: back))
-        if changes.count > Self.kept { changes.removeFirst() }
+        keep(Change(pattern: pattern, kind: kind, name: name, left: appState.classifier.ruleState(pattern, kind), back: back))
         show(Toast(text: text))
         follow(pattern, appState)
         redraw(appState)
+    }
+
+    private func keep(_ change: Change) {
+        changes.append(change)
+        if changes.count > Self.kept { changes.removeFirst() }
+    }
+
+    /// Something was said about the same app elsewhere since then, in the
+    /// window or in the day: that's newer, and undoing this would wipe it.
+    private func forgetOutdated(_ appState: any AppsPageSource) {
+        var checked: Set<String> = []
+        for change in changes.reversed() where !change.isSkip {
+            guard checked.insert("\(change.kind.rawValue) \(change.pattern)").inserted,
+                  appState.classifier.ruleState(change.pattern, change.kind) != change.left else { continue }
+            changes.removeAll { !$0.isSkip && $0.kind == change.kind && $0.pattern == change.pattern }
+        }
     }
 
     /// The rows it's about count as their rules say from now on, at once. The
@@ -419,8 +474,11 @@ final class AppsPageModel {
             guard !Task.isCancelled else { return }
             // The classifier's word that totals changed reaches the store first.
             await appState.stats.forgetPastDays()
-            appState.dayChanged()
+            guard !Task.isCancelled else { return }
+            // The rows first: the day's rules go back weeks.
             await load(appState)
+            guard !Task.isCancelled else { return }
+            appState.dayChanged()
         }
     }
 }

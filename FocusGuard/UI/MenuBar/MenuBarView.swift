@@ -35,10 +35,10 @@ struct MenuBarView: View {
     @AppStorage(SessionDefaultsKey.label) private var defaultLabel = ""
     @AppStorage(SessionDefaultsKey.durationMinutes) private var defaultMinutes = 50
     /// The picker opens on the last length the user started with.
-    @AppStorage("menu.lastSessionMinutes") private var lastSessionMinutes = 0
+    @AppStorage("menu.lastSessionMinutes", store: UITestMode.defaults) private var lastSessionMinutes = 0
     /// What the next session is for (Pro AI, behind `FeatureFlags.debrief`).
     /// It moves onto the session when one starts (`DebriefCoordinator`).
-    @AppStorage(SessionGoal.key) private var sessionGoal = ""
+    @AppStorage(SessionGoal.key, store: UITestMode.defaults) private var sessionGoal = ""
     /// Goals offered under the empty field.
     @State private var goalSuggestions: [GoalSuggestion] = []
     /// The panel from before the day's picture, for whoever wants it back.

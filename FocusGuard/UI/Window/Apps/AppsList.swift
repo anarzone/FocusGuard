@@ -128,7 +128,7 @@ struct AppsList: View {
                         focus.wrappedValue = .page
                     }, sort: { model.sort(item, as: $0, appState) })
         }
-        if !words.isEmpty { adding(isKnown: shown.contains { $0.row.host == site }) }
+        if !words.isEmpty, !shown.contains(where: { $0.row.host == RuleGuess.address(words)?.pattern }) { adding }
     }
 
     private func limit(_ item: AppsItem) -> String? {
@@ -141,18 +141,16 @@ struct AppsList: View {
         status.isPaused ? String(localized: "Paused") : String(localized: "\(status.minutes) min", comment: "Compact minutes")
     }
 
-    /// The host in what was typed, when that's an address.
-    private var site: String? { RuleGuess.kind(words) == .host ? DailyLimitsEngine.siteTarget(words) : nil }
 
     /// What was typed isn't in the list: add it from here.
-    @ViewBuilder private func adding(isKnown: Bool) -> some View {
-        if let site, !isKnown {
+    @ViewBuilder private var adding: some View {
+        if let address = RuleGuess.address(words) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("What is \(site) to you?", comment: "A site").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.primaryText)
+                Text("What is \(address.pattern) to you?", comment: "A site").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.primaryText)
                 HStack(spacing: 8) {
                     ForEach(AppsSlots.order, id: \.self) { c in
                         DayPill(title: AppsPageWords.answer(c)) {
-                            model.add(site: site, as: c, appState)
+                            model.add(address.pattern, address.kind, as: c, appState)
                             search = ""
                             focus.wrappedValue = .page
                         }
@@ -184,7 +182,7 @@ struct AppsList: View {
               empty: words.isEmpty && filter == nil ? String(localized: "None yet. Say what an app or a site is to you, and it's kept here.") : nil)
         group(String(localized: "Sorted for you"), shown.filter { $0.source == .smart }, empty: nil)
         group(String(localized: "Built in", comment: "Heading: the rules FocusGuard comes with"), shown.filter { $0.source == .builtIn }, empty: nil)
-        if shown.isEmpty, !words.isEmpty { adding(isKnown: false) }
+        if shown.isEmpty, !words.isEmpty { adding }
         if shown.isEmpty, words.isEmpty, filter != nil { nothing(String(localized: "Nothing here.")) }
     }
 

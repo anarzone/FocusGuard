@@ -24,6 +24,9 @@ actor StatsStore {
     /// they start at (`RidgeClock`).
     private var ridged: [Date: RidgeDay] = [:]
     private var ridgeHour: Int?
+    /// When that was worked out. It takes weeks of days, and sorting an app
+    /// hardly moves it: kept as long as what those days say, also then.
+    private var ridgeHourAt: Date?
     /// What the apps and sites in `ridged` are called.
     private var ridgeNames: [String: RidgeName] = [:]
     /// What those days say, kept for a while: the menu asks every few seconds,
@@ -347,7 +350,11 @@ actor StatsStore {
 
     /// The hour the user's day starts over at, and the day it is now.
     private func ridgeToday(_ context: ModelContext, now: Date, calendar: Calendar) -> (hour: Int, today: Date) {
+        if let ridgeHour, let ridgeHourAt, abs(now.timeIntervalSince(ridgeHourAt)) < Self.ridgeKept {
+            return (ridgeHour, RidgeClock.day(of: now, startHour: ridgeHour, calendar: calendar))
+        }
         let hour = ridgeStartHour(context, now: now, calendar: calendar)
+        ridgeHourAt = now
         if hour != ridgeHour {
             ridged = [:]
             ridgeKnown = nil

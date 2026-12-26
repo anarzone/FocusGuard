@@ -19,14 +19,16 @@ struct AppsQueue: Equatable {
     private(set) var guesses: [AppsItem] = []
     private(set) var small: [AppsItem] = []
     private(set) var check: [AppsItem] = []
+    /// Used, not sorted, and to be left as it is.
+    private(set) var leftAsIs = 0
 
     /// - Parameters:
     ///   - waiting: guesses about what wasn't used in this range.
     ///   - leftAlone: what the user said to leave as it is, by key.
     init(_ items: [AppsItem], waiting: [AppsItem] = [], leftAlone: Set<String> = [], range: AppsRange) {
-        let unsorted = items.filter {
-            $0.source == .none && !$0.perVideo && $0.row.bundleId != ActivityTracker.selfBundleId && !leftAlone.contains($0.target)
-        }
+        let open = items.filter { $0.source == .none && !$0.perVideo && $0.row.bundleId != ActivityTracker.selfBundleId }
+        let unsorted = open.filter { !leftAlone.contains($0.target) }
+        leftAsIs = open.count - unsorted.count
         let least = Self.least(range), rest = unsorted.filter { $0.row.seconds < least }
         worth = unsorted.filter { $0.row.seconds >= least }
         guesses = rest.filter { $0.suggestion != nil } + waiting.filter { !leftAlone.contains($0.target) }

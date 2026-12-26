@@ -6,7 +6,7 @@ extension Notification.Name {
     /// Show a sheet over the main window: `object` is a `WindowSheet`.
     /// Open the window first (`AppDelegate.openMainWindow`).
     static let presentWindowSheet = Notification.Name("FocusGuard.presentWindowSheet")
-    /// Show the app or site in `object` (a bundle id or a host) in Apps & Sites.
+    /// Show the app or site in `object` (an `AppsItem`) in Apps & Sites.
     static let showInApps = Notification.Name("FocusGuard.showInApps")
     /// Open Apps & Sites on "Sort your apps".
     static let openAppsSort = Notification.Name("FocusGuard.openAppsSort")
@@ -199,7 +199,7 @@ struct MainWindowView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .showInApps)) { note in
             tab = .apps
-            if let key = note.object as? String { appsModel.picked = .item(key) }
+            if let item = note.object as? AppsItem { appsModel.look(at: item) }
         }
         .onReceive(NotificationCenter.default.publisher(for: .openAppsSort)) { _ in
             appsMode = .sort

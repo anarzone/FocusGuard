@@ -269,7 +269,7 @@ struct SetupStep: View {
 
     @AppStorage(SettingsKeys.Goal.dailyFocusMinutes) private var goalMinutes = GoalDefaults.dailyFocusMinutes
     @AppStorage(SettingsKeys.Session.defaultDurationMinutes) private var sessionMinutes = 50
-    @AppStorage("menu.lastSessionMinutes") private var lastSessionMinutes = 0
+    @AppStorage("menu.lastSessionMinutes", store: UITestMode.defaults) private var lastSessionMinutes = 0
 
     /// What each preset does, on its card.
     static func summary(_ preset: DriftResponse) -> String {

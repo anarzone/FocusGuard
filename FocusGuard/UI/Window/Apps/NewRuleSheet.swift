@@ -67,6 +67,15 @@ enum RuleGuess {
         if !text.contains(" "), let host = DailyLimitsEngine.siteTarget(text), host.contains("."), !host.hasSuffix(".") { return .host }
         return text.contains(" ") ? .titleRegex : nil
     }
+
+    /// The address in what was typed: a site, or a part of one.
+    static func address(_ text: String) -> (pattern: String, kind: RuleMatchKind)? {
+        switch kind(text) {
+        case .host:      return DailyLimitsEngine.siteTarget(text).map { ($0, .host) }
+        case .urlPrefix: return NewRuleSheet.prefix(text).map { ($0, .urlPrefix) }
+        default:         return nil
+        }
+    }
 }
 
 /// New rule: App, Site, Part of a site or Window title, what it counts

@@ -14,16 +14,20 @@ final class AppsPageModelTests: XCTestCase {
         var smartShown: SmartCategories? { showsSmart ? smartCategories : nil }
         var showsSmart = true
         var limitsNow: [LimitStatus] = []
-        var leftAlone: Set<String> = []
-        func leaveAlone(_ key: String, _ leaves: Bool) { if leaves { leftAlone.insert(key) } else { leftAlone.remove(key) } }
+        private final class Left { var keys: Set<String> = [] }
+        private let left: Left
+        var leftAlone: Set<String> { left.keys }
+        func leaveAlone(_ key: String, _ leaves: Bool) { if leaves { left.keys.insert(key) } else { left.keys.remove(key) } }
         func dayChanged() {}
 
         init(_ container: ModelContainer, _ defaults: UserDefaults) {
             self.container = container
             classifier = Classifier(context: container.mainContext)
             stats = StatsStore(container: container)
+            let left = Left()
+            self.left = left
             smartCategories = SmartCategories(container: container, classifier: classifier, optedOut: { [] }, isUnlocked: { _ in true },
-                                              startTrial: { _ in }, model: { nil }, defaults: defaults, flagOn: true)
+                                              startTrial: { _ in }, model: { nil }, leftAlone: { left.keys }, defaults: defaults, flagOn: true)
         }
     }
 
@@ -74,7 +78,7 @@ final class AppsPageModelTests: XCTestCase {
         XCTAssertEqual(model.asked?.name, "Editor")
         model.sort(try item("Editor"), as: .focus, source)
         XCTAssertEqual(model.asked?.name, "Chat", "At once, before anything is read again")
-        XCTAssertEqual([model.answered.count + 1, model.answered.count + model.left.count], [2, 3])
+        XCTAssertEqual([model.progress.now, model.progress.of], [2, 3])
         model.sort(try item("Chat"), as: .distraction, source)
         model.takeBack(source)
         // The next key must hit Chat again, not Notes.
@@ -260,5 +264,78 @@ final class AppsPageModelTests: XCTestCase {
         XCTAssertTrue(model.sortedForUser(source).isEmpty)
         model.takeBack(source)
         XCTAssertEqual(model.sortedForUser(source).map(\.name), ["Feed"])
+    }
+
+    /// Setting one aside or leaving it is a step too: "2 of 3", not "1 of 2".
+    func testSkippingMovesOnAndCanBeTakenBack() async throws {
+        use("Editor", 90)
+        use("Chat", 60)
+        use("Notes", 30)
+        try await load()
+        model.sort(try item("Editor"), as: .focus, source)
+        model.skip(try item("Chat"))
+        XCTAssertEqual([model.progress.now, model.progress.of], [3, 3])
+        XCTAssertNil(model.toast, "Its undo would have been the one before")
+        model.takeBack(source)
+        XCTAssertEqual(model.asked?.name, "Chat")
+        XCTAssertEqual(try item("Editor").row.classification, .focus, "Only the skip was taken back")
+        model.leave(try item("Chat"), source)
+        XCTAssertEqual([model.progress.now, model.progress.of], [3, 3])
+        model.takeBack(source)
+        model.takeBack(source)
+        XCTAssertEqual(model.asked?.name, "Editor")
+    }
+
+    /// The menu keeps its way back for long. What was said in the window since is newer.
+    func testUndoLeavesANewerDecisionAlone() async throws {
+        use("Chat", 60)
+        use("Editor", 90)
+        try await load()
+        model.sort(try item("Editor"), as: .focus, source)
+        model.sort(try item("Chat"), as: .focus, source)
+        let window = AppsPageModel()
+        await window.load(source)
+        window.sort(try XCTUnwrap(window.items.first { $0.name == "Chat" }), as: .distraction, source)
+        model.takeBack(source)
+        XCTAssertEqual(source.classifier.classify(bundleId: "app.Chat", windowTitle: nil, url: nil), .distraction)
+        XCTAssertEqual(source.classifier.classify(bundleId: "app.Editor", windowTitle: nil, url: nil), .neutral, "The one before it goes back instead")
+        XCTAssertFalse(model.canUndo)
+    }
+
+    func testAskedForTheGuessesComeFirst() async throws {
+        use("Editor", 90)
+        use("Brief", 2)
+        source.smartCategories.putBack(SmartRecord(key: "app.Brief", name: "Brief", bundleId: "app.Brief", host: nil, suggested: .focus, sure: 50, reason: "Maybe",
+                                                   hours: nil, status: .needsYou, decidedAt: .now))
+        try await load()
+        XCTAssertEqual(model.asked?.name, "Editor")
+        model.start(.guesses)
+        XCTAssertEqual(model.left.map(\.name), ["Brief", "Editor"])
+        model.reopened()
+        XCTAssertEqual(model.pass, .guesses, "It isn't done")
+        model.skip(try item("Brief"))
+        model.skip(try item("Editor"))
+        model.reopened()
+        XCTAssertEqual(model.asked?.name, "Editor", "A new round when it was")
+        // Left alone, its guess is gone everywhere, and comes back with it.
+        model.leave(try item("Brief"), source)
+        XCTAssertTrue(source.smartCategories.needsYou.isEmpty)
+        XCTAssertNil(source.smartCategories.suggestion(for: "app.Brief"))
+        XCTAssertNil(source.smartCategories.banner)
+        model.takeBack(source)
+        XCTAssertEqual(source.smartCategories.needsYou.map(\.name), ["Brief"])
+    }
+
+    func testAPartOfASiteIsAddedFromTheSearch() async throws {
+        try await load()
+        let part = try XCTUnwrap(RuleGuess.address("reddit.com/r/swift"))
+        XCTAssertEqual(part.kind, .urlPrefix)
+        model.add(part.pattern, part.kind, as: .focus, source)
+        XCTAssertEqual(source.classifier.classify(bundleId: "", windowTitle: nil, url: "https://www.reddit.com/r/swift/new"), .focus)
+        XCTAssertNotEqual(source.classifier.classify(bundleId: "", windowTitle: nil, url: "https://www.reddit.com/r/all"), .focus)
+        XCTAssertEqual(RuleGuess.address("https://github.com/a/b?c=d")?.pattern, "github.com", "A pasted page means its site")
+        XCTAssertNil(RuleGuess.address("two words"))
+        model.takeBack(source)
+        XCTAssertNotEqual(source.classifier.classify(bundleId: "", windowTitle: nil, url: "https://www.reddit.com/r/swift/new"), .focus)
     }
 }
