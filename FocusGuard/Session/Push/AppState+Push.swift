@@ -11,13 +11,18 @@ extension AppState {
         push.withdraw = { [weak self] in self?.island?.remove(key: "push") }
         push.present = { [weak self] line, drift, minutes, fill in
             guard let self else { return .notAllowed }
-            switch notificationPresenter.presentPush(line, minutes: minutes, withMusic: startsWithMusic, place: drift.place, driftMinutes: drift.minutes, fill: fill) {
-            case .onIsland: return .waiting
-            case .held:     return .tooSoon
-            case .dropped:  return .notAllowed
-            // macOS shows it by itself, if it may.
-            case .sent:     return notificationPresenter.macOSAllows() ? .shown : .notAllowed
-            }
+            return outcome(of: notificationPresenter.presentPush(line, minutes: minutes, withMusic: startsWithMusic, place: drift.place,
+                                                                 driftMinutes: drift.minutes, fill: fill))
+        }
+    }
+
+    private func outcome(of delivery: NotificationPresenter.Delivery) -> PushCoordinator.Outcome {
+        switch delivery {
+        case .onIsland: return .waiting
+        case .held:     return .tooSoon
+        case .dropped:  return .notAllowed
+        // macOS shows it by itself, if it may.
+        case .sent:     return notificationPresenter.macOSAllows() ? .shown : .notAllowed
         }
     }
 
@@ -50,7 +55,13 @@ extension AppState {
             guard let self else { return 0 }
             return await StreakCalculator.ownDays(stats, now: $0) ?? 0
         }
-        evening.present = { [weak self] in self?.notificationPresenter.presentEveningWrapUp($0, until: $1) }
+        evening.lastPush = { [weak self] in self?.push.memory.records.last?.at }
+        evening.withdraw = { [weak self] in self?.island?.remove(key: "dailySummary") }
+        evening.present = { [weak self] wrapUp, until in
+            guard let self else { return .notAllowed }
+            return outcome(of: notificationPresenter.presentEveningWrapUp(wrapUp, until: until))
+        }
+        push.eveningDue = { HabitSettings.isOn(HabitSettings.eveningWrapUp) && !EarlierWindow.isOn() ? EveningCoordinator.due($0) : nil }
     }
 
     /// A session now would start the user's playlist.

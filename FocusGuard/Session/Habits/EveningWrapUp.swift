@@ -26,6 +26,8 @@ struct EveningWrapUp: Equatable {
     var tip: EveningTip?
     /// The longest focus without a break. Set, it's the short line: the day, and nothing to plan.
     var longest: TimeInterval?
+    /// A day that needn't reach the goal: nothing is said of what's left to it.
+    var isDayOff = false
 
     var goalHit: Bool { focusedMinutes >= goalMinutes }
 
@@ -85,10 +87,11 @@ struct EveningWrapUp: Equatable {
         if goalHit {
             day = streak >= 2 ? String(localized: "Goal reached, \(streak) days in a row.", comment: "streak is 2 or more") : String(localized: "Goal reached.")
         } else {
-            day = String(localized: "\(HabitFormat.amount(minutes: goalMinutes - focusedMinutes)) short of your \(FocusGoal.format(minutes: goalMinutes)) goal.")
+            // The day may go on for a while.
+            day = isDayOff ? "" : String(localized: "\(FocusGoal.format(minutes: goalMinutes - focusedMinutes)) to your goal.", comment: "A duration: 44m to your goal.")
         }
-        guard longest >= RidgeRules.endedAfter else { return day }
-        return day + " " + String(localized: "Longest without a break: \(DayPanelWords.duration(longest)).", comment: "A duration")
+        let best = longest >= RidgeRules.endedAfter ? String(localized: "Longest without a break: \(DayPanelWords.duration(longest)).", comment: "A duration") : ""
+        return [day, best].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     /// Tomorrow's free slot nearest the hour this Mac usually focuses best,

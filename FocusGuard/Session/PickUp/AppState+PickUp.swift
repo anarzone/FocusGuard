@@ -34,6 +34,7 @@ extension AppState {
         island?.didShow = { [weak self] in
             if $0.kind == .trial { Entitlements.shared.noteTrialReminderShown() }
             if $0.kind == .push { self?.push.shown(at: .now) }
+            if $0.kind == .wrapUp { self?.evening.shown() }
         }
         // Not known yet counts as allowed, or a reminder would go out again and again.
         notificationPresenter.macOSAllows = { [weak self] in

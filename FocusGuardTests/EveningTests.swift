@@ -13,6 +13,10 @@ final class EveningTests: XCTestCase {
     private let start = Calendar.current.date(bySettingHour: 6, minute: 0, second: 0, of: Date(timeIntervalSinceReferenceDate: 820_000_000)) ?? .now
     private var worked = 300.0
     private var knownDays = 10
+    private var isDayOff = false
+    private var lastPush: Date?
+    private var outcome = PushCoordinator.Outcome.shown
+    private var withdrawn = 0
 
     override func setUp() async throws {
         suite = "EveningTests-\(UUID().uuidString)"
@@ -43,9 +47,13 @@ final class EveningTests: XCTestCase {
         }
         evening.readStreak = { _ in streak }
         evening.goal = { _ in 4 * 3600 }
+        evening.isDayOff = { [unowned self] _ in isDayOff }
+        evening.lastPush = { [unowned self] in lastPush }
+        evening.withdraw = { [unowned self] in withdrawn += 1 }
         evening.present = { [unowned self] in
-            said.append($0)
             until = $1
+            if outcome == .shown { said.append($0) }
+            return outcome
         }
         return evening
     }
@@ -66,7 +74,6 @@ final class EveningTests: XCTestCase {
         await pass(23.7, 29, evening)
         XCTAssertEqual(said.count, 1, "Midnight changes nothing")
         XCTAssertEqual(said.first?.body(), "Goal reached, 5 days in a row. Longest without a break: 5h.")
-        XCTAssertEqual(until, start.addingTimeInterval(86_400), "Until their day is over, not midnight")
         // Restarted that night: still once.
         await pass(24, 25, make())
         XCTAssertEqual(said.count, 1)
@@ -81,6 +88,59 @@ final class EveningTests: XCTestCase {
         XCTAssertEqual(said, [])
         await pass(24.5, 24.6, evening)
         XCTAssertEqual(said.count, 1)
+    }
+
+    /// A shared screen or a call kept it from showing: it comes later, with the numbers of then.
+    func testOneThatCouldntShowComesAgainWithNewNumbers() async {
+        let evening = make()
+        outcome = .waiting
+        await pass(23.7, 24, evening)
+        XCTAssertEqual(until.map { $0 <= at(24).addingTimeInterval(EveningCoordinator.fresh) }, true, "Out of date after five minutes")
+        worked = 320
+        outcome = .shown
+        await pass(24, 24.5, evening)
+        XCTAssertEqual(said.map(\.focusedMinutes), [320])
+        // Offered, then a session began before it could show.
+        outcome = .waiting
+        let other = make()
+        defaults.removeObject(forKey: EveningCoordinator.lastDayKey)
+        await pass(23.8, 23.82, other)
+        await pass(23.82, 23.85, other, isFree: false)
+        XCTAssertEqual(withdrawn, 1)
+    }
+
+    /// "20m and today's goal is done" and "20m to your goal" five minutes later: once is enough.
+    func testNeverRightAfterAPush() async {
+        lastPush = at(23.5)
+        let evening = make()
+        await pass(23.7, 24.45, evening)
+        XCTAssertEqual(said, [])
+        await pass(24.45, 24.6, evening)
+        XCTAssertEqual(said.count, 1)
+        let report = RidgeReport(known: RidgeKnown(), usual: [], at: at(23), start: start, today: ridge(start, minutes: 100, late: false), startHour: 6, window: nil)
+        func silence(_ hour: Double) -> PushRules.Silence? {
+            PushRules.silence(report, goal: 4 * 3600, memory: PushMemory(), isDayOff: false, evening: at(23.75), now: at(hour))
+        }
+        XCTAssertNil(silence(22.7))
+        XCTAssertEqual(silence(22.8), .late, "Nor a push right before it")
+    }
+
+    func testADayOffHasNoGoalAndNoStreak() async {
+        isDayOff = true
+        await pass(23.7, 24, make())
+        XCTAssertEqual(said.first?.body(), "Goal reached. Longest without a break: 5h.", "It doesn't make the streak longer")
+        XCTAssertEqual(EveningWrapUp(focusedMinutes: 30, goalMinutes: 240, streak: 0, best: nil, tomorrowStart: nil, longest: 1200, isDayOff: true).body(),
+                       "Longest without a break: 20m.")
+    }
+
+    /// Reading it is all there is to do: that's not letting it go by.
+    func testClosingItEveryNightDoesntSwitchItOff() {
+        var learning = IslandLearning()
+        for night in 0..<30 {
+            learning.shown(.wrapUp, now: at(24 + Double(night) * 24))
+            learning.passed(.wrapUp, now: at(24 + Double(night) * 24))
+            XCTAssertNil(learning.holds(.wrapUp, now: at(24 + Double(night) * 24)))
+        }
     }
 
     func testAShortOrUnknownDayHasNothingToSay() async {
@@ -102,7 +162,7 @@ final class EveningTests: XCTestCase {
             EveningWrapUp(focusedMinutes: minutes, goalMinutes: 240, streak: streak, best: nil, tomorrowStart: nil, longest: longest).body()
         }
         XCTAssertEqual(line(300, streak: 1), "Goal reached. Longest without a break: 58m.")
-        XCTAssertEqual(line(220), "20 minutes short of your 4h goal. Longest without a break: 58m.")
+        XCTAssertEqual(line(220), "20m to your goal. Longest without a break: 58m.")
         XCTAssertEqual(line(300, streak: 3, longest: 60), "Goal reached, 3 days in a row.")
     }
 

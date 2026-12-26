@@ -5,7 +5,7 @@ import Foundation
 /// It used to wait for half an hour of quiet after 21:00 and to be gone at
 /// midnight. For someone who works until half past twelve that's never: it
 /// showed once in 17 days. They're at the Mac in the last 45 minutes before
-/// their usual end on 62 of 68 days.
+/// their usual end on 62 of 68 days. The day isn't over then, so it says what's left, not what was missed.
 @MainActor
 final class EveningCoordinator {
     /// This long before the day usually ends.
@@ -15,16 +15,27 @@ final class EveningCoordinator {
     static let leastWork: TimeInterval = 25 * 60
     static let lastDayKey = "habits.evening.lastDay"
 
+    /// The numbers are of the moment: a card that couldn't show by then makes way for a fresh one.
+    static let fresh: TimeInterval = 5 * 60
+    static let retry: TimeInterval = 10 * 60
+    /// The push and this line both speak of the goal: never within an hour of each other.
+    static let apart: TimeInterval = 3600
+
     var readDay: (Date) async -> RidgeReport? = { _ in nil }
     /// Finished days in a row with the goal reached.
     var readStreak: (Date) async -> Int = { _ in 0 }
     var goal: (Date) -> TimeInterval = { FocusGoal.seconds(on: $0) }
-    var present: (EveningWrapUp, _ until: Date) -> Void = { _, _ in }
+    var isDayOff: (Date) -> Bool = { !StreakCalculator.counts($0) }
+    var lastPush: () -> Date? = { nil }
+    var present: (EveningWrapUp, _ until: Date) -> PushCoordinator.Outcome = { _, _ in .notAllowed }
+    var withdraw: () -> Void = {}
 
     private let defaults: UserDefaults
     /// Nothing to look at before this: reading the day each minute would be for nothing.
     private var nextLook: Date = .distantPast
     private var isLooking = false
+    /// The day it was offered for, not on screen yet.
+    private var offered: String?
     /// The look under way, for tests to wait on.
     private(set) var looking: Task<Void, Never>?
 
@@ -38,6 +49,10 @@ final class EveningCoordinator {
 
     /// - Parameter isFree: someone's there, and not in a session, on a break or in a call.
     func tick(now: Date, isFree: Bool) {
+        if offered != nil, !isFree {
+            offered = nil
+            withdraw()
+        }
         guard HabitSettings.isOn(HabitSettings.eveningWrapUp, defaults), !EarlierWindow.isOn(defaults), isFree, now >= nextLook, !isLooking else { return }
         isLooking = true
         looking = Task {
@@ -47,18 +62,31 @@ final class EveningCoordinator {
     }
 
     private func look(_ now: Date) async {
-        guard let report = await readDay(now) else { return nextLook = now.addingTimeInterval(600) }
-        let day = HabitFormat.dayKey(report.today.day), nextDay = report.start.addingTimeInterval(25 * 3600)
+        nextLook = now.addingTimeInterval(Self.retry)
+        guard let report = await readDay(now) else { return }
+        let date = report.today.day, day = HabitFormat.dayKey(date), nextDay = report.start.addingTimeInterval(25 * 3600)
         guard defaults.string(forKey: Self.lastDayKey) != day else { return nextLook = nextDay }
         guard let due = Self.due(report) else { return nextLook = now.addingTimeInterval(3600) }
         guard now >= due else { return nextLook = due }
+        if let push = lastPush(), now < push.addingTimeInterval(Self.apart) { return nextLook = push.addingTimeInterval(Self.apart) }
         // It may still come, if they get going late.
-        guard report.today.worked >= Self.leastWork else { return nextLook = now.addingTimeInterval(1800) }
-        defaults.set(day, forKey: Self.lastDayKey)
-        nextLook = nextDay
-        let goal = goal(report.today.day), isReached = goal > 0 && report.today.worked >= goal
-        let streak = isReached ? await readStreak(now) + 1 : 0
-        present(EveningWrapUp(focusedMinutes: Int(report.today.worked / 60), goalMinutes: Int(goal / 60), streak: streak, best: nil, tomorrowStart: nil,
-                              longest: report.today.longest?.held ?? 0), report.start.addingTimeInterval(24 * 3600))
+        guard report.today.worked >= Self.leastWork else { return }
+        let goal = goal(date), isOff = isDayOff(date), isReached = goal > 0 && report.today.worked >= goal
+        let streak = isReached && !isOff ? await readStreak(now) + 1 : 0
+        offered = day
+        switch present(EveningWrapUp(focusedMinutes: Int(report.today.worked / 60), goalMinutes: Int(goal / 60), streak: streak, best: nil, tomorrowStart: nil,
+                                     longest: report.today.longest?.held ?? 0, isDayOff: isOff), now.addingTimeInterval(Self.fresh)) {
+        case .shown:      shown()
+        case .waiting:    break
+        case .tooSoon:    offered = nil
+        case .notAllowed: (offered, nextLook) = (nil, nextDay)
+        }
+    }
+
+    /// It's on screen: that's it for this day.
+    func shown() {
+        guard let offered else { return }
+        self.offered = nil
+        defaults.set(offered, forKey: Self.lastDayKey)
     }
 }

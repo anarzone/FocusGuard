@@ -23,6 +23,7 @@ struct IslandRecent: Equatable, Identifiable, Codable {
 @Observable
 final class IslandRecents {
     static let key = "island.recents"
+    private static let pastMidnight: TimeInterval = 3 * 3600
     /// More than the menu shows, but not a log.
     static let keep = 12
     static let shownInMenu = 2
@@ -88,9 +89,10 @@ final class IslandRecents {
         save()
     }
 
-    /// Today's, newest first.
+    /// Today's, newest first. Midnight isn't the end of everyone's day: one from
+    /// 23:45 is still there at 0:30.
     func today(now: Date) -> [IslandRecent] {
-        items.filter { calendar.isDate($0.at, inSameDayAs: now) }
+        items.filter { calendar.isDate($0.at, inSameDayAs: now) || (0..<Self.pastMidnight).contains(now.timeIntervalSince($0.at)) }
     }
 
     /// A new day starts with an empty list.

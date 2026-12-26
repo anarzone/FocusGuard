@@ -8,7 +8,6 @@ enum HeldCardsCopy {
         case .pickUp:         return String(localized: "Back to where you were", comment: "Settings, cards you let pass: a kind of card")
         case .plannedSession: return String(localized: "Planned sessions", comment: "Settings, cards you let pass: a kind of card")
         case .morningPlan:    return String(localized: "Morning plan", comment: "Settings, cards you let pass: a kind of card")
-        case .wrapUp:         return String(localized: "Evening wrap-up", comment: "Settings, cards you let pass: a kind of card")
         case .weekReady:      return String(localized: "Friday wrap-up", comment: "Settings, cards you let pass: a kind of card")
         default:              return kind.rawValue
         }
