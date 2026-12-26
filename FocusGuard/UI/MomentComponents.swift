@@ -9,25 +9,25 @@ import SwiftUI
 enum MomentPalette {
     /// Laid over the blur, so the words read the same whatever was on screen.
     static let veil = dynamic(
-        light: Color(red: 244/255, green: 244/255, blue: 248/255).opacity(0.76),
-        dark:  Color(red: 14/255, green: 14/255, blue: 22/255).opacity(0.64)
+        light: Theme.hex(0xF3F6F9).opacity(0.76),
+        dark:  Theme.hex(0x0A1322).opacity(0.64)
     )
     static let tertiaryText = dynamic(
-        light: Color(red: 110/255, green: 110/255, blue: 120/255),   // #6E6E78
+        light: Theme.hex(0x63717F),
         dark:  Color.white.opacity(0.55)
     )
-    /// The dark label next to the orange dot in the place pill.
+    /// The dark label next to the dot in the place pill.
     static let pillLabel = dynamic(
-        light: Color(red: 58/255, green: 58/255, blue: 66/255),      // #3A3A42
+        light: Theme.hex(0x33434F),
         dark:  Color.white.opacity(0.85)
     )
     static let pillFill = dynamic(
-        light: Color(red: 255/255, green: 141/255, blue: 40/255).opacity(0.13),
-        dark:  Color(red: 220/255, green: 118/255, blue: 32/255).opacity(0.2)
+        light: Theme.hex(0xE8573A).opacity(0.12),
+        dark:  Theme.hex(0xE8573A).opacity(0.22)
     )
     static let pillStroke = dynamic(
-        light: Color(red: 224/255, green: 115/255, blue: 22/255).opacity(0.4),
-        dark:  Color(red: 255/255, green: 146/255, blue: 48/255).opacity(0.5)
+        light: Theme.hex(0xC23E22).opacity(0.4),
+        dark:  Theme.hex(0xFF8A6B).opacity(0.5)
     )
     static let ringTrack = dynamic(light: .black.opacity(0.07), dark: .white.opacity(0.10))
     /// Secondary capsules and the inline confirm.

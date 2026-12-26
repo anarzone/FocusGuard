@@ -134,6 +134,8 @@ struct DayMusicRow: View {
     let onOpen: () -> Void
     /// Nil when there's nothing to play yet.
     let onPlay: (() -> Void)?
+    /// Nil when nothing is playing.
+    var onNext: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -165,6 +167,18 @@ struct DayMusicRow: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(isPlaying ? "Pause music" : "Play music")
             }
+            if let onNext {
+                Button(action: onNext) {
+                    Image(systemName: "forward.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.secondaryText)
+                        .frame(width: 26, height: 34)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Next track")
+                .accessibilityLabel("Next track")
+            }
         }
         .padding(.horizontal, 6)
         .padding(.top, hasLine ? 10 : 0)
@@ -187,17 +201,32 @@ struct DayMusicRow: View {
     }
 }
 
-/// The way into the window, and the "…" with everything that isn't about now.
+/// The way into the window, the panes one click away as in the earlier menu,
+/// and the "…" with the few things needed now and then.
 struct DayFooter<More: View>: View {
+    @Binding var pane: MenuPane?
     let onDay: () -> Void
-    let onSettings: () -> Void
     @ViewBuilder let more: () -> More
 
     var body: some View {
         HStack(spacing: 2) {
             DayLink(title: String(localized: "Open my day"), action: onDay)
             Spacer(minLength: 0)
-            DayLink(title: String(localized: "Settings"), isQuiet: true, action: onSettings)
+            ForEach(MenuPane.header) { item in
+                let isOpen = pane == item
+                Button { pane = isOpen ? nil : item } label: {
+                    Image(systemName: item.systemImage)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(isOpen ? Color.white : Theme.secondaryText)
+                        .frame(width: 34, height: 30)
+                        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(isOpen ? DayButton.dark : .clear))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(isOpen ? String(localized: "Close \(item.title)") : item.title)
+                .accessibilityLabel(item.title)
+                .accessibilityAddTraits(isOpen ? .isSelected : [])
+            }
             Menu(content: more) {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 13, weight: .semibold))
@@ -226,9 +255,9 @@ struct DayButton: View {
 
     @Environment(\.isEnabled) private var isEnabled
 
-    static let ink = Color(red: 0x10 / 255, green: 0x22 / 255, blue: 0x2E / 255)
+    static let ink = Theme.hex(0x10222E)
     /// Under white text: ink in light mode, a blue in dark.
-    static let dark = Theme.dynamicColor(light: ink, dark: Color(red: 0x3A / 255, green: 0x5B / 255, blue: 0xA8 / 255))
+    static let dark = Theme.focusFill
 
     private var text: Color {
         switch look {

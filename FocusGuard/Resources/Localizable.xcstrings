@@ -3075,6 +3075,23 @@
         }
       }
     },
+    "%@ starts with your sessions." : {
+      "comment" : "A playlist's name",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sessiyalarınızla başlayır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ startet mit deinen Sessions."
+          }
+        }
+      }
+    },
     "%@ stays as it is. It won't ask again." : {
       "comment" : "An app or a site",
       "localizations" : {
@@ -11831,6 +11848,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "KI-Tipps sind ausgeschaltet. Schalte sie unter Einstellungen → KI-Tipps ein."
+          }
+        }
+      }
+    },
+    "All settings…" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bütün ayarlar…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Einstellungen …"
           }
         }
       }

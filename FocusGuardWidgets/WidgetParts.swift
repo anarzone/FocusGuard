@@ -1,14 +1,14 @@
 import SwiftUI
 import WidgetKit
 
-/// The redesign's colours for widgets: indigo for focus, orange for drift
+/// The redesign's colours for widgets: blue for focus, orange-red for drift
 /// (never on small text: a dot or a mark, with a dark label beside it).
 struct Palette {
     let scheme: ColorScheme
 
-    var focus: Color { scheme == .dark ? Color(hex: 0x6D7CFF) : Color(hex: 0x6155F5) }
-    var track: Color { scheme == .dark ? .white.opacity(0.10) : Color(hex: 0x6155F5).opacity(0.14) }
-    var drift: Color { Color(hex: 0xDC7620) }
+    var focus: Color { scheme == .dark ? Color(hex: 0x6F98F5) : Color(hex: 0x22396A) }
+    var track: Color { scheme == .dark ? .white.opacity(0.10) : Color(hex: 0x22396A).opacity(0.14) }
+    var drift: Color { Color(hex: 0xE8573A) }
     var other: Color { scheme == .dark ? .white.opacity(0.34) : .black.opacity(0.22) }
     /// Quiet buttons ("Pause", "End", "25").
     var quiet: Color { scheme == .dark ? .white.opacity(0.13) : .black.opacity(0.07) }

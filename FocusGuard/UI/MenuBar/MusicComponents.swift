@@ -108,95 +108,30 @@ struct MusicPane: View {
     let close: () -> Void
 
     static let width: CGFloat = 320
+    /// What it needs to show the player and a few playlists. The menu's own
+    /// column can be shorter, in a session.
+    static let minHeight: CGFloat = 480
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            PaneTitle(title: String(localized: "Music"), close: close) {
-                Button {
-                    if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: music.service.bundleID) {
-                        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
-                    }
-                } label: {
-                    Label("Open \(music.service.name)", systemImage: "arrow.up.forward.app")
-                        .font(.system(size: 11))
-                        .padding(.horizontal, 9)
-                        .frame(height: 22)
-                        .background(Capsule().fill(Theme.control))
-                }
-                .buttonStyle(.plain)
-            }
+        VStack(alignment: .leading, spacing: 10) {
+            MusicStage(music: music, now: now, inSession: inSession, close: close)
 
-            if music.availableServices.count > 1 {
-                ServiceSwitch(services: music.availableServices, selected: music.service) { music.show($0) }
-            }
-
-            if music.player.notAuthorized {
-                permissionNote
-            }
-
-            if let track = music.player.nowPlaying {
-                // First claim on the height, up to full-size artwork; the
-                // playlists keep a minimum and scroll in what's left.
-                PlayerSection(track: track, context: context, now: now, player: music.player)
-                    .layoutPriority(1)
-            } else {
-                idleSection
-                    .layoutPriority(1)
-            }
+            if music.player.notAuthorized { permissionNote.padding(.horizontal, 6) }
 
             PlaylistList(music: music, inSession: inSession)
+                .padding(.horizontal, 6)
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 12)
-        .padding(.bottom, 14)
+        .padding(8)
         .frame(width: Self.width, alignment: .topLeading)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Theme.module))
-        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Theme.moduleStroke, lineWidth: 0.5))
-    }
-
-    /// The saved playlist FocusGuard started, if that's what's playing.
-    private var context: String? {
-        music.playlists.first { $0.uri == music.playingContext(for: music.service) }?.title
-    }
-
-    private var idleSection: some View {
-        VStack(spacing: 10) {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Theme.control)
-                .overlay(Image(systemName: "music.note")
-                    .font(.system(size: 36))
-                    .foregroundStyle(.tertiary))
-                .aspectRatio(1, contentMode: .fit)
-                .frame(minHeight: 64, maxHeight: 160)
-            Text(music.player.isRunning ? "Nothing playing" : "\(music.service.name) isn't open")
-                .font(.system(size: 13, weight: .semibold))
-            if let focus = music.selected, focus.service == music.service {
-                Button {
-                    music.play(focus.uri, inSession: inSession)
-                } label: {
-                    Label("Play \(focus.title)", systemImage: "play.fill")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .padding(.horizontal, 14)
-                        .frame(height: 28)
-                        .background(Capsule().fill(Theme.focusFill))
-                }
-                .buttonStyle(.plain)
-            } else {
-                Text("Pick a playlist below, or search for one.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.module))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.moduleStroke, lineWidth: 0.5))
     }
 
     private var permissionNote: some View {
         HStack(spacing: 8) {
             Text("FocusGuard isn't allowed to control \(music.service.name).")
-                .font(.system(size: 11))
+                .font(.system(size: 12))
                 .foregroundStyle(Theme.distractionInk)
             Spacer(minLength: 0)
             Button("Allow…") {
@@ -204,45 +139,128 @@ struct MusicPane: View {
                     NSWorkspace.shared.open(url)
                 }
             }
-            .font(.system(size: 11))
+            .buttonStyle(.capsule(.secondary, height: 26))
         }
     }
 }
 
 // MARK: - Player
 
-/// Artwork, title, the timeline, the transport controls and volume.
-struct PlayerSection: View {
-    let track: NowPlaying
-    let context: String?
+/// The cover as the picture, as the day is in the menu, with everything that
+/// plays on it: the song, its timeline, the controls and the volume. Without
+/// a song: a landscape, and one button that starts the session's playlist.
+struct MusicStage: View {
+    @Bindable var music: FocusMusic
     let now: Date
-    let player: MusicPlayer
+    let inSession: Bool
+    let close: () -> Void
+
+    private var player: MusicPlayer { music.player }
+    private static let height: CGFloat = 238
 
     var body: some View {
-        VStack(spacing: 12) {
-            // Full size when there's room; smaller when the column is short,
-            // so the playlists below always keep room to scroll.
-            Artwork(url: track.artworkURL)
-                .frame(minHeight: 72, maxHeight: 168)
-                .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
+        VStack(alignment: .leading, spacing: 0) {
+            top
+            Spacer(minLength: 8)
+            if let track = player.nowPlaying { playing(track) } else { idle }
+        }
+        .padding(12)
+        .frame(height: Self.height)
+        .frame(maxWidth: .infinity)
+        .background { picture }
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        // Always on a dark picture, in light mode too.
+        .environment(\.colorScheme, .dark)
+    }
 
-            VStack(spacing: 2) {
-                Text(track.title)
-                    .font(.system(size: 15, weight: .semibold))
-                    .lineLimit(1)
-                Text(track.artist)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                Text(context.map { String(localized: "from \($0)", comment: "Under the song: the playlist it's playing from") } ?? track.album)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
+    // MARK: The picture
+
+    private var picture: some View {
+        ZStack {
+            LinearGradient(colors: [RidgeSky.night.top, RidgeSky.night.bottom], startPoint: .top, endPoint: .bottom)
+            if let url = player.nowPlaying?.artworkURL {
+                Color.clear.overlay {
+                    AsyncImage(url: url) { phase in
+                        if let image = phase.image { image.resizable().aspectRatio(contentMode: .fill) } else { MusicLandscape() }
+                    }
+                }
+                .clipped()
+                LinearGradient(stops: [.init(color: RidgeSky.night.top.opacity(0.45), location: 0), .init(color: RidgeSky.night.top.opacity(0.10), location: 0.25),
+                                       .init(color: RidgeSky.night.top.opacity(0.78), location: 0.55), .init(color: RidgeSky.night.top.opacity(0.94), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+            } else {
+                MusicLandscape()
             }
-            .frame(maxWidth: .infinity)
+        }
+        .accessibilityHidden(true)
+    }
+
+    // MARK: Its top: which app, open it, close
+
+    private var top: some View {
+        HStack(spacing: 6) {
+            if music.availableServices.count > 1 {
+                HStack(spacing: 0) {
+                    ForEach(music.availableServices) { service in
+                        let on = service == music.service
+                        Button { music.show(service) } label: {
+                            Text(service.name)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(on ? DayButton.ink : .white)
+                                .padding(.horizontal, 10)
+                                .frame(height: 24)
+                                .background(Capsule().fill(on ? Color.white : .clear))
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+                .background(Capsule().fill(.black.opacity(0.38)))
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Music app")
+            } else {
+                Text("Music").font(.system(size: 13, weight: .bold)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+            }
+            Spacer(minLength: 0)
+            round("arrow.up.forward.app", String(localized: "Open \(music.service.name)")) {
+                if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: music.service.bundleID) {
+                    NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+                }
+            }
+            round("xmark", String(localized: "Close music"), action: close)
+        }
+    }
+
+    private func round(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 24, height: 24)
+                .background(Circle().fill(.black.opacity(0.38)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help(label)
+        .accessibilityLabel(label)
+    }
+
+    // MARK: A song
+
+    private func playing(_ track: NowPlaying) -> some View {
+        // The saved playlist FocusGuard started, if that's what's playing.
+        let playlist = music.playlists.first { $0.uri == music.playingContext(for: music.service) }?.title
+        return VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(track.title).font(.system(size: 18, weight: .bold)).kerning(-0.2).foregroundStyle(.white)
+                Text([track.artist, playlist ?? track.album].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.system(size: 12)).foregroundStyle(.white.opacity(0.82))
+            }
+            .lineLimit(1)
             .accessibilityElement(children: .combine)
 
-            SeekBar(position: track.position(at: now), duration: track.duration) { player.seek(to: $0) }
+            SeekBar(position: track.position(at: now), duration: track.duration, tint: .white) { player.seek(to: $0) }
 
             HStack(spacing: 0) {
                 toggle("shuffle", String(localized: "Shuffle", comment: "Music player control"), on: track.shuffling, action: player.toggleShuffle)
@@ -251,10 +269,10 @@ struct PlayerSection: View {
                 Spacer()
                 Button(action: player.togglePlayPause) {
                     Image(systemName: track.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 46, height: 46)
-                        .background(Circle().fill(Theme.focusFill))
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(DayButton.ink)
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(RidgeSky.sun))
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -264,9 +282,8 @@ struct PlayerSection: View {
                 Spacer()
                 toggle("repeat", String(localized: "Repeat", comment: "Music player control"), on: track.repeating, action: player.toggleRepeat)
             }
-            .padding(.horizontal, 4)
 
-            VolumeSlider(volume: track.volume) { player.setVolume($0) }
+            VolumeSlider(volume: track.volume, tint: .white) { player.setVolume($0) }
         }
     }
 
@@ -274,26 +291,67 @@ struct PlayerSection: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white)
                 .frame(width: 36, height: 36)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .help(label)
         .accessibilityLabel(label)
     }
 
     private func toggle(_ symbol: String, _ label: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(on ? Theme.focus : Color.secondary)
-                .frame(width: 32, height: 32)
-                .background(Circle().fill(on ? Theme.focusTint : Color.clear))
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(on ? DayButton.ink : .white.opacity(0.75))
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(on ? Color.white : .clear))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .help(label)
         .accessibilityLabel(label)
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    // MARK: No song
+
+    private var idle: some View {
+        let focus = music.selected.flatMap { $0.service == music.service ? $0 : nil }
+        return VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(player.isRunning ? String(localized: "Nothing playing") : String(localized: "\(music.service.name) isn't open"))
+                    .font(.system(size: 18, weight: .bold)).kerning(-0.2).foregroundStyle(.white)
+                Text(focus.map { String(localized: "\($0.title) starts with your sessions.", comment: "A playlist's name") }
+                    ?? String(localized: "Pick a playlist below, or search for one."))
+                    .font(.system(size: 12)).foregroundStyle(.white.opacity(0.82)).lineLimit(2)
+            }
+            if let focus {
+                DayButton(title: String(localized: "Play \(focus.title)"), look: .go, height: 38) { music.play(focus.uri, inSession: inSession) }
+            }
+        }
+    }
+}
+
+/// The menu's mountains at night, for when there's no cover.
+struct MusicLandscape: View {
+    var body: some View {
+        Canvas { context, size in
+            let water = size.height * 0.62
+            context.fill(Path(CGRect(x: 0, y: water, width: size.width, height: size.height - water)), with: .color(RidgeSky.night.water))
+            context.fill(Path(ellipseIn: CGRect(x: size.width * 0.74, y: size.height * 0.2, width: 26, height: 26)), with: .color(Theme.hex(0xF5EBD1)))
+            func range(_ peaks: [(Double, Double)], _ color: Color) {
+                var path = Path()
+                path.move(to: CGPoint(x: 0, y: water))
+                for (x, height) in peaks { path.addLine(to: CGPoint(x: size.width * x, y: water - size.height * height)) }
+                path.addLine(to: CGPoint(x: size.width, y: water))
+                context.fill(path, with: .color(color))
+            }
+            range([(0, 0.12), (0.18, 0.27), (0.34, 0.13), (0.55, 0.31), (0.75, 0.12), (0.9, 0.2), (1, 0.13)], RidgeSky.night.far)
+            range([(0.04, 0), (0.24, 0.2), (0.36, 0.07), (0.47, 0.22), (0.66, 0)], RidgeSky.night.mountain)
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -303,6 +361,7 @@ struct PlayerSection: View {
 struct SeekBar: View {
     let position: TimeInterval
     let duration: TimeInterval
+    var tint = Theme.focus
     let onSeek: (TimeInterval) -> Void
 
     @State private var scrub: TimeInterval?
@@ -318,13 +377,13 @@ struct SeekBar: View {
                 let width = geo.size.width
                 ZStack(alignment: .leading) {
                     Capsule().fill(Theme.control)
-                    Capsule().fill(Theme.focus).frame(width: width * fraction)
+                    Capsule().fill(tint).frame(width: width * fraction)
                 }
                 .frame(height: active ? 6 : 4)
                 .overlay(alignment: .leading) {
                     Circle()
                         .fill(.white)
-                        .overlay(Circle().strokeBorder(Theme.focus, lineWidth: 2))
+                        .overlay(Circle().strokeBorder(tint, lineWidth: 2))
                         .frame(width: 12, height: 12)
                         .offset(x: width * fraction - 6)
                         .opacity(active ? 1 : 0)
@@ -352,7 +411,7 @@ struct SeekBar: View {
                 Text("-" + SeekMath.label(max(0, duration - shown)))
             }
             .font(.system(size: 10, weight: scrub == nil ? .regular : .semibold).monospacedDigit())
-            .foregroundStyle(scrub == nil ? AnyShapeStyle(.tertiary) : AnyShapeStyle(Theme.focus))
+            .foregroundStyle(scrub == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(tint))
         }
         .animation(.snappy(duration: 0.15), value: active)
         .accessibilityElement()
@@ -382,6 +441,7 @@ enum SeekMath {
 /// that thickens under the pointer. Drag or click to set it.
 struct VolumeSlider: View {
     let volume: Int
+    var tint = Theme.focus
     let onChange: (Int) -> Void
 
     @State private var dragging: Int?
@@ -399,13 +459,13 @@ struct VolumeSlider: View {
                 let width = geo.size.width
                 ZStack(alignment: .leading) {
                     Capsule().fill(Theme.control)
-                    Capsule().fill(Theme.focus.opacity(active ? 1 : 0.75)).frame(width: width * shown)
+                    Capsule().fill(tint.opacity(active ? 1 : 0.75)).frame(width: width * shown)
                 }
                 .frame(height: active ? 6 : 4)
                 .overlay(alignment: .leading) {
                     Circle()
                         .fill(.white)
-                        .overlay(Circle().strokeBorder(Theme.focus, lineWidth: 2))
+                        .overlay(Circle().strokeBorder(tint, lineWidth: 2))
                         .frame(width: 12, height: 12)
                         .offset(x: width * shown - 6)
                         .opacity(active ? 1 : 0)
@@ -436,47 +496,6 @@ struct VolumeSlider: View {
         .accessibilityAdjustableAction { direction in
             onChange(min(100, max(0, volume + (direction == .increment ? 10 : -10))))
         }
-    }
-}
-
-/// Spotify / Apple Music, full width, the picked one raised off the track.
-struct ServiceSwitch: View {
-    let services: [MusicService]
-    let selected: MusicService
-    let pick: (MusicService) -> Void
-
-    @Namespace private var namespace
-
-    var body: some View {
-        HStack(spacing: 2) {
-            ForEach(services) { service in
-                let isSelected = service == selected
-                Button {
-                    withAnimation(.snappy(duration: 0.22)) { pick(service) }
-                } label: {
-                    Text(service.name)
-                        .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
-                        .foregroundStyle(isSelected ? Color.primary : Color.secondary)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 24)
-                        .background {
-                            if isSelected {
-                                Capsule()
-                                    .fill(Theme.segment)
-                                    .shadow(color: .black.opacity(0.12), radius: 1.5, y: 0.5)
-                                    .matchedGeometryEffect(id: "selected", in: namespace)
-                            }
-                        }
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-            }
-        }
-        .padding(2)
-        .background(Capsule().fill(Theme.control))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Music app")
     }
 }
 
@@ -533,7 +552,8 @@ struct PlaylistList: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Playlists")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 15, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if service == .spotify {
                     Button {
@@ -545,7 +565,7 @@ struct PlaylistList: View {
                             .font(.system(size: 11))
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(Theme.focus)
+                    .foregroundStyle(Theme.link)
                     .help("Add a playlist from its share link")
                 }
             }
@@ -730,9 +750,9 @@ struct PlaylistList: View {
                 .accessibilityLabel("Clear search")
             }
         }
-        .padding(.horizontal, 8)
-        .frame(height: 28)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.control))
+        .padding(.horizontal, 12)
+        .frame(height: 32)
+        .background(Capsule().fill(Theme.control))
         .onTapGesture { focus($searchFocused) }
     }
 
@@ -1410,33 +1430,6 @@ struct SessionsPill: View {
 }
 
 // MARK: - Cover
-
-/// Album artwork that takes whatever square fits its frame.
-struct Artwork: View {
-    let url: URL?
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        Color.clear
-            .aspectRatio(1, contentMode: .fit)
-            .overlay {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image {
-                        image.resizable().aspectRatio(contentMode: .fill)
-                    } else {
-                        Theme.control.overlay(
-                            Image(systemName: "music.note")
-                                .font(.system(size: 36))
-                                .foregroundStyle(.tertiary)
-                        )
-                    }
-                }
-            }
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(Theme.moduleStroke, lineWidth: 0.5))
-            .accessibilityHidden(true)
-    }
-}
 
 /// A playlist cover or album artwork from Spotify, with a quiet placeholder
 /// while it loads or when there isn't one.

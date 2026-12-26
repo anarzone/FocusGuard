@@ -16,7 +16,7 @@ struct FocusControl: ControlWidget {
             } valueLabel: { _ in
                 Text(value.detail)
             }
-            .tint(Color(hex: 0x6155F5))
+            .tint(Color(hex: 0x3F6FD8))
         }
         .displayName("FocusGuard")
         .description("Start or end a focus session, and see the time left.")

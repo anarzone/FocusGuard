@@ -63,8 +63,8 @@ private struct WelcomePanel: View {
             ZStack {
                 OnboardingShield().fill(.white)
                 OnboardingWave(level: fill)
-                    .fill(LinearGradient(colors: [Color(red: 128/255, green: 115/255, blue: 1),
-                                                  Color(red: 80/255, green: 64/255, blue: 228/255)],
+                    .fill(LinearGradient(colors: [Theme.hex(0x6F98F5),
+                                                  Theme.hex(0x22396A)],
                                          startPoint: .top, endPoint: .bottom))
                     .clipShape(OnboardingShield())
             }

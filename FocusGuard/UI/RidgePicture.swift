@@ -14,7 +14,7 @@ struct RidgeSky: Equatable {
 
     static let drift = Color(red: 0xE8 / 255, green: 0x57 / 255, blue: 0x3A / 255)
     /// Bars of work beside the picture: the mountains' own colour.
-    static let bar = Theme.dynamicColor(light: hex(0x22396A), dark: hex(0x6F98F5))
+    static let bar = Theme.focus
     static let sun = Color(red: 0xFF / 255, green: 0xC5 / 255, blue: 0x33 / 255)
 
     private static func hex(_ value: UInt32) -> Color {

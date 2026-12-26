@@ -50,7 +50,7 @@ struct MenuBarView: View {
                 MusicPane(music: appState.music, now: now, inSession: appState.sessionManager.currentSession != nil) {
                     musicOpen = false
                 }
-                .frame(height: columnHeight > 0 ? columnHeight : nil)
+                .frame(height: max(columnHeight, MusicPane.minHeight))
                 .transition(MenuPane.slide(from: .leading, reduceMotion: reduceMotion))
             }
 

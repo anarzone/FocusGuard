@@ -36,14 +36,14 @@ enum IslandKind: String, CaseIterable, Codable {
     }
 }
 
-/// The ring and its colour: orange when something needs the user back, violet otherwise.
+/// The ring and its colour: orange when something needs the user back, blue otherwise.
 enum IslandTone: String, Equatable, Codable {
     case attention, calm
 
     var color: Color {
         switch self {
-        case .attention: return Color(red: 0xF7 / 255, green: 0xA0 / 255, blue: 0x4D / 255)
-        case .calm:      return Color(red: 0xA7 / 255, green: 0x9F / 255, blue: 0xFF / 255)
+        case .attention: return Theme.hex(0xFF8A6B)
+        case .calm:      return Theme.hex(0x9DBBFF)
         }
     }
 }

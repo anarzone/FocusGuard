@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The island's colours and sizes. Near-black in light and dark mode alike.
+/// The island's colours and sizes. Night blue in light and dark mode alike.
 enum IslandStyle {
-    static let background = Color(red: 0x17 / 255, green: 0x16 / 255, blue: 0x1F / 255)
+    static let background = Theme.hex(0x0F1A2C)
     /// White at these opacities on `background`: well over 4.5:1 (`IslandTests`).
     static let secondaryOpacity = 0.72
     static let bodyOpacity = 0.78
@@ -293,10 +293,8 @@ struct IslandWeekBars: View {
     let animates: Bool
     @State private var grown = false
 
-    /// #8378F0, #0E9FB2, #C03D97: passes the colour-blind checks on the card.
-    private static let colours = [Color(red: 0x83 / 255, green: 0x78 / 255, blue: 0xF0 / 255),
-                                  Color(red: 0x0E / 255, green: 0x9F / 255, blue: 0xB2 / 255),
-                                  Color(red: 0xC0 / 255, green: 0x3D / 255, blue: 0x97 / 255)]
+    /// As in Your week on dark (`WeekPalette`).
+    private static let colours = [Theme.hex(0x6F98F5), Theme.hex(0x1FA896), Theme.hex(0xC03D97)]
     private let height: CGFloat = 66
     private let labelHeight: CGFloat = 15
 

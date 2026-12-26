@@ -38,7 +38,7 @@ struct ShareComposerView: View {
             .scaleEffect(scale, anchor: .topLeading)
             .frame(width: pixels.width * scale, height: pixels.height * scale, alignment: .topLeading)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .shadow(color: Color(red: 75 / 255, green: 63 / 255, blue: 217 / 255).opacity(0.18), radius: 22, y: 18)
+            .shadow(color: Theme.hex(0x22396A).opacity(0.18), radius: 22, y: 18)
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.black.opacity(0.1), lineWidth: 0.5))
             .padding(.top, 58)
             .accessibilityElement(children: .ignore)

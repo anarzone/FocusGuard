@@ -265,22 +265,21 @@ struct OnboardingView: View {
 
 // MARK: - Look
 
-/// Onboarding's colours: a lavender left panel, like the icon, and a near
-/// white page (dusk and the window grey in dark mode).
+/// Onboarding's colours: the mountains' sky on the left, a plain page beside it.
 enum OnboardingPalette {
     static let window = dynamic(
-        light: Color(red: 252/255, green: 252/255, blue: 254/255),
-        dark:  Color(red: 28/255, green: 28/255, blue: 33/255)          // #1C1C21
+        light: Color.white,
+        dark:  Theme.hex(0x0F1A2C)
     )
     static let panelTop = dynamic(
-        light: Color(red: 246/255, green: 244/255, blue: 255/255),      // #F6F4FF
-        dark:  Color(red: 43/255, green: 40/255, blue: 70/255)
+        light: Theme.hex(0xDDF2F4),
+        dark:  Theme.hex(0x2C4A78)
     )
     static let panelBottom = dynamic(
-        light: Color(red: 226/255, green: 222/255, blue: 255/255),      // #E2DEFF
-        dark:  Color(red: 32/255, green: 30/255, blue: 54/255)
+        light: Theme.hex(0xB7DFEA),
+        dark:  Theme.hex(0x16243D)
     )
-    /// Cards that sit on the lavender panel.
+    /// Cards that sit on the panel.
     static let panelCard = dynamic(light: .white.opacity(0.82), dark: .white.opacity(0.07))
     /// Rows on the page.
     static let card = dynamic(light: .white, dark: Color(red: 38/255, green: 38/255, blue: 44/255))

@@ -284,33 +284,33 @@ private struct Palette {
     let shield: Color
 
     static let light = Palette(
-        background: [Color(hex: 0xFBFAFF), Color(hex: 0xECE9FF)],
-        text: Color(hex: 0x1D1D1F),
-        secondary: Color(hex: 0x55555E),
-        accent: Color(hex: 0x4B3FD9),
-        bar: Color(hex: 0x6155F5),
-        weekendBar: Color(hex: 0xA49DFA),
-        goalLine: Color(hex: 0x1D1D1F).opacity(0.22),
+        background: [Color(hex: 0xFFFFFF), Color(hex: 0xDDF2F4)],
+        text: Color(hex: 0x10222E),
+        secondary: Color(hex: 0x4E5D6C),
+        accent: Color(hex: 0x2B55B5),
+        bar: Color(hex: 0x22396A),
+        weekendBar: Color(hex: 0x9DB1DB),
+        goalLine: Color(hex: 0x10222E).opacity(0.22),
         tile: Color.white.opacity(0.8),
-        tileStroke: Color(hex: 0x4B3FD9).opacity(0.08),
-        chip: Color(hex: 0x6155F5).opacity(0.12),
-        chipText: Color(hex: 0x4B3FD9),
-        shield: Color(hex: 0xDAD5FF)
+        tileStroke: Color(hex: 0x2B55B5).opacity(0.08),
+        chip: Color(hex: 0x22396A).opacity(0.12),
+        chipText: Color(hex: 0x2B55B5),
+        shield: Color(hex: 0xB7DFEA)
     )
 
     static let dark = Palette(
-        background: [Color(hex: 0x17161F), Color(hex: 0x1E1B33), Color(hex: 0x2A2347)],
-        text: Color(hex: 0xF5F5F7),
+        background: [Color(hex: 0x0E1830), Color(hex: 0x16243D), Color(hex: 0x2C4A78)],
+        text: Color(hex: 0xF2F6FB),
         secondary: Color(red: 235 / 255, green: 235 / 255, blue: 245 / 255).opacity(0.66),
-        accent: Color(hex: 0x9AA4FF),
-        bar: Color(hex: 0x6D7CFF),
-        weekendBar: Color(hex: 0x4A4F9A),
+        accent: Color(hex: 0x9DBBFF),
+        bar: Color(hex: 0x6F98F5),
+        weekendBar: Color(hex: 0x3F5F9F),
         goalLine: Color.white.opacity(0.26),
         tile: Color.white.opacity(0.07),
         tileStroke: Color.white.opacity(0.08),
-        chip: Color(red: 109 / 255, green: 124 / 255, blue: 1).opacity(0.24),
-        chipText: Color(hex: 0xB9C0FF),
-        shield: Color(hex: 0x3A3470)
+        chip: Color(hex: 0x6F98F5).opacity(0.24),
+        chipText: Color(hex: 0xB9CEFF),
+        shield: Color(hex: 0x36568A)
     )
 }
 

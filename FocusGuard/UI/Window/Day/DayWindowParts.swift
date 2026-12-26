@@ -541,7 +541,7 @@ struct DayWindowFooter: View {
                                } else if let playlist {
                                    music.play(playlist.uri, inSession: appState.sessionManager.currentSession != nil)
                                }
-                           })
+                           }, onNext: track == nil ? nil : { music.player.next() })
             .popover(isPresented: $musicOpen, arrowEdge: .top) {
                 MusicPane(music: music, now: now, inSession: appState.sessionManager.currentSession != nil) { musicOpen = false }
                     .frame(height: 520).padding(8)

@@ -33,8 +33,14 @@ final class MusicPermissionTests: XCTestCase {
     func testSomeoneWithASavedPlaylistNoticesNothing() throws {
         let saved = [SavedPlaylist(uri: "spotify:playlist:37i9dQZF1DWWQRwui0ExPn", title: "Quiet piano", imageURL: nil)]
         defaults.set(try JSONEncoder().encode(saved), forKey: SettingsKeys.Music.playlists)
-        let music = FocusMusic(defaults: defaults)
+        let music = FocusMusic(defaults: defaults, spotifyAccount: SpotifyAccount(keychain: MemoryTokenStore(nil), defaults: defaults))
         XCTAssertTrue(music.spotify.isUsed)
         XCTAssertFalse(music.appleMusic.isUsed)
+    }
+
+    /// Unit tests run inside the app: a real read asks the user for a password.
+    func testTestsNeverReachTheKeychain() {
+        XCTAssertTrue(UITestMode.staysOutOfKeychain)
+        XCTAssertNil(KeychainTokenStore().read())
     }
 }
