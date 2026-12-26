@@ -31,10 +31,10 @@ final class WaitCoordinator {
     /// The tool's word that it's done, waiting out the grace before a card.
     private var pendingDone: (reach: WaitReach, project: String?, needsInput: Bool, due: Date)?
     /// Cards shown today, for the daily cap.
-    private var cardsToday: (day: Date, count: Int)?
+    /// When the last ones showed.
+    private var cardTimes: [Date] = []
     /// Where cards go. Tests read them here.
     var showCard: ((IslandMoment) -> Void)?
-    var calendar = Calendar.current
 
     /// What's going on now, for the looks between the tracker's.
     var currentMoment: () -> WaitMoment = { WaitMoment(now: .now) }
@@ -98,14 +98,12 @@ final class WaitCoordinator {
     func mayShowCard(at now: Date) -> Bool {
         if let quietUntil, now < quietUntil { return false }
         if let lastCardAt, now.timeIntervalSince(lastCardAt) < WaitRules.gapBetweenCards { return false }
-        if let cardsToday, calendar.isDate(cardsToday.day, inSameDayAs: now), cardsToday.count >= WaitRules.cardsPerDay { return false }
-        return true
+        return cardTimes.filter { now.timeIntervalSince($0) < WaitRules.cardDay }.count < WaitRules.cardsPerDay
     }
 
     private func post(_ card: IslandMoment, at now: Date) {
         lastCardAt = now
-        let count = cardsToday.map { calendar.isDate($0.day, inSameDayAs: now) ? $0.count : 0 } ?? 0
-        cardsToday = (now, count + 1)
+        cardTimes = cardTimes.suffix(WaitRules.cardsPerDay - 1) + [now]
         if let showCard { showCard(card) } else { island?.post(card) }
     }
 

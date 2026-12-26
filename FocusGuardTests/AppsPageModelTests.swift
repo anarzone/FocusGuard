@@ -161,7 +161,8 @@ final class AppsPageModelTests: XCTestCase {
     }
 
     func testAnAppPickedStaysKnownInAnotherRange() async throws {
-        use("Editor", 90)
+        // Two days: at 2:00, yesterday noon is still today for the user.
+        use("Editor", 90, daysAgo: 2)
         try await load()
         model.picked = .item("app.Editor")
         await model.show(.today, source)
