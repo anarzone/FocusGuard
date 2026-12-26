@@ -55,6 +55,9 @@ enum WindowSheet: Identifiable, Equatable {
     case monthReview(Date)
     /// An Analyzer test's On day: one line for the session that just started.
     case analyzerGoal
+    /// Setting up a fair test of a change, and what one showed.
+    case fairTest(AnalyzerFix)
+    case fairTestResult
 
     var id: String {
         switch self {
@@ -63,6 +66,8 @@ enum WindowSheet: Identifiable, Equatable {
         case .browserExtension: return "extension"
         case .monthReview(let start): return "monthReview-\(start.timeIntervalSinceReferenceDate)"
         case .analyzerGoal:     return "analyzerGoal"
+        case .fairTest:         return "fairTest"
+        case .fairTestResult:   return "fairTestResult"
         }
     }
 }
@@ -275,6 +280,12 @@ struct MainWindowView: View {
             MonthReviewSheet(monthStart: start)
         case .analyzerGoal:
             AnalyzerGoalSheet(appState: appState)
+        case .fairTest(let fix):
+            AnalyzerSetupSheet(fix: fix, analyzer: .shared) { sheet = nil }
+        case .fairTestResult:
+            if let finished = FocusAnalyzer.shared.state.finished {
+                AnalyzerResultSheet(finished: finished, analyzer: .shared) { sheet = nil }
+            }
         }
     }
 }

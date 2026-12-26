@@ -42,6 +42,9 @@ struct AnalyzerState: Codable, Equatable, Sendable {
     var corrections: [AnalyzerCorrection] = []
     /// Causes whose fix showed no clear difference.
     var tested: [AnalyzerCause] = []
+    /// The changes themselves: they aren't offered again. Optional: states
+    /// saved before it have none.
+    var withoutDifference: [AnalyzerChange]?
     /// The day the last session started, for "first session of the day".
     var lastSessionDay: Date?
     /// What the corrections taught. Optional: states saved before it have none.
@@ -349,6 +352,9 @@ final class FocusAnalyzer {
         if let finished = state.finished, finished.outcome.verdict == .noDifference,
            !state.tested.contains(finished.experiment.fix.cause) {
             state.tested.append(finished.experiment.fix.cause)
+        }
+        if let finished = state.finished, finished.outcome.verdict == .noDifference {
+            state.withoutDifference = (state.withoutDifference ?? []) + [finished.experiment.fix.change]
         }
         state.finished = nil
         save()

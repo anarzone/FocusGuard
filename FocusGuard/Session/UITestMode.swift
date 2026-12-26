@@ -37,6 +37,27 @@ enum UITestMode {
         func respond(instructions: String, prompt: String, shape: AnswerShape) async throws -> String { throw OnDeviceAIError.unreadableAnswer }
     }
 
+    /// `-FocusGuardUITestTest running|result|kept`: a fair test under way, one
+    /// whose result waits, and a change kept on after one.
+    private static func seedTest(_ kind: String, now: Date, calendar: Calendar) {
+        let fix = AnalyzerFix(cause: .habit, change: .dailyLimit(target: "x.com", isSite: true, name: "x.com", minutes: 15), measure: .longestStretch)
+        var state = AnalyzerState(), today = calendar.startOfDay(for: now)
+        if kind != "running" { today = calendar.startOfDay(1, from: today) }
+        let first = kind == "running" ? calendar.startOfDay(-4, from: now) : calendar.startOfDay(-11, from: now)
+        var slots = AnalyzerExperiment.schedule(after: first, seed: 7, weekendsCount: true, calendar: calendar)
+        for index in slots.indices where slots[index].day < today {
+            slots[index].state = .counted
+            slots[index].value = slots[index].arm == .on ? 62 - Double(index) : 41 + Double(index)
+        }
+        let experiment = AnalyzerExperiment(fix: fix, plan: fix.change.plan, seed: 7, startedAt: first, slots: slots)
+        switch kind {
+        case "running": state.experiment = experiment
+        case "kept":    state.kept = [AnalyzerKept(fix: fix, plan: fix.change.plan, undo: .nothing, day: first)]
+        default:        state.finished = AnalyzerFinished(experiment: experiment, outcome: experiment.outcome)
+        }
+        if let data = try? JSONEncoder().encode(state) { defaults.set(data, forKey: FocusAnalyzer.stateKey) }
+    }
+
     /// Two sorted on their own, one guess worth asking about and two that hardly matter.
     private static func seedSmart(_ context: ModelContext, now: Date) {
         var store = SmartCategoryStore()
@@ -62,6 +83,7 @@ enum UITestMode {
     static func seed(_ context: ModelContext, now: Date = .now, calendar: Calendar = .current) {
         defaults.removePersistentDomain(forName: suiteName)
         if smart == "YES" { seedSmart(context, now: now) }
+        if let test = UserDefaults.standard.string(forKey: "FocusGuardUITestTest") { seedTest(test, now: now, calendar: calendar) }
         switch UserDefaults.standard.string(forKey: "FocusGuardUITestSeed") {
         case "empty": return
         case "big": return seedBig(context, now: now, calendar: calendar)

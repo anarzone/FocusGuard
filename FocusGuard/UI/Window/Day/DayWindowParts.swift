@@ -100,6 +100,8 @@ struct DayShares: View {
     let name: (String) -> String
     @Binding var picked: String?
     @Binding var lit: String?
+    /// How long tools' answers waited, by project.
+    var waited: [RidgeShare] = []
     var canCopy = false
     let sort: (String, Classification) -> Void
 
@@ -107,7 +109,9 @@ struct DayShares: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let work = Array(RidgeShare.work(days).prefix(4)), most = work.first?.seconds ?? 1
+        let late = waited.filter { $0.seconds >= 60 }.prefix(3)
+        // One row less where there's a line more.
+        let work = Array(RidgeShare.work(days).prefix(late.isEmpty ? 4 : 3)), most = work.first?.seconds ?? 1
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 DayTitle(title)
@@ -120,6 +124,7 @@ struct DayShares: View {
             }
             ForEach(work) { share in row(share, most: most) }
             line(String(localized: "Your tools:"), RidgeShare.tools(days).filter { !$0.key.isEmpty }.prefix(3).map { ($0.key, $0.seconds) }, dots: true)
+            line(String(localized: "Waited for you:", comment: "Then projects with how long a tool's answer waited for the user"), late.map { ($0.key, $0.seconds) }, dots: false)
             line(String(localized: "Pulled you away:"), RidgeShare.away(days).prefix(3).map { (name($0.key), $0.seconds) }, dots: false)
         }
     }
@@ -149,7 +154,7 @@ struct DayShares: View {
                 DayPill(title: String(localized: "It's a distraction")) { sort(share.key, .distraction) }
             }
         }
-        .frame(minHeight: 34)
+        .frame(minHeight: 32)
         .onHover { lit = $0 ? share.key : lit == share.key ? nil : lit }
     }
 
@@ -196,6 +201,8 @@ struct DayFinding: View {
     let others: [RidgeFinding]
     @Binding var showsWhy: Bool
     let pick: (RidgeFinding.Kind) -> Void
+    /// Tests a change for it. Nil: there's none to test.
+    var test: (() -> Void)?
     /// Nil: leave it as it is.
     let answer: (Classification?) -> Void
 
@@ -242,6 +249,10 @@ struct DayFinding: View {
                     }
                     .font(.system(size: 13)).foregroundStyle(Theme.primaryText).frame(minHeight: 22)
                     .accessibilityElement(children: .combine)
+                }
+                if let test {
+                    DayPill(title: String(localized: "Test a fix…", comment: "Button: try a change on some days and not on others"), action: test).padding(.top, 2)
+                        .help("Some days with it, some without, so you can see if it helps you")
                 }
             }
         }
