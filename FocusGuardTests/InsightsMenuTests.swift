@@ -246,14 +246,29 @@ final class InsightsMenuTests: XCTestCase {
 
     /// Four hours from 21:30 on are one day's, for the goal and for the streak.
     func testTheStreakCountsTheSameDaysAsTheGoal() async throws {
+        let suite = "InsightsMenuTests.streak", defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
         for day in 21...24 { add(day, 21.5, 270, .focus) }
         try context.save()
-        let week = await week(at(25, 12), now: at(25, 12))
-        XCTAssertEqual(InsightsWords.goals(week.week, goal: { _ in 4 * 3600 }), "4 of 4")
-        XCTAssertEqual(week.streak, 4)
-        let earlier = await self.week(at(17, 12), now: at(25, 12))
-        XCTAssertNil(earlier.streak)
+        let source = Source(container, stats, defaults), model = InsightsMenuModel(), now = at(25, 12)
+        model.range = .week
+        await model.load(source, now: now, calendar: calendar)
+        XCTAssertEqual(InsightsWords.goals(try XCTUnwrap(model.week).week, goal: { _ in 4 * 3600 }), "4 of 4")
+        XCTAssertEqual(model.streak, 4)
+        let earlier = await week(at(17, 12), now: now)
         XCTAssertEqual(InsightsWords.goals(earlier.week), "–", "A week off")
+        // Further back than it reads at once, up to 26 November, when it was missed.
+        for back in 1...30 where back != 25 {
+            let start = calendar.startOfDay(-back, from: at(21, 0)).addingTimeInterval(9 * 3600)
+            let event = ActivityEvent(startedAt: start, endedAt: start.addingTimeInterval(300 * 60), bundleIdentifier: "app.Editor", appName: "Editor", url: nil, session: nil)
+            event.classification = .focus
+            context.insert(event)
+        }
+        try context.save()
+        await stats.forgetPastDays()
+        await model.load(source, now: now, calendar: calendar)
+        let since = (1...28).map { calendar.startOfDay(-$0, from: at(25, 0)) }
+        XCTAssertEqual(model.streak, since.filter { StreakCalculator.counts($0, calendar: calendar) }.count)
     }
 
     func testWhatIsSaidAboutEmptyAndShortDays() async throws {

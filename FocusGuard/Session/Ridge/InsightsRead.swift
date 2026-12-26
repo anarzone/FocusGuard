@@ -62,8 +62,6 @@ struct InsightsWeek: Equatable, Sendable {
     /// Time at work in the week before, up to the same moment while this one
     /// is still going. Nil when nothing was tracked then.
     let before: TimeInterval?
-    /// Days in a row the goal was reached, up to yesterday. This week's only.
-    let streak: Int?
 
     var isCurrent: Bool { week.dates.contains(week.today) }
     /// The day with the most work, once there are two to compare.

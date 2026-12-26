@@ -435,16 +435,21 @@ actor StatsStore {
             let worked = zip(week.dates, before).reduce(0) { sum, day in
                 day.0 < today || !week.dates.contains(today) ? sum + day.1.worked : day.0 == today ? sum + day.1.worked(until: into) : sum
             }
-            var streak: Int?
-            if week.dates.contains(today) {
-                let past = (1...StreakCalculator.lookbackDays).reversed().map { calendar.startOfDay(-$0, from: today) }
-                let days = Dictionary(ridgeDays(context, days: past, now: now, runs: runs, span: span).map { ($0.day, $0.worked) }, uniquingKeysWith: { a, _ in a })
-                // Midday of the user's today: at 1:00 the calendar is a day ahead.
-                streak = StreakCalculator.streak(focusByDay: days, now: today.addingTimeInterval(12 * 3600), calendar: calendar)
-            }
             let from = span(week.dates.first ?? today).start, to = span(week.dates.last ?? today).end
             return InsightsWeek(week: week, span: DateInterval(start: from, end: max(from, min(now, to))),
-                                before: before.contains { $0.tracked >= 60 } ? worked : nil, streak: streak)
+                                before: before.contains { $0.tracked >= 60 } ? worked : nil)
+        }
+    }
+
+    /// Time at work on the two weeks of days that end `back` days before
+    /// yesterday, for the streak. So few at a time that the menu's other
+    /// numbers, which wait behind it, hardly notice.
+    func ridgeWorked(back: Int, now: Date, runs: [RunRecord], calendar: Calendar = .current) -> (today: Date, days: [Date: TimeInterval]) {
+        read { context in
+            let (hour, today) = ridgeToday(context, now: now, calendar: calendar)
+            let days = (1...Self.ridgeStep).reversed().map { calendar.startOfDay(-(back + $0), from: today) }
+            let read = ridgeDays(context, days: days, now: now, runs: runs) { RidgeClock.span(of: $0, startHour: hour, calendar: calendar) }
+            return (today, Dictionary(read.map { ($0.day, $0.worked) }, uniquingKeysWith: { a, _ in a }))
         }
     }
 

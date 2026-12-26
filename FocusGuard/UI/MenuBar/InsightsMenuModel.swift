@@ -12,6 +12,9 @@ final class InsightsMenuModel {
     /// The day's apps and sites, each with the rule behind it.
     private(set) var apps: [AppsItem] = []
     private(set) var week: InsightsWeek?
+    /// Days in a row the goal was reached, up to yesterday, by the same days
+    /// as the week's. Read after the week: it can go back two months.
+    private(set) var streak: Int?
     /// Nil is today, whichever day that is by now.
     private(set) var date: Date?
     /// 0 is this week, -1 the one before.
@@ -55,6 +58,7 @@ final class InsightsMenuModel {
         guard week == nil, range == .day else { return }
         let fresh = await appState.stats.insightsWeek(.now, now: .now, runs: WaitLog.shared.runs, waits: WaitLog.shared.records)
         if week == nil, weekOffset == 0 { week = fresh }
+        if streak == nil { await readStreak(appState, now: .now, calendar: .current) }
     }
 
     // MARK: Reading
@@ -81,6 +85,23 @@ final class InsightsMenuModel {
         }
         loadedAt = now
         if isWaiting { isWaiting = false }
+        if range == .week, weekOffset == 0 { await readStreak(appState, now: now, calendar: calendar) }
+    }
+
+    /// Two weeks at a time, and only on while none of their days broke it.
+    private func readStreak(_ appState: any AppsPageSource, now: Date, calendar: Calendar) async {
+        let turn = loading
+        var worked: [Date: TimeInterval] = [:], back = 0, count = 0
+        while back < StreakCalculator.lookbackDays {
+            let (today, days) = await appState.stats.ridgeWorked(back: back, now: now, runs: WaitLog.shared.runs, calendar: calendar)
+            guard turn == loading, !days.isEmpty else { return }
+            worked.merge(days) { _, new in new }
+            back += days.count
+            // Midday of the user's today: at 1:00 the calendar is a day ahead.
+            count = StreakCalculator.streak(focusByDay: worked, now: today.addingTimeInterval(12 * 3600), calendar: calendar)
+            if count < worked.keys.filter({ StreakCalculator.counts($0, calendar: calendar) }).count { break }
+        }
+        if streak != count { streak = count }
     }
 
     // MARK: Sorting

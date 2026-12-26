@@ -127,7 +127,7 @@ struct InsightsMenuPane: View {
 
     private func weekView(_ week: InsightsWeek) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            InsightsMenuWeek(week: week, report: report, sky: sky) { day in
+            InsightsMenuWeek(week: week, streak: model.streak, report: report, sky: sky) { day in
                 model.go(to: day, today: today)
             }
             if week.isCurrent { habits }
@@ -576,6 +576,8 @@ private struct InsightsAppRow: View {
 
 private struct InsightsMenuWeek: View {
     let week: InsightsWeek
+    /// Up to now. Nil until it's been read.
+    let streak: Int?
     let report: RidgeReport?
     let sky: RidgeSky
     let open: (Date) -> Void
@@ -601,7 +603,7 @@ private struct InsightsMenuWeek: View {
                 fact(rate, String(localized: "Focus rate"))
                     .help("Work as a share of work and distractions. What's neither, like chat, mail and calls, is left out.")
                 fact(InsightsWords.goals(days), String(localized: "Goal reached", comment: "Under a count of days: 3 of 5"))
-                if let streak = week.streak, streak > 0 { fact("\(streak)", String(localized: "Days in a row", comment: "Under a number: the streak of days the goal was reached")) }
+                if week.isCurrent, streak != 0 { fact(streak.map { "\($0)" } ?? "–", String(localized: "Days in a row", comment: "Under a number: the streak of days the goal was reached")) }
                 else if let longest = days.longest { fact(DayPanelWords.duration(longest.stretch.held), String(localized: "Longest stretch")) }
             }
             away
