@@ -160,13 +160,13 @@ extension NotificationPresenter {
                             counting: counting)
     }
 
-    func wrapUpMoment(_ wrapUp: EveningWrapUp) -> IslandMoment {
+    func wrapUpMoment(_ wrapUp: EveningWrapUp, until: Date? = nil) -> IslandMoment {
         IslandMoment(kind: .wrapUp, key: "dailySummary",
                      pillName: String(localized: "Today"), pillValue: FocusGoal.format(minutes: wrapUp.focusedMinutes),
-                     kicker: String(localized: "Evening wrap-up"),
+                     kicker: wrapUp.longest == nil ? String(localized: "Evening wrap-up") : String(localized: "Your day"),
                      title: String(localized: "\(FocusGoal.format(minutes: wrapUp.focusedMinutes)) focused today"), body: wrapUp.body(),
                      fill: wrapUp.goalMinutes > 0 ? min(1, Double(wrapUp.focusedMinutes) / Double(wrapUp.goalMinutes)) : 0,
-                     buttons: [IslandButton(title: String(localized: "Close"))])
+                     buttons: [IslandButton(title: String(localized: "Close"))], expiresAt: until)
     }
 
     func weekReadyMoment(_ week: WeekReady) -> IslandMoment {

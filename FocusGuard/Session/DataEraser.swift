@@ -57,6 +57,7 @@ enum DataEraser {
         appState.island?.forgetLearning()
         appState.island?.recents.erase()
         appState.push.erase()
+        UserDefaults.standard.removeObject(forKey: EveningCoordinator.lastDayKey)
         WeekEditStore().erase()
         WeekColourStore().erase()
         WeekBlockerStore().erase()

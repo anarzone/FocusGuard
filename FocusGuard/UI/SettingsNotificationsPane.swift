@@ -40,7 +40,8 @@ struct SettingsNotificationsPane: View {
                                isOn: $morningPlan)
                 SettingsDivider()
                 SettingsToggle(title: String(localized: "Evening wrap-up"),
-                               detail: String(localized: "After \(Self.hour(HabitSchedule.wrapUpHour)): focused time against your goal, and when to start tomorrow"),
+                               detail: EarlierWindow.isOn() ? String(localized: "After \(Self.hour(HabitSchedule.wrapUpHour)): focused time against your goal, and when to start tomorrow")
+                                   : String(localized: "Near the end of your usual day: how long you worked, your goal and your longest stretch"),
                                isOn: $eveningWrapUp)
                 SettingsDivider()
                 if EarlierWindow.isOn(), FeatureFlags.debrief, Entitlements.shared.isUnlocked(.workLog) {

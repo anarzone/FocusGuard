@@ -53,6 +53,23 @@ struct StreakCalculator {
         return streak
     }
 
+    /// By the user's own days: finished ones in a row with the goal reached.
+    /// Two weeks at a time, and only on while none of them broke it.
+    /// - Returns: nil when it stopped being wanted meanwhile.
+    @MainActor static func ownDays(_ stats: StatsStore, now: Date, calendar: Calendar = .current, isWanted: () -> Bool = { true }) async -> Int? {
+        var worked: [Date: TimeInterval] = [:], back = 0, count = 0
+        while back < lookbackDays {
+            let (today, days) = await stats.ridgeWorked(back: back, now: now, runs: WaitLog.shared.runs, calendar: calendar)
+            guard isWanted(), !days.isEmpty else { return nil }
+            worked.merge(days) { _, new in new }
+            back += days.count
+            // Midday of the user's today: at 1:00 the calendar is a day ahead.
+            count = streak(focusByDay: worked, now: today.addingTimeInterval(12 * 3600), calendar: calendar)
+            if count < worked.keys.filter({ counts($0, calendar: calendar) }).count { break }
+        }
+        return count
+    }
+
     /// Whether `day` can make or break a streak: weekends only where the user
     /// says so.
     static func counts(_ day: Date, calendar: Calendar = .current) -> Bool {

@@ -24,6 +24,10 @@ struct EveningWrapUp: Equatable {
     var focusPercent: Int?
     /// One thing to set up for tomorrow.
     var tip: EveningTip?
+    /// The longest focus without a break. Set, it's the short line: the day, and nothing to plan.
+    var longest: TimeInterval?
+    /// A day that needn't reach the goal: nothing is said of what's left to it.
+    var isDayOff = false
 
     var goalHit: Bool { focusedMinutes >= goalMinutes }
 
@@ -40,6 +44,7 @@ struct EveningWrapUp: Equatable {
     }
 
     func body(locale: Locale = .current, calendar: Calendar = .current) -> String {
+        if let longest { return short(longest) }
         func time(_ date: Date) -> String { HabitFormat.time(date, locale: locale, calendar: calendar) }
         let bestStretch = best.map { String(localized: "Best stretch: \($0.name), \(time($0.start))–\(time($0.end)).") }
         if let tip {
@@ -74,6 +79,19 @@ struct EveningWrapUp: Equatable {
             sentences.append(String(localized: "Best time to start tomorrow: \(time(tomorrowStart))."))
         }
         return sentences.joined(separator: " ")
+    }
+
+    /// "Goal reached, 5 days in a row. Longest without a break: 58m."
+    private func short(_ longest: TimeInterval) -> String {
+        let day: String
+        if goalHit {
+            day = streak >= 2 ? String(localized: "Goal reached, \(streak) days in a row.", comment: "streak is 2 or more") : String(localized: "Goal reached.")
+        } else {
+            // The day may go on for a while.
+            day = isDayOff ? "" : String(localized: "\(FocusGoal.format(minutes: goalMinutes - focusedMinutes)) to your goal.", comment: "A duration: 44m to your goal.")
+        }
+        let best = longest >= RidgeRules.endedAfter ? String(localized: "Longest without a break: \(DayPanelWords.duration(longest)).", comment: "A duration") : ""
+        return [day, best].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     /// Tomorrow's free slot nearest the hour this Mac usually focuses best,

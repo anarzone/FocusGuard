@@ -34,11 +34,13 @@ enum PushRules {
         case resting, alreadyToday, goalReached, dayOff, late, notAllowed
     }
 
-    static func silence(_ report: RidgeReport, goal: TimeInterval, memory: PushMemory, isDayOff: Bool, now: Date) -> Silence? {
+    static func silence(_ report: RidgeReport, goal: TimeInterval, memory: PushMemory, isDayOff: Bool, evening: Date? = nil, now: Date) -> Silence? {
         if let until = memory.restsUntil, now < until { return .resting }
         if memory.records.last?.day == HabitFormat.dayKey(report.today.day) { return .alreadyToday }
         if isDayOff { return .dayOff }
         if goal <= 0 || report.today.worked >= goal { return .goalReached }
+        // The evening line speaks of the goal too.
+        if let evening, now > evening.addingTimeInterval(-EveningCoordinator.apart) { return .late }
         // Past the hours they ever work at, the day is over, goal or not.
         if let window = report.window, now.timeIntervalSince(report.start) > window.upperBound { return .late }
         return nil

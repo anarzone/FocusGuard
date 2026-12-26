@@ -321,7 +321,9 @@ final class HabitsCoordinator {
 
     // MARK: - Evening wrap-up
 
+    /// The earlier window's, with a tip that plans tomorrow. `EveningCoordinator` does the new one's.
     private func sendWrapUpIfDue(now: Date) {
+        guard EarlierWindow.isOn(defaults) else { return }
         var latest = FetchDescriptor<ActivityEvent>(sortBy: [SortDescriptor(\.endedAt, order: .reverse)])
         latest.fetchLimit = 1
         guard Self.wrapUpDue(now: now, lastSentDay: defaults.string(forKey: SettingsKeys.Goal.lastSummaryDayKey),

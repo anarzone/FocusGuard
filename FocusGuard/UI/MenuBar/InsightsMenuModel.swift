@@ -88,19 +88,9 @@ final class InsightsMenuModel {
         if range == .week, weekOffset == 0 { await readStreak(appState, now: now, calendar: calendar) }
     }
 
-    /// Two weeks at a time, and only on while none of their days broke it.
     private func readStreak(_ appState: any AppsPageSource, now: Date, calendar: Calendar) async {
         let turn = loading
-        var worked: [Date: TimeInterval] = [:], back = 0, count = 0
-        while back < StreakCalculator.lookbackDays {
-            let (today, days) = await appState.stats.ridgeWorked(back: back, now: now, runs: WaitLog.shared.runs, calendar: calendar)
-            guard turn == loading, !days.isEmpty else { return }
-            worked.merge(days) { _, new in new }
-            back += days.count
-            // Midday of the user's today: at 1:00 the calendar is a day ahead.
-            count = StreakCalculator.streak(focusByDay: worked, now: today.addingTimeInterval(12 * 3600), calendar: calendar)
-            if count < worked.keys.filter({ StreakCalculator.counts($0, calendar: calendar) }).count { break }
-        }
+        guard let count = await StreakCalculator.ownDays(appState.stats, now: now, calendar: calendar, isWanted: { turn == self.loading }) else { return }
         if streak != count { streak = count }
     }
 

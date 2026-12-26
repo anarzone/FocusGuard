@@ -84,13 +84,13 @@ enum IslandRules {
         return IslandKind.allCases.firstIndex(of: kind) ?? .max
     }
 
-    /// When it stops mattering. The morning plan goes at midday, the wrap-up at midnight.
+    /// When it stops mattering. The morning plan goes at midday, the wrap-up when the day is over: at midnight, unless it says.
     static func expiry(of moment: IslandMoment, arrived: Date, calendar: Calendar = .current) -> Date {
         var end = arrived.addingTimeInterval(timing(moment.kind).expiry)
         if moment.kind == .morningPlan, let midday = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: arrived) {
             end = min(end, midday)
         }
-        if moment.kind == .wrapUp, let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: arrived)) {
+        if moment.kind == .wrapUp, moment.expiresAt == nil, let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: arrived)) {
             end = min(end, midnight)
         }
         return moment.expiresAt.map { min(end, $0) } ?? end
@@ -380,6 +380,8 @@ struct IslandQueue {
         entry.moment.shownAtPause = isPause(now: now) && now > entry.arrived
         // Back again: it keeps the time it had left.
         entry.shownUntil = IslandRules.timing(entry.moment.kind).onScreen.map { now.addingTimeInterval(entry.timeLeft ?? $0) }
+        // Up at the last moment, these two still get the time it takes to read them.
+        if [.push, .wrapUp].contains(entry.moment.kind), let until = entry.shownUntil { entry.expires = max(entry.expires, until) }
         if entry.wasShown { entry.returns += 1 }
         entry.wasShown = true
         entry.heldAt = nil

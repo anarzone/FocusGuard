@@ -30,7 +30,7 @@ enum IslandKind: String, CaseIterable, Codable {
     /// an offer counts from a stretch of work the relaunch ended.
     var survivesRelaunch: Bool {
         switch self {
-        case .drift, .wait, .pickUp, .autoStart, .push, .sample: return false
+        case .drift, .wait, .pickUp, .autoStart, .push, .wrapUp, .sample: return false
         default: return true
         }
     }

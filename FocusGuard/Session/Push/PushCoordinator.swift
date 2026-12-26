@@ -25,6 +25,8 @@ final class PushCoordinator {
     var readBefore: (Date) async -> PushTally? = { _ in nil }
     var goal: (Date) -> TimeInterval = { FocusGoal.seconds(on: $0) }
     var isDayOff: (Date) -> Bool = { !StreakCalculator.counts($0) }
+    /// When the evening line is due, if there's one.
+    var eveningDue: (RidgeReport) -> Date? = { _ in nil }
     /// The length to offer. Nil: a meeting is about to start.
     var length: (RidgeKnown, Date) -> Int? = { known, _ in known.suggestion().minutes }
     /// Things may have changed while the day was read.
@@ -83,7 +85,7 @@ final class PushCoordinator {
         // A session, a tool or work itself may have come up while it read.
         guard currentMoment()?.isRight ?? true else { return nextTry = now.addingTimeInterval(PushRules.gap) }
         let goal = goal(report.today.day)
-        if let silence = PushRules.silence(report, goal: goal, memory: memory, isDayOff: isDayOff(report.today.day), now: now) {
+        if let silence = PushRules.silence(report, goal: goal, memory: memory, isDayOff: isDayOff(report.today.day), evening: eveningDue(report), now: now) {
             watcher.finish()
             return log("silent", silence.rawValue)
         }
