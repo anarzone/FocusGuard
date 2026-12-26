@@ -162,7 +162,9 @@ struct MainWindowView: View {
                     .overlay(alignment: .top) { backBar }
             } else {
                 VStack(spacing: 0) {
-                    backBar
+                    // Over the page: Settings scrolls, and what scrolls reaches
+                    // up under the title bar and took the button's clicks.
+                    backBar.zIndex(1)
                     page.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
             }
