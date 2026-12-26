@@ -25335,6 +25335,23 @@
         }
       }
     },
+    "Goal reached, %lld days in a row." : {
+      "comment" : "streak is 2 or more",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hədəfə çatdınız, ardıcıl %lld gün."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziel erreicht, %lld Tage in Folge."
+          }
+        }
+      }
+    },
     "Goal reached." : {
       "localizations" : {
         "az" : {
@@ -29055,6 +29072,23 @@
         }
       }
     },
+    "Longest without a break: %@." : {
+      "comment" : "A duration",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fasiləsiz ən uzun: %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am längsten am Stück: %@."
+          }
+        }
+      }
+    },
     "Look" : {
       "comment" : "Noun: the share image's light or dark appearance",
       "localizations" : {
@@ -31052,6 +31086,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Namen, übliche Länge, Pausen, Anrufe"
+          }
+        }
+      }
+    },
+    "Near the end of your usual day: how long you worked, your goal and your longest stretch" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adi gününüzün sonuna yaxın: nə qədər işlədiyiniz, hədəfiniz və ən uzun fasiləsiz işiniz"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gegen Ende deines üblichen Tages: wie lange du gearbeitet hast, dein Ziel und deine längste Phase"
           }
         }
       }
