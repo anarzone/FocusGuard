@@ -8,7 +8,7 @@ struct AppsList: View {
     @Binding var mode: AppsMode
     @Binding var search: String
     @Binding var filter: Classification?
-    @Binding var hovered: String?
+    let pointer: AppsPointer
     let newRule: (NewRuleDraft) -> Void
     var focus: FocusState<AppsPage.Field?>.Binding
     /// A column's width.
@@ -120,7 +120,7 @@ struct AppsList: View {
                     isLocked: appState.isStrictLocked && item.row.classification == .distraction,
                     isPicked: model.picked == .item(item.id) || (model.picked == nil && model.asked?.id == item.id),
                     slot: slot, lastWidth: Self.last,
-                    hover: { hovered = $0 ? item.id : hovered == item.id ? nil : hovered },
+                    hover: { $0 ? pointer.entered(item.id) : pointer.left(item.id) },
                     pick: {
                         model.picked = .item(item.id)
                         focus.wrappedValue = .page
@@ -200,7 +200,7 @@ struct AppsList: View {
                     remove: rule.source == .builtIn ? nil : { remove(rule) },
                     hover: { inside in
                         guard isWhole else { return }
-                        hovered = inside ? rule.pattern : hovered == rule.pattern ? nil : hovered
+                        inside ? pointer.entered(rule.pattern) : pointer.left(rule.pattern)
                     }, pick: {
                         model.picked = isWhole ? .item(rule.pattern) : .rule(rule.id)
                         focus.wrappedValue = .page

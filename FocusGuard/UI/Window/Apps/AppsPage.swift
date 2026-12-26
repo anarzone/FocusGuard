@@ -10,8 +10,7 @@ struct AppsPage: View {
 
     @State private var search = ""
     @State private var filter: Classification?
-    /// Under the pointer in the list.
-    @State private var hovered: String?
+    @State private var pointer = AppsPointer()
     @State private var newRule: NewRuleDraft?
     @State private var risen = 1.0
     @FocusState private var focus: Field?
@@ -19,11 +18,9 @@ struct AppsPage: View {
 
     @AppStorage(WindowDefaultsKey.appsSorted) private var appsSorted = false
     @Environment(\.isOnScreen) private var isOnScreen
-    @Environment(\.colorScheme) private var scheme
     @ReduceMotion private var reduceMotion
 
     private var report: RidgeReport? { appState.day }
-    private var sky: RidgeSky { RidgeSky.at(hour: Calendar.current.component(.hour, from: .now), dark: scheme == .dark) }
     private var clock: (TimeInterval) -> String {
         let start = model.lately?.start ?? .now
         return { menuClock(start.addingTimeInterval($0)) }
@@ -46,9 +43,10 @@ struct AppsPage: View {
         GeometryReader { room in
             let besideWidth = min(430, max(340, room.size.width * 0.34))
             VStack(spacing: 0) {
-                band.frame(height: min(236, max(200, room.size.height * 0.33)))
+                AppsBand(appState: appState, model: model, pointer: pointer, looked: looked?.id, risen: risen, clock: clock)
+                    .frame(height: min(236, max(200, room.size.height * 0.33)))
                 HStack(alignment: .top, spacing: 36) {
-                    AppsList(appState: appState, model: model, mode: $mode, search: $search, filter: $filter, hovered: $hovered,
+                    AppsList(appState: appState, model: model, mode: $mode, search: $search, filter: $filter, pointer: pointer,
                              newRule: { newRule = $0 }, focus: $focus, slot: room.size.width - besideWidth > 700 ? 92 : 78)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     WindowScrollless { beside.padding(.bottom, 24) }
@@ -120,13 +118,54 @@ struct AppsPage: View {
         }
     }
 
-    // MARK: - The picture
+    // MARK: - Beside the list
 
-    private var lit: String? { hovered ?? looked?.id }
+    @ViewBuilder private var beside: some View {
+        if let rule = pickedRule {
+            AppsRuleDetail(appState: appState, model: model, rule: rule)
+        } else if let looked {
+            AppsDetail(appState: appState, model: model, item: looked, isAsked: model.picked == nil, known: report?.known, clock: clock,
+                       newRule: { newRule = $0 })
+        } else if model.hasLoaded {
+            AppsAllSorted(model: model)
+        }
+    }
 
-    private var band: some View {
+    @ViewBuilder private var toast: some View {
+        if let toast = model.toast {
+            WindowToast(text: toast.text, undo: toast.canUndo && model.canUndo ? { model.takeBack(appState) } : nil)
+                .padding(.bottom, 20)
+        }
+    }
+}
+
+/// The app under the pointer in the list. Only the picture reads it, so moving
+/// over the rows doesn't build the list again.
+@MainActor
+@Observable
+final class AppsPointer {
+    private(set) var key: String?
+    func entered(_ key: String) { self.key = key }
+    func left(_ key: String) { if self.key == key { self.key = nil } }
+}
+
+/// The last days over the page, and what's said about the app looked at.
+private struct AppsBand: View {
+    @Bindable var appState: AppState
+    @Bindable var model: AppsPageModel
+    let pointer: AppsPointer
+    /// Beside the list right now.
+    let looked: String?
+    let risen: Double
+    let clock: (TimeInterval) -> String
+    @Environment(\.colorScheme) private var scheme
+
+    private var sky: RidgeSky { RidgeSky.at(hour: Calendar.current.component(.hour, from: .now), dark: scheme == .dark) }
+    private var lit: String? { pointer.key ?? looked }
+
+    var body: some View {
         ZStack(alignment: .topLeading) {
-            AppsDaysPicture(lately: model.lately, onlyToday: model.range == .today, key: lit, usual: report?.usual ?? [],
+            AppsDaysPicture(lately: model.lately, onlyToday: model.range == .today, key: lit, usual: appState.day?.usual ?? [],
                             window: window, sky: sky, risen: risen, clock: clock)
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 Text("Apps & Sites").font(.system(size: 30, weight: .heavy)).kerning(-0.6).lineLimit(1).fixedSize()
@@ -143,7 +182,7 @@ struct AppsPage: View {
     }
 
     private var window: ClosedRange<TimeInterval> {
-        let base = report?.shown() ?? 4 * 3600...14 * 3600
+        let base = appState.day?.shown() ?? 4 * 3600...14 * 3600
         let days = model.lately?.days.values.map { $0 } ?? []
         let last = days.compactMap(\.stretches.last?.end).max() ?? base.upperBound, first = days.compactMap(\.stretches.first?.start).min() ?? base.lowerBound
         return min(base.lowerBound, max(0, first - 1800))...max(base.upperBound, last + 1800)
@@ -173,26 +212,6 @@ struct AppsPage: View {
         }
         .padding(3)
         .background(Capsule().fill(.white.opacity(sky == .night ? 0.12 : 0.38)))
-    }
-
-    // MARK: - Beside the list
-
-    @ViewBuilder private var beside: some View {
-        if let rule = pickedRule {
-            AppsRuleDetail(appState: appState, model: model, rule: rule)
-        } else if let looked {
-            AppsDetail(appState: appState, model: model, item: looked, isAsked: model.picked == nil, known: report?.known, clock: clock,
-                       newRule: { newRule = $0 })
-        } else if model.hasLoaded {
-            AppsAllSorted(model: model)
-        }
-    }
-
-    @ViewBuilder private var toast: some View {
-        if let toast = model.toast {
-            WindowToast(text: toast.text, undo: toast.canUndo && model.canUndo ? { model.takeBack(appState) } : nil)
-                .padding(.bottom, 20)
-        }
     }
 }
 

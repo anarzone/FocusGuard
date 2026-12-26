@@ -241,7 +241,8 @@ struct AppsAllSorted: View {
                 Image(systemName: model.skipped.isEmpty ? "checkmark.circle.fill" : "arrow.uturn.right.circle.fill").font(.system(size: 22)).foregroundStyle(Theme.focus).accessibilityHidden(true)
                 DayTitle(title)
             }
-            Text(model.skipped.isEmpty ? AppsPageWords.rest(queue) : String(localized: "They count as they did until you say."))
+            Text(model.items.isEmpty ? String(localized: "Apps and sites show up here as you use them.")
+                 : model.skipped.isEmpty ? AppsPageWords.rest(queue) : String(localized: "They count as they did until you say."))
                 .font(.system(size: 14)).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 8) {
                 if !model.skipped.isEmpty {
@@ -255,9 +256,11 @@ struct AppsAllSorted: View {
                 }
             }
             .padding(.top, 4)
-            Text("Click any app or site to change it or to give it a daily limit.")
-                .font(.system(size: 13)).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 4)
+            if !model.items.isEmpty {
+                Text("Click any app or site to change it or to give it a daily limit.")
+                    .font(.system(size: 13)).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 4)
+            }
         }
     }
 
