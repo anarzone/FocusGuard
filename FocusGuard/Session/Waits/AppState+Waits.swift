@@ -11,6 +11,7 @@ extension AppState {
             return self.integrations.taskGoals.first { !TaskGoals.words(in: "\($0.title) \($0.list)").isDisjoint(with: words) }
         }
         island?.didAnswer = { [weak self] kind, command in
+            if kind == .push { self?.push.answered(used: command != nil) }
             guard kind == .wait else { return }
             if case .backTo = command { self?.waits.answered(wentBack: true) } else { self?.waits.answered(wentBack: false) }
         }

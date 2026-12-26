@@ -35,8 +35,9 @@ struct IslandLearning: Codable, Equatable, Sendable {
     /// The kinds that learn. The rest always show.
     static func learns(_ kind: IslandKind) -> Bool {
         switch kind {
-        case .autoStart, .driftPrompt, .pickUp, .plannedSession, .morningPlan, .wrapUp, .weekReady: return true
-        case .drift, .wait, .limit, .sessionFinished, .breakOver, .reminder, .trial, .sample: return false
+        case .autoStart, .pickUp, .plannedSession, .morningPlan, .wrapUp, .weekReady: return true
+        // The push counts its own (`PushMemory`): it knows whether they went back to work.
+        case .push, .drift, .wait, .limit, .sessionFinished, .breakOver, .reminder, .trial, .sample: return false
         }
     }
 

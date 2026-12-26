@@ -73,7 +73,7 @@ enum NotificationCommand: Equatable, Codable {
             self = .startSession(minutes: info[NotificationInfo.nextMinutes] as? Int)
         case (.breakOver, .extendBreak?):
             self = .takeBreak(minutes: 5)
-        case (.breakOver, .startSession?), (.driftPrompt, .startSession?), (.plannedSession, .startSession?), (.limit, .startSession?):
+        case (.breakOver, .startSession?), (.push, .startSession?), (.plannedSession, .startSession?), (.limit, .startSession?):
             self = .startSession(minutes: minutes)
         case (.autoStart, .startSession?):
             guard let since = info[NotificationInfo.since] as? Double else {

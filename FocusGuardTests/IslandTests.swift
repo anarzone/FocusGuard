@@ -98,10 +98,11 @@ final class IslandTests: XCTestCase {
 
     // MARK: - Showing at once, or at a pause
 
-    func testOnlyTheNudgeTheWaitAndTheLimitShowAtOnce() {
-        // The wait card is about the moment the user reaches for a distraction.
+    func testOnlyWhatIsAboutThisMomentShowsAtOnce() {
+        // The wait card is about the moment the user reaches for a distraction,
+        // the push about one they've been on for ten minutes: there's no work to interrupt.
         for kind in IslandKind.allCases where kind != .pickUp && kind != .sample {
-            XCTAssertEqual(IslandRules.timing(kind).atOnce, [.drift, .wait, .limit].contains(kind), "\(kind)")
+            XCTAssertEqual(IslandRules.timing(kind).atOnce, [.drift, .wait, .limit, .push].contains(kind), "\(kind)")
         }
         island.post(moment(.drift))
         XCTAssertEqual(currentKind, .drift)
@@ -254,7 +255,7 @@ final class IslandTests: XCTestCase {
         island.post(moment(.wait, key: "wait"))
         island.closeCurrent()
         wait(60)
-        island.post(moment(.driftPrompt))
+        island.post(moment(.push))
         XCTAssertNil(currentKind, "Two suggestions about the same stretch, one after the other")
         island.post(moment(.wait, key: "wait"))
         XCTAssertEqual(currentKind, .wait, "The wait card's own update still comes")
@@ -441,10 +442,10 @@ final class IslandTests: XCTestCase {
 
     func testLockedOrAsleepHoldsAndExpiryStillApplies() {
         conditions.isAsleepOrLocked = true
-        island.post(moment(.driftPrompt))
+        island.post(moment(.push))
         wait(5 * 60)
         XCTAssertNil(currentKind)
-        wait(IslandRules.timing(.driftPrompt).expiry)
+        wait(IslandRules.timing(.push).expiry)
         conditions.isAsleepOrLocked = false
         wait(1)
         XCTAssertNil(currentKind)
@@ -630,7 +631,7 @@ final class IslandTests: XCTestCase {
             (.sessionFinished, { self.presenter.presentSessionComplete(name: "Run", minutes: 50, focusPercent: 88, zoneMinutes: 34, breakMinutes: 10) },
              [.takeBreak(minutes: 10), .startSession(minutes: 50)]),
             (.breakOver, { self.presenter.presentBreakOver() }, [.startSession(minutes: 50), .takeBreak(minutes: 5)]),
-            (.driftPrompt, { self.presenter.presentDriftPrompt(host: "reddit.com") }, [.startSession(minutes: 25), nil]),
+            (.push, { self.presenter.presentPush(PushLine(kind: .soFar, title: "2h done, 2h to go.", body: "x"), minutes: 45, withMusic: true, place: "reddit.com", fill: 0.5) }, [.startSession(minutes: 45), nil]),
             (.limit, { self.presenter.presentLimitWarning(name: "reddit.com", minutesLeft: 5, minutesToday: 30) }, [.openToday, nil]),
             (.morningPlan, { self.presenter.presentMorningPlan(plan) }, [.planSessions([slot]), nil]),
             (.plannedSession, { self.presenter.presentPlannedSession(at: slot, minutes: 25) },

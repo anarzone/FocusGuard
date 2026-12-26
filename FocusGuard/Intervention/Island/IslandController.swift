@@ -105,7 +105,9 @@ final class IslandController {
     func restoreWaiting() {
         recents.forgetOtherDays(now: clock())
         guard let data = defaults.data(forKey: IslandSettings.savedQueue),
-              let saved = try? JSONDecoder().decode([IslandQueue.Saved].self, from: data) else { return }
+              let kept = try? JSONDecoder().decode([Readable<IslandQueue.Saved>].self, from: data) else { return }
+        // A kind an earlier version had doesn't take the others with it.
+        let saved = kept.compactMap(\.value)
         queue.restore(saved, now: clock())
         lastSaved = saved
         tick()
@@ -299,6 +301,12 @@ final class IslandController {
             self.timer = timer
         }
     }
+}
+
+/// Nil where it can't be read, rather than failing the whole list.
+private struct Readable<Value: Decodable>: Decodable {
+    let value: Value?
+    init(from decoder: Decoder) throws { value = try? Value(from: decoder) }
 }
 
 /// Pick up's card goes on the island: there's one surface.

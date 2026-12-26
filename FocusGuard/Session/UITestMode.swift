@@ -107,7 +107,7 @@ enum UITestMode {
             learning.entries[IslandKind.autoStart.rawValue] = .init(streak: 0, lastShown: now.addingTimeInterval(-86_400),
                                                                      pausedUntil: calendar.date(byAdding: .day, value: 12, to: calendar.startOfDay(for: now)),
                                                                      onProbation: true, pauses: 1)
-            learning.entries[IslandKind.driftPrompt.rawValue] = .init(streak: 5, lastShown: now.addingTimeInterval(-86_400))
+            learning.entries[IslandKind.push.rawValue] = .init(streak: 5, lastShown: now.addingTimeInterval(-86_400))
             learning.save(defaults)
         case "limits":
             for (index, site) in ["first.example", "second.example", "third.example"].enumerated() {

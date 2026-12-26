@@ -31,7 +31,10 @@ extension AppState {
     func wireIsland() {
         island?.conditions = { [weak self] in self?.islandConditions() ?? IslandConditions(now: .now) }
         island?.isAllowed = { [weak self] in self?.notificationPresenter.islandAllows($0) ?? false }
-        island?.didShow = { if $0.kind == .trial { Entitlements.shared.noteTrialReminderShown() } }
+        island?.didShow = { [weak self] in
+            if $0.kind == .trial { Entitlements.shared.noteTrialReminderShown() }
+            if $0.kind == .push { self?.push.shown(at: .now) }
+        }
         // Not known yet counts as allowed, or a reminder would go out again and again.
         notificationPresenter.macOSAllows = { [weak self] in
             self?.permissions.notifications == .granted || self?.permissions.notifications == .unknown

@@ -20,8 +20,8 @@ struct IslandConditions {
     var isDrifting = true
 }
 
-/// When each moment may show. Only the drift nudge and the limit warning
-/// interrupt; the rest wait for a natural pause, which costs far less
+/// When each moment may show. Only what is about this very moment comes at
+/// once: a drift, a wait, a limit, the push. The rest wait for a natural pause, which costs far less
 /// (Iqbal & Bailey), up to a maximum wait, and go away once they're stale.
 enum IslandRules {
     struct Timing: Equatable {
@@ -67,7 +67,7 @@ enum IslandRules {
         case .plannedSession:  return Timing(maxWait: 2 * minute, expiry: 15 * minute, onScreen: 30)
         case .breakOver:       return Timing(maxWait: 1 * minute, expiry: 15 * minute, onScreen: 30)
         case .autoStart:       return Timing(maxWait: 5 * minute, expiry: 15 * minute, onScreen: 20)
-        case .driftPrompt:     return Timing(maxWait: 2 * minute, expiry: 10 * minute, onScreen: 20)
+        case .push:            return Timing(atOnce: true, expiry: 2 * minute, onScreen: 30)
         case .morningPlan:     return Timing(maxWait: 30 * minute, expiry: 4 * 60 * minute, onScreen: 30) // and midday
         case .wrapUp:          return Timing(maxWait: 30 * minute, expiry: 3 * 60 * minute, onScreen: 30)
         case .weekReady:       return Timing(maxWait: 30 * minute, expiry: 8 * 60 * minute, onScreen: 12)

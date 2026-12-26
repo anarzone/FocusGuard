@@ -219,8 +219,8 @@ final class IslandQuietAndRecentTests: XCTestCase {
 
     func testStaleCardsAreDroppedWhileAway() {
         conditions.isAway = true
-        island.post(moment(.driftPrompt))
-        wait(IslandRules.timing(.driftPrompt).expiry + 1)
+        island.post(moment(.push))
+        wait(IslandRules.timing(.push).expiry + 1)
         XCTAssertTrue(island.queue.isEmpty)
         conditions.isAway = false
         wait(5)
@@ -234,9 +234,9 @@ final class IslandQuietAndRecentTests: XCTestCase {
     func testRecentHasWhatShowedAndWhatTimedOut() {
         island.post(moment(.limit, buttons: [IslandButton(title: "See today", command: .openToday)]))
         conditions.isAway = true
-        island.post(moment(.driftPrompt))
-        wait(IslandRules.timing(.driftPrompt).expiry + 1)
-        XCTAssertEqual(recents.map(\.key), ["driftPrompt", "limit"], "newest first, timed out as well")
+        island.post(moment(.push))
+        wait(IslandRules.timing(.push).expiry + 1)
+        XCTAssertEqual(recents.map(\.key), ["push", "limit"], "newest first, timed out as well")
         XCTAssertEqual(recents.last?.at, calendar.date(from: DateComponents(year: 2026, month: 11, day: 4, hour: 10)), "it showed at 10:00, whatever became of it after")
     }
 
@@ -352,13 +352,14 @@ final class IslandQuietAndRecentTests: XCTestCase {
 
     func testExpiryStillAppliesAcrossAQuit() {
         conditions.isAway = true
-        island.post(moment(.driftPrompt))
-        now = now.addingTimeInterval(IslandRules.timing(.driftPrompt).expiry + 1)
+        // One that lasts through a quit: a push is about its own moment only.
+        island.post(moment(.reminder))
+        now = now.addingTimeInterval(IslandRules.timing(.reminder).expiry + 1)
         relaunch()
         conditions.isAway = false
         island.restoreWaiting()
         XCTAssertTrue(island.queue.isEmpty, "stale: never shows")
-        XCTAssertEqual(recents.map(\.key), ["driftPrompt"], "but it's on the list")
+        XCTAssertEqual(recents.map(\.key), ["reminder"], "but it's on the list")
     }
 
     func testAClosedOneDoesntComeBack() {
@@ -523,8 +524,8 @@ final class IslandQuietAndRecentTests: XCTestCase {
              [("Plan them", .planSessions([slot])), ("Not today", nil)]),
             ("planned", nil, { self.presenter.presentPlannedSession(at: slot, minutes: 25) },
              [("Start now", .startSession(minutes: 25)), ("Skip this one", .skipPlannedSession(at: slot))]),
-            ("drift, no session", nil, { self.presenter.presentDriftPrompt(host: "reddit.com") },
-             [("Start 25 minutes", .startSession(minutes: 25)), ("Not now", nil)]),
+            ("drift, no session", nil, { self.presenter.presentPush(PushLine(kind: .soFar, title: "2h done, 2h to go.", body: "You've been on reddit.com for 10 minutes."), minutes: 45, withMusic: false, place: "reddit.com", fill: 0.5) },
+             [("Start 45 minutes", .startSession(minutes: 45)), ("Not today", nil)]),
             ("offer", nil, { self.presenter.presentAutoStartOffer(offer, now: self.now) },
              [("Start 50 minutes", .startFromOffer(since: since, minutes: 50)), ("Not now", .snoozeAutoStart)]),
             ("session finished", nil, { self.presenter.presentSessionComplete(name: "Run", minutes: 50, focusPercent: 88, zoneMinutes: 34, breakMinutes: 10) },
@@ -563,9 +564,9 @@ final class IslandQuietAndRecentTests: XCTestCase {
         XCTAssertEqual([breakOver.pillName, breakOver.pillValue, breakOver.kicker, breakOver.title, breakOver.body],
                        ["Break over", "Start?", "Break over", "Ready for another 50 minutes?", "You took a 10-minute break."])
 
-        let prompt = try shown { presenter.presentDriftPrompt(host: "reddit.com") }
+        let prompt = try shown { presenter.presentPush(PushLine(kind: .soFar, title: "2h done, 2h to go.", body: "You've been on reddit.com for 10 minutes."), minutes: 45, withMusic: false, place: "reddit.com", fill: 0.5) }
         XCTAssertEqual([prompt.pillName, prompt.pillValue, prompt.kicker, prompt.title, prompt.body],
-                       ["reddit.com", "Drifting?", "A few visits this hour", "Drifting to reddit.com?", "A short session might help."])
+                       ["reddit.com", "10 min", "Your day", "2h done, 2h to go.", "You've been on reddit.com for 10 minutes."])
 
         let trial = try shown { presenter.presentTrialEndingSoon(endsAt: now.addingTimeInterval(2 * 86_400), now: now) }
         XCTAssertEqual([trial.pillName, trial.pillValue, trial.kicker, trial.title, trial.body],

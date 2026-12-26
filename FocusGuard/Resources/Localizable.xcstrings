@@ -175,6 +175,23 @@
         }
       }
     },
+    "%@ and today's goal is done." : {
+      "comment" : "A duration: 1h 10m",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha %@ və bugünkü hədəf tamamdır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch %@, dann ist dein Tagesziel geschafft."
+          }
+        }
+      }
+    },
     "%@ are back" : {
       "comment" : "Two or three apps were brought back to the front",
       "localizations" : {
@@ -385,6 +402,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ FocusGuard-a nə vaxt başladığını və bitirdiyini demir, ona görə işləri ölçülmür."
+          }
+        }
+      }
+    },
+    "%@ done, %@ to go." : {
+      "comment" : "Two durations: 2h 50m done, 1h 10m to go",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tamam, %2$@ qalıb."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ geschafft, noch %2$@."
           }
         }
       }
@@ -8415,6 +8449,23 @@
         }
       }
     },
+    "%lld min with your music" : {
+      "comment" : "Button: starts a session of that many minutes and the user's playlist",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musiqinizlə %lld dəq"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Min mit deiner Musik"
+          }
+        }
+      }
+    },
     "%lld min · %lld%% focused · %lld min in the zone." : {
       "comment" : "Compact minutes",
       "localizations" : {
@@ -8842,6 +8893,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld minutes on distractions" : {
+      "comment" : "In the menu's list of today's cards. Minutes, 10 or more",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yayınmaya %lld dəqiqə"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Minuten bei Ablenkungen"
           }
         }
       }
@@ -11755,6 +11823,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein Hinweis, wenn du abschweifst"
+          }
+        }
+      }
+    },
+    "A push when you drift off" : {
+      "comment" : "Settings: one card a day, after ten minutes on distractions",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yayındıqda bir təkan"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Anstoß, wenn du abschweifst"
           }
         }
       }
@@ -15089,6 +15174,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vorher"
+          }
+        }
+      }
+    },
+    "Before there was a card: %lld of %lld." : {
+      "comment" : "Two counts: how often they went back to work by themselves",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kart olmayanda: %2$lld dəfədən %1$lld."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bevor es die Karte gab: %1$lld von %2$lld."
           }
         }
       }
@@ -34843,6 +34945,38 @@
         }
       }
     },
+    "One card a day at most: after 10 minutes on distractions, while your goal is open. Never while a tool works or on a break." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gündə ən çoxu bir kart: hədəfiniz hələ tamamlanmayıbsa, 10 dəqiqə yayındıqdan sonra. Alət işləyərkən və ya fasilədə heç vaxt."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchstens eine Karte am Tag: nach 10 Minuten Ablenkung, solange dein Ziel offen ist. Nie, während ein Tool arbeitet oder in der Pause."
+          }
+        }
+      }
+    },
+    "One card a day at most: after 10 minutes on distractions, while your goal is open. Never while a tool works, in a call or on a break." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gündə ən çoxu bir kart: hədəfiniz hələ tamamlanmayıbsa, 10 dəqiqə yayındıqdan sonra. Alət işləyərkən, zəngdə və ya fasilədə heç vaxt."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchstens eine Karte am Tag: nach 10 Minuten Ablenkung, solange dein Ziel offen ist. Nie, während ein Tool arbeitet, im Anruf oder in der Pause."
+          }
+        }
+      }
+    },
     "One card, half a minute in, while going back still saves your stretch." : {
       "localizations" : {
         "az" : {
@@ -39993,6 +40127,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bisher"
+          }
+        }
+      }
+    },
+    "So far you were back at work within 10 minutes %lld of %lld times." : {
+      "comment" : "Two counts",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndiyədək %2$lld dəfədən %1$lld dəfə 10 dəqiqə ərzində işə qayıtmısınız."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bisher warst du %1$lld von %2$lld Mal innerhalb von 10 Minuten wieder an der Arbeit."
           }
         }
       }
@@ -46040,6 +46191,23 @@
         }
       }
     },
+    "The card didn't get you back to work more often than no card, so it rests until %@." : {
+      "comment" : "A date",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kart sizi kartsız vaxtdan daha çox işə qaytarmadı, ona görə %@ tarixinədək dayanır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Karte hat dich nicht öfter zurück an die Arbeit gebracht als keine Karte. Deshalb pausiert sie bis %@."
+          }
+        }
+      }
+    },
     "The card won’t call it a drift while %@ works either." : {
       "comment" : "Analyzer question: after the lead: the tool",
       "localizations" : {
@@ -47205,6 +47373,22 @@
         }
       },
       "comment" : "Plural on minutes: This 1 minute will count. The session counts from when the work began"
+    },
+    "These are your best two hours." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunlar sizin ən yaxşı iki saatınızdır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das sind deine besten zwei Stunden."
+          }
+        }
+      }
     },
     "These run when a focus session starts or ends. macOS won't let any app install Shortcuts silently — each one takes ~30s the first time." : {
       "localizations" : {
@@ -52891,6 +53075,23 @@
         }
       }
     },
+    "You did %@ in one go today." : {
+      "comment" : "A duration: 52m of focus without a break",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu gün fasiləsiz %@ işləmisiniz."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast heute %@ am Stück geschafft."
+          }
+        }
+      }
+    },
     "You drift most while %@ works: %lld of %lld waits." : {
       "comment" : "Analyzer: the tool, then drifted waits of all its waits",
       "localizations" : {
@@ -52993,6 +53194,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld Minuten schaffst du %2$lld von 10 Mal"
+          }
+        }
+      }
+    },
+    "You focus most from %@ to %@." : {
+      "comment" : "Two times of day",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ən çox %1$@–%2$@ arasında diqqətli olursunuz."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am meisten fokussierst du dich von %1$@ bis %2$@."
           }
         }
       }
@@ -53195,6 +53413,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diqqət yayındırana keçdiniz"
+          }
+        }
+      }
+    },
+    "You let the last %lld cards go by, so it rests until %@." : {
+      "comment" : "A count, always 4, then a date",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son %1$lld karta reaksiya vermədiniz, ona görə %2$@ tarixinədək dayanır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast die letzten %1$lld Karten verstreichen lassen. Deshalb pausiert sie bis %2$@."
           }
         }
       }
@@ -53892,6 +54127,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Du warst in den letzten 10 Min mehrmals auf %@. Eine Fokus-Session starten?"
+          }
+        }
+      }
+    },
+    "You've been on %@ for %lld minutes." : {
+      "comment" : "A site or an app, then minutes, 10 or more",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld dəqiqədir %1$@ açıqdır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist seit %2$lld Minuten auf %1$@."
+          }
+        }
+      }
+    },
+    "You've been on distractions for %lld minutes." : {
+      "comment" : "Minutes, 10 or more",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dəqiqədir yayınmısınız."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist seit %lld Minuten bei Ablenkungen."
           }
         }
       }

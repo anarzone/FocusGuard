@@ -92,6 +92,8 @@ class NotificationPresenter: DistractionNotifier, LimitNotifying {
         case sent
         /// On the island, which shows it when the time is right.
         case onIsland
+        /// The island won't show it: another card just did, or this kind keeps being let go by.
+        case held
     }
 
     /// The one place that decides how a notification shows: on the island,
@@ -105,8 +107,7 @@ class NotificationPresenter: DistractionNotifier, LimitNotifying {
         }
         var look = moment ?? reminderMoment(for: request)
         look.buttons = islandButtons(for: request) + look.buttons
-        island.post(look)
-        return .onIsland
+        return island.post(look) ? .onIsland : .held
     }
 
     func categoryActions(_ identifier: String) -> [UNNotificationAction] {
@@ -234,21 +235,18 @@ class NotificationPresenter: DistractionNotifier, LimitNotifying {
     // MARK: - Around the day
 
     /// A short session is the easy answer to drifting: not the usual length.
-    static let driftPromptMinutes = 25
-
-    /// Shown when the PatternDetector spots repeated visits to the same
-    /// distraction host while no session is active.
-    func presentDriftPrompt(host: String) {
-        let minutes = Self.driftPromptMinutes
+    /// The one push a day: a true line about the day, and a session one click away.
+    /// - Parameter place: where they've been, for the small island. Nil: several.
+    @discardableResult
+    func presentPush(_ line: PushLine, minutes: Int, withMusic: Bool, place: String?, driftMinutes: Int = 10, fill: Double) -> Delivery {
+        let start = withMusic ? String(localized: "\(minutes) min with your music", comment: "Button: starts a session of that many minutes and the user's playlist")
+            : String(localized: "Start \(minutes) minutes", comment: "Plural on minutes: 1 minute / 2 minutes")
         let request = Self.request(
-            "driftPrompt-\(host)",
-            title: String(localized: "Drifting?"),
-            body: String(localized: "You've been on \(host) a few times in the last 10 min. Start a focus session?"),
-            category: category(.driftPrompt, [(.startSession, String(localized: "Start \(minutes) minutes", comment: "Plural on minutes: 1 minute / 2 minutes")),
-                                              (.notNow, String(localized: "Not now"))]),
+            "push", title: line.title, body: line.body,
+            category: category(.push, [(.startSession, start), (.notToday, String(localized: "Not today"))]),
             info: [NotificationInfo.minutes: minutes]
         )
-        deliver(request, as: .general, moment: driftPromptMoment(host: host))
+        return deliver(request, as: .general, moment: pushMoment(line, place: place, minutes: driftMinutes, fill: fill))
     }
 
     /// A fair test finished: its result waits on My day.
@@ -291,7 +289,7 @@ final class NotificationCategories {
 /// What a notification is, and so which buttons it has. A category's
 /// identifier is this plus the button titles (`NotificationPresenter.category`).
 enum NotificationCategory: String, CaseIterable {
-    case nudge, sessionComplete, breakOver, driftPrompt
+    case nudge, sessionComplete, breakOver, push
     case morningPlan, plannedSession, autoStart, wrapUp, trialEnding
     case limit, experimentDone, weekReady
 

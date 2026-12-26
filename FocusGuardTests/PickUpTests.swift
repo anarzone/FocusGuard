@@ -483,6 +483,8 @@ final class PickUpTests: XCTestCase {
     /// A coordinator with `events` as its activity and Notes in front.
     private func rig(events: [PickUpEvent]? = nil, session: PickUpSessionInfo? = nil) throws -> (Rig, () -> Int) {
         let store = try defaults()
+        // Wanted here: they're off until switched on.
+        for key in PickUpSettings.offByDefault { store.set(true, forKey: key) }
         let opener = FakeOpener()
         let presenter = FakePresenter()
         let coordinator = PickUpCoordinator(opener: opener, presenter: presenter, defaults: store)
@@ -671,9 +673,8 @@ final class PickUpTests: XCTestCase {
 
     func testSettingsDefaults() throws {
         let store = try defaults()
-        for key in [PickUpSettings.afterCall, PickUpSettings.afterAway, PickUpSettings.afterDrift, PickUpSettings.shortcut] {
-            XCTAssertTrue(PickUpSettings.isOn(key, store), key)
-        }
+        XCTAssertTrue(PickUpSettings.isOn(PickUpSettings.shortcut, store))
+        for key in PickUpSettings.offByDefault { XCTAssertFalse(PickUpSettings.isOn(key, store), "\(key): no card comes by itself unless it's wanted") }
         XCTAssertEqual(PickUpSettings.bringBackCount(store), 3)
         XCTAssertNil(PickUpSettings.forgottenBefore(store))
         store.set(9, forKey: PickUpSettings.bringBack)

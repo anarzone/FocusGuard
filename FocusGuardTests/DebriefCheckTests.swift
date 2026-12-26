@@ -6,6 +6,10 @@ import XCTest
 final class DebriefCheckTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1_793_000_000)
 
+    /// The facts name times of day: where this ran at 3 o'clock, "3 PRs" was true.
+    override func setUp() { NSTimeZone.default = TimeZone(identifier: "Europe/Berlin") ?? .current }
+    override func tearDown() { NSTimeZone.resetSystemTimeZone(); NSTimeZone.default = NSTimeZone.system }
+
     private func facts(goal: String?, _ events: [(minute: Double, length: Double, app: String, kind: Classification, title: String?, url: String?)]) -> DebriefFacts {
         DebriefFacts.make(goal: goal, start: start, end: start.addingTimeInterval(3000), events: events.map { event in
             let from = start.addingTimeInterval(event.minute * 60)

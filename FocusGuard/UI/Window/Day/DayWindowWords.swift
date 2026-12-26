@@ -25,9 +25,15 @@ enum DayWindowWords {
     static func title(_ range: DayWindowModel.Range, back: Int, today: Date, calendar: Calendar = .current) -> String {
         if back == 0 { return range == .month ? String(localized: "This month, so far") : String(localized: "This week, so far") }
         let at = calendar.date(byAdding: range.unit, value: -back, to: today) ?? today
-        if range == .month { return at.formatted(.dateTime.month(.wide).year()) }
+        if range == .month {
+            var style = Date.FormatStyle.dateTime
+            style.timeZone = calendar.timeZone
+            return at.formatted(style.month(.wide).year())
+        }
         let start = calendar.dateInterval(of: .weekOfYear, for: at)?.start ?? at
-        return (start..<calendar.startOfDay(6, from: start).addingTimeInterval(1)).formatted(.interval.day().month(.wide))
+        var style = Date.IntervalFormatStyle.interval
+        style.timeZone = calendar.timeZone
+        return (start..<calendar.startOfDay(6, from: start).addingTimeInterval(1)).formatted(style.day().month(.wide))
     }
 
     /// A month against the one before, up to the same day while it's going.

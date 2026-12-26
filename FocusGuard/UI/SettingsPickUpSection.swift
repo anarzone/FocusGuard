@@ -6,9 +6,9 @@ struct SettingsPickUpSection: View {
     var pickUp: PickUpCoordinator
     var hotKey: PickUpHotKey
 
-    @AppStorage(PickUpSettings.afterCall) private var afterCall = true
-    @AppStorage(PickUpSettings.afterAway) private var afterAway = true
-    @AppStorage(PickUpSettings.afterDrift) private var afterDrift = true
+    @AppStorage(PickUpSettings.afterCall) private var afterCall = false
+    @AppStorage(PickUpSettings.afterAway) private var afterAway = false
+    @AppStorage(PickUpSettings.afterDrift) private var afterDrift = false
     @AppStorage(PickUpSettings.shortcut) private var shortcutOn = true
     @AppStorage(PickUpSettings.bringBack) private var bringBack = PickUpPlaces.most
     @AppStorage(HabitSettings.meetingAwareness) private var meetingAwareness = true

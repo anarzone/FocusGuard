@@ -55,6 +55,8 @@ enum DataEraser {
         UserDefaults.standard.removeObject(forKey: IslandLearning.key)
         UserDefaults.standard.removeObject(forKey: RidgeMemory.key)
         appState.island?.forgetLearning()
+        appState.island?.recents.erase()
+        appState.push.erase()
         WeekEditStore().erase()
         WeekColourStore().erase()
         WeekBlockerStore().erase()
