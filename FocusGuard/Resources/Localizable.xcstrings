@@ -15464,7 +15464,7 @@
         "az" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Təqvim, tapşırıqlar, Slack, süni intellekt alətləriniz"
+            "value" : "Təqvim, tapşırıqlar, Slack, AI alətləri"
           }
         },
         "de" : {
@@ -33435,7 +33435,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eine Karte nach einer halben Minute, solange Zurückgehen deine Strecke noch rettet."
+            "value" : "Eine Karte nach einer halben Minute, solange Zurückgehen deine Phase noch rettet."
           }
         }
       }
