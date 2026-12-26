@@ -19,7 +19,7 @@ struct DayPanel: View {
     var apps: AppsMenuLight?
 
     @AppStorage(DayPanel.classicKey) private var classic = false
-    @AppStorage("menu.lastSessionMinutes") private var lastMinutes = 0
+    @AppStorage("menu.lastSessionMinutes", store: UITestMode.defaults) private var lastMinutes = 0
     @AppStorage(SessionDefaultsKey.durationMinutes) private var defaultMinutes = 50
     @AppStorage(SessionDefaultsKey.label) private var defaultLabel = ""
     var entitlements: Entitlements = .shared

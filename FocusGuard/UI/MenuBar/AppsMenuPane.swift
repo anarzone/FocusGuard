@@ -251,6 +251,13 @@ struct AppsMenuPane: View {
         }
     }
 
+    /// ⌘Z is the session goal's while there's something typed in it to undo.
+    private static func undoTyping() -> Bool {
+        guard let text = NSApp.keyWindow?.firstResponder as? NSTextView, let undo = text.undoManager, undo.canUndo else { return false }
+        undo.undo()
+        return true
+    }
+
     /// 1, 2 and 3 as on the page, and F, N and D as they were here. A text
     /// field in use has them first.
     private var keys: some View {
@@ -262,7 +269,7 @@ struct AppsMenuPane: View {
                     }
                 }
                 Button("") { if model.isAsking, let asked = model.asked { model.skip(asked) } }.keyboardShortcut(.space, modifiers: [])
-                if model.canUndo { Button("") { model.takeBack(appState) }.keyboardShortcut("z", modifiers: .command) }
+                if model.canUndo { Button("") { if !Self.undoTyping() { model.takeBack(appState) } }.keyboardShortcut("z", modifiers: .command) }
             }
         }
         .opacity(0)

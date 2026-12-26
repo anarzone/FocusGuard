@@ -427,7 +427,7 @@ struct DayWindowFooter: View {
     @State private var offered = 0
     @State private var musicOpen = false
     @State private var confirmEnd = false
-    @AppStorage("menu.lastSessionMinutes") private var lastMinutes = 0
+    @AppStorage("menu.lastSessionMinutes", store: UITestMode.defaults) private var lastMinutes = 0
     /// The length picked in the earlier window.
     @AppStorage(WindowDefaultsKey.sessionLength) private var windowMinutes = 0
     @AppStorage(SessionDefaultsKey.durationMinutes) private var defaultMinutes = 50

@@ -204,6 +204,9 @@ final class AppsPageTests: XCTestCase {
             XCTAssertEqual(Set(Classifier.visits(to: pattern, in: context).compactMap(\.url)), Set(own), pattern)
         }
         XCTAssertEqual(Classifier.visits(to: "", in: context).count, 0)
+        // A rule with a port never matched a page, so there's nothing to go back over either.
+        XCTAssertFalse(Classifier.url("https://example.com:8080/x", matchesPrefix: "example.com:8080/x"))
+        XCTAssertEqual(Classifier.visits(to: "example.com:8080/x", in: context).count, 0)
     }
 
     // MARK: - What was typed
