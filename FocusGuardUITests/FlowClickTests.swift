@@ -98,6 +98,15 @@ final class FlowClickTests: XCTestCase {
 
     /// The element covers the whole row; the switch is at its right end.
     private func flip(_ toggle: XCUIElement) {
+        // A page can be longer than the window on a small screen: scroll to it, as anyone would.
+        let bottom = min(window.frame.maxY, NSScreen.main?.frame.height ?? .greatestFiniteMagnitude) - 70
+        var delta: CGFloat = -60
+        for _ in 0..<16 where toggle.frame.midY > bottom {
+            let before = toggle.frame.midY
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.5)).scroll(byDeltaX: 0, deltaY: delta)
+            // Which way is down depends on the Mac.
+            if toggle.frame.midY > before { delta = -delta }
+        }
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).click()
     }
 

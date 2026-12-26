@@ -24,6 +24,9 @@ enum WaitRules {
     static let questionGrace: TimeInterval = 30
     /// At most this many wait cards a day.
     static let cardsPerDay = 3
+    /// A day for that, in a row rather than by the calendar: midnight in the
+    /// middle of an evening's work gave three more.
+    static let cardDay: TimeInterval = 18 * 3600
     /// Wait cards closed this many times in a row, without going back…
     static let ignoredInARow = 2
     /// …and there are none for this long.

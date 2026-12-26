@@ -449,7 +449,13 @@ final class WaitConnectorTests: XCTestCase {
             if round == 0 { XCTAssertEqual(cards.count, 1, "Thirty seconds for a question") }
             coordinator.observe(WaitMoment(now: now.addingTimeInterval(base + 300), front: claudeTerminal))
         }
-        XCTAssertEqual(cards.count, WaitRules.cardsPerDay)
+        XCTAssertEqual(cards.count, WaitRules.cardsPerDay, "Wherever midnight falls among them")
+        // The next day it's three again.
+        let base = 20.0 * 3600
+        leaveForX(coordinator, session: "next", base: base)
+        coordinator.finished(tool: "Claude Code", project: "curiplay", session: "next", needsInput: true, now: now.addingTimeInterval(base + 100))
+        coordinator.observe(WaitMoment(now: now.addingTimeInterval(base + 131), front: x(at: base + 131)))
+        XCTAssertEqual(cards.count, WaitRules.cardsPerDay + 1)
     }
 
     // MARK: - Claude Code
