@@ -70,6 +70,19 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 scripts/check-translations.py --built
 
+      # The tests with sample data need a day with some hours in it: shortly
+      # after midnight "today" is empty, and they fail without a real fault.
+      # What the app does around midnight has unit tests with fixed dates.
+      - name: Make it early afternoon
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          # Etc/GMT's signs are the other way round: Etc/GMT-5 is UTC+5.
+          behind=$(( 10#$(date -u +%H) - 13 ))
+          if [ "$behind" -ge 0 ]; then zone="Etc/GMT+$behind"; else zone="Etc/GMT$behind"; fi
+          sudo ln -sf "/var/db/timezone/zoneinfo/$zone" /etc/localtime
+          echo "$zone: $(date)"
+          test "$(date +%H)" = 13 || test "$(date +%H)" = 14
+
       - name: Unit tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
