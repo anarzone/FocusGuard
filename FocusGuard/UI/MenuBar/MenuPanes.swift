@@ -75,6 +75,8 @@ struct PaneButtons: View {
 struct MenuPaneView: View {
     let pane: MenuPane
     @Bindable var appState: AppState
+    /// The new Apps pane's. Nil in the earlier menu, which keeps its own.
+    var apps: AppsMenuLight?
     let onOpenMain: (MainTab) -> Void
     let dismiss: () -> Void
     /// Switches to another pane (Insights › Weekly coach).
@@ -87,7 +89,11 @@ struct MenuPaneView: View {
             case .insights:
                 InsightsPane(appState: appState, onOpenMain: onOpenMain, dismiss: dismiss, close: close, openPane: open)
             case .apps:
-                MenuAppsPane(appState: appState, close: close)
+                if let apps {
+                    AppsMenuPane(appState: appState, model: apps.model, pointer: apps.pointer, onOpenMain: onOpenMain, dismiss: dismiss, close: close)
+                } else {
+                    MenuAppsPane(appState: appState, close: close)
+                }
             case .settings:
                 QuickSettingsPane(appState: appState, onOpenMain: onOpenMain, dismiss: dismiss, close: close)
             case .debrief:

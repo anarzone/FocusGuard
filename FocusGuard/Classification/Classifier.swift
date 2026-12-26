@@ -247,11 +247,23 @@ final class Classifier {
         guard kind != .bundleId else {
             return (try? context.fetch(FetchDescriptor<ActivityEvent>(predicate: #Predicate { $0.bundleIdentifier == pattern }))) ?? []
         }
-        let events = (try? context.fetch(FetchDescriptor<ActivityEvent>(predicate: #Predicate { $0.url != nil }))) ?? []
-        if kind == .urlPrefix { return events.filter { $0.url.map { Self.url($0, matchesPrefix: pattern) } == true } }
-        return events.filter { event in
+        let visits = Self.visits(to: pattern, in: context)
+        return kind == .host ? visits : visits.filter { $0.url.map { Self.url($0, matchesPrefix: pattern) } == true }
+    }
+
+    /// Every visit to a site and its subdomains. The store looks for the
+    /// address, so months of other sites aren't read for it: going through all
+    /// of them took over a second, with the app waiting.
+    static func visits(to pattern: String, in context: ModelContext) -> [ActivityEvent] {
+        var site = pattern.lowercased().trimmingCharacters(in: .whitespaces)
+        if let scheme = site.range(of: "://") { site = String(site[scheme.upperBound...]) }
+        site = site.split(separator: "/").first.map(String.init) ?? site
+        if site.hasPrefix("www.") { site = String(site.dropFirst(4)) }
+        guard !site.isEmpty else { return [] }
+        let found = Persistence.fetch(context, FetchDescriptor<ActivityEvent>(predicate: #Predicate { $0.url?.localizedStandardContains(site) == true }))
+        return found.filter { event in
             guard let host = event.url.flatMap({ URL(string: $0)?.host?.lowercased() }) else { return false }
-            return Self.host(host, matches: pattern)
+            return Self.host(host, matches: site)
         }
     }
 

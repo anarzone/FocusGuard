@@ -17,12 +17,14 @@ struct AppsDetail: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             header
-            if let facts { Text(facts).font(.system(size: 14)).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true) }
+            // The answers stay where they are from one app to the next; what's
+            // said about it comes under them.
             if item.perVideo { PerVideoPill(height: 40) } else {
-                if let guess = item.suggestion, item.source == .none { SmartReasonLine(lead: AppsCategoryWords.looksLike(guess.suggested), reason: guess.reason) }
                 AppsChoices(name: item.name, current: isAsked || item.source == .none ? nil : item.row.classification,
                             guess: guess, isLocked: isLocked) { model.sort(item, as: $0, appState) }
+                if let guess = item.suggestion, item.source == .none { SmartReasonLine(lead: AppsCategoryWords.looksLike(guess.suggested), reason: guess.reason) }
             }
+            if let facts { Text(facts).font(.system(size: 14)).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true) }
             if isAsked { asking } else { settings }
         }
     }
@@ -185,21 +187,23 @@ struct AppsChoices: View {
     /// Outlined: what it looks like.
     var guess: Classification?
     var isLocked = false
+    /// Beside the menu.
+    var isCompact = false
     let pick: (Classification) -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: isCompact ? 6 : 8) {
             ForEach(Array(AppsSlots.order.enumerated()), id: \.element) { index, c in
-                let on = c == current, shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+                let on = c == current, shape = RoundedRectangle(cornerRadius: isCompact ? 13 : 16, style: .continuous)
                 Button { if !on { pick(c) } } label: {
                     VStack(spacing: 2) {
-                        Text(AppsPageWords.answer(c)).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(isCompact ? AppsPageWords.short(c) : AppsPageWords.answer(c)).font(.system(size: isCompact ? 13 : 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
                         Text(verbatim: "\(index + 1)").font(.system(size: 11, weight: .medium).monospacedDigit()).opacity(0.75)
                     }
                     .foregroundStyle(on ? CategoryControl.ink(c) : Theme.primaryText)
-                    .padding(.horizontal, 8)
+                    .padding(.horizontal, isCompact ? 5 : 8)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 56)
+                    .frame(height: isCompact ? 46 : 56)
                     .background(shape.fill(on ? CategoryControl.fill(c) : Theme.control))
                     .overlay(shape.strokeBorder(guess == c && !on ? Theme.focus : .clear, lineWidth: 2))
                     .contentShape(shape)
@@ -270,14 +274,16 @@ struct AppsAllSorted: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Image(systemName: model.skippedCount == 0 ? "checkmark.circle.fill" : "arrow.uturn.right.circle.fill").font(.system(size: 22)).foregroundStyle(Theme.focus).accessibilityHidden(true)
-                DayTitle(title)
+                DayTitle(Self.title(model))
             }
-            Text(model.items.isEmpty ? String(localized: "Apps and sites show up here as you use them.")
-                 : model.skippedCount == 0 ? AppsPageWords.rest(queue) : String(localized: "They count as they did until you say."))
+            Text(Self.text(model))
                 .font(.system(size: 14)).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 8) {
                 if model.skippedCount > 0 {
                     DayPill(title: String(localized: "Go through them again"), strong: true) { model.start(model.pass) }
+                }
+                if !queue.guesses.isEmpty, model.pass != .guesses {
+                    DayPill(title: String(localized: "Go through its \(queue.guesses.count) guesses", comment: "Plural on the number of apps and sites it has a guess about")) { model.start(.guesses) }
                 }
                 if !queue.small.isEmpty, model.pass != .small {
                     DayPill(title: String(localized: "Sort those \(queue.small.count) too", comment: "Plural on the number of apps and sites")) { model.start(.small) }
@@ -295,7 +301,12 @@ struct AppsAllSorted: View {
         }
     }
 
-    private var title: String {
+    static func text(_ model: AppsPageModel) -> String {
+        if model.items.isEmpty { return String(localized: "Apps and sites show up here as you use them.") }
+        return model.skippedCount == 0 ? AppsPageWords.rest(model.queue) : String(localized: "They count as they did until you say.")
+    }
+
+    static func title(_ model: AppsPageModel) -> String {
         if model.skippedCount > 0 { return String(localized: "You skipped \(model.skippedCount)", comment: "Plural on the number of apps and sites") }
         return model.items.isEmpty ? String(localized: "Nothing to sort yet") : String(localized: "All sorted")
     }

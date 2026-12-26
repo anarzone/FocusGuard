@@ -10,6 +10,8 @@ struct DaySky: View {
     var preview = 0.0
     var risen = 1.0
     var goalReached = false
+    /// Moments lit up behind the mountains.
+    var lights: [RidgeTrace.Span] = []
 
     @Environment(\.colorScheme) private var scheme
     @ReduceMotion private var reduceMotion
@@ -19,7 +21,7 @@ struct DaySky: View {
         ZStack(alignment: .topLeading) {
             RidgePicture(day: report?.today ?? RidgeDay(day: now), usual: report?.usual ?? [],
                          window: report?.shown(more: preview * 60) ?? 0...3600, preview: preview, risen: risen,
-                         goalReached: goalReached, sky: colors, projects: projects, horizon: 0.82, peak: 0.52, softness: 4)
+                         goalReached: goalReached, sky: colors, lights: lights, projects: projects, horizon: 0.82, peak: 0.52, softness: 4)
             Circle().fill(colors == .night ? Color.white.opacity(0.85) : colors == .gold ? .white : RidgeSky.sun)
                 .frame(width: 30, height: 30)
                 .padding(18)
@@ -53,6 +55,28 @@ struct DaySky: View {
         for (name, steps) in report?.today.trace.tools ?? [:] { work.append((name, steps.reduce(Float(0), +))) }
         return work.sorted { a, b in a.sum == b.sum ? a.name < b.name : a.sum > b.sum }.map(\.name)
     }
+}
+
+/// The same with the moments of the app looked at in the Apps pane beside it.
+/// Only this reads the pointer: the rest of the panel isn't drawn again for it.
+struct DayLitSky: View {
+    let sky: DaySky
+    /// Nil while that pane is closed.
+    let apps: AppsMenuLight?
+
+    var body: some View {
+        var sky = sky
+        sky.lights = apps?.lights ?? []
+        return sky
+    }
+}
+
+/// What the Apps pane and the picture beside it share.
+@MainActor
+struct AppsMenuLight {
+    let model: AppsPageModel
+    let pointer: AppsPointer
+    var lights: [RidgeTrace.Span] { (pointer.key ?? model.looked?.id).map(model.moments) ?? [] }
 }
 
 /// Four lengths with how often the user finishes each, and why the picked one.

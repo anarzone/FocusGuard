@@ -6,22 +6,31 @@ struct AppsQueue: Equatable {
     enum Pass: Equatable {
         /// Not sorted, and enough time to matter.
         case worth
-        /// Not sorted either, but it hardly shows in any number.
+        /// Smart categories have a guess that waits for a yes. Used little, or
+        /// not lately: nobody has to go through them.
+        case guesses
+        /// Not sorted either, without a guess, and it hardly shows in any number.
         case small
         /// Sorted by FocusGuard: to go through and correct.
         case check
     }
 
     private(set) var worth: [AppsItem] = []
+    private(set) var guesses: [AppsItem] = []
     private(set) var small: [AppsItem] = []
     private(set) var check: [AppsItem] = []
 
-    init(_ items: [AppsItem], range: AppsRange) {
-        let unsorted = items.filter { $0.source == .none && !$0.perVideo && $0.row.bundleId != ActivityTracker.selfBundleId }
-        let least = Self.least(range)
-        // A guess that waits for a yes is quickly answered, whatever the time.
-        worth = unsorted.filter { $0.row.seconds >= least || $0.suggestion != nil }
-        small = unsorted.filter { $0.row.seconds < least && $0.suggestion == nil }
+    /// - Parameters:
+    ///   - waiting: guesses about what wasn't used in this range.
+    ///   - leftAlone: what the user said to leave as it is, by key.
+    init(_ items: [AppsItem], waiting: [AppsItem] = [], leftAlone: Set<String> = [], range: AppsRange) {
+        let unsorted = items.filter {
+            $0.source == .none && !$0.perVideo && $0.row.bundleId != ActivityTracker.selfBundleId && !leftAlone.contains($0.target)
+        }
+        let least = Self.least(range), rest = unsorted.filter { $0.row.seconds < least }
+        worth = unsorted.filter { $0.row.seconds >= least }
+        guesses = rest.filter { $0.suggestion != nil } + waiting.filter { !leftAlone.contains($0.target) }
+        small = rest.filter { $0.suggestion == nil }
         // What smart categories did first: those are guesses about this user.
         check = items.filter { $0.source == .smart } + items.filter { $0.source == .builtIn && !$0.perVideo }
     }
@@ -29,6 +38,7 @@ struct AppsQueue: Equatable {
     subscript(pass: Pass) -> [AppsItem] {
         switch pass {
         case .worth: return worth
+        case .guesses: return guesses
         case .small: return small
         case .check: return check
         }

@@ -26,19 +26,6 @@ struct AppsPage: View {
         return { menuClock(start.addingTimeInterval($0)) }
     }
 
-    /// What's beside the list: the one picked, or the next to sort.
-    private var looked: AppsItem? {
-        switch model.picked {
-        // One without a rule that nothing knows any more: back to sorting.
-        case .item(let key): return model.item(key) ?? model.asked
-        case .rule:          return nil
-        case nil:            return model.asked
-        }
-    }
-    private var isAsked: Bool {
-        guard case .item(let key) = model.picked else { return true }
-        return model.item(key) == nil
-    }
     private var pickedRule: RuleItem? {
         guard case .rule(let id) = model.picked else { return nil }
         return model.rules.first { $0.id == id }
@@ -48,7 +35,7 @@ struct AppsPage: View {
         GeometryReader { room in
             let besideWidth = min(430, max(340, room.size.width * 0.34))
             VStack(spacing: 0) {
-                AppsBand(appState: appState, model: model, pointer: pointer, looked: looked?.id, risen: risen, clock: clock)
+                AppsBand(appState: appState, model: model, pointer: pointer, looked: model.looked?.id, risen: risen, clock: clock)
                     .frame(height: min(236, max(200, room.size.height * 0.33)))
                 HStack(alignment: .top, spacing: 36) {
                     AppsList(appState: appState, model: model, mode: $mode, search: $search, filter: $filter, pointer: pointer,
@@ -105,7 +92,7 @@ struct AppsPage: View {
             return .handled
         }
         guard let c = picks[characters] else { return .ignored }
-        if let rule = pickedRule { model.change(rule, to: c, appState) } else if let looked, !looked.perVideo { model.sort(looked, as: c, appState) } else { return .ignored }
+        if let rule = pickedRule { model.change(rule, to: c, appState) } else if let looked = model.looked, !looked.perVideo { model.sort(looked, as: c, appState) } else { return .ignored }
         return .handled
     }
 
@@ -138,8 +125,8 @@ struct AppsPage: View {
     @ViewBuilder private var beside: some View {
         if let rule = pickedRule {
             AppsRuleDetail(appState: appState, model: model, rule: rule)
-        } else if let looked {
-            AppsDetail(appState: appState, model: model, item: looked, isAsked: isAsked, known: report?.known, clock: clock,
+        } else if let looked = model.looked {
+            AppsDetail(appState: appState, model: model, item: looked, isAsked: model.isAsking, known: report?.known, clock: clock,
                        newRule: { newRule = $0 })
         } else if model.hasLoaded {
             AppsAllSorted(model: model)
@@ -305,16 +292,9 @@ private struct AppsDaysPicture: View {
                      lights: lights(date), horizon: Self.horizon, peak: peak, softness: onlyToday ? 2 : 8)
     }
 
-    /// Looks a few minutes apart are one light: apart, each would be drawn
-    /// wider than it was.
     private func lights(_ date: Date) -> [RidgeTrace.Span] {
         guard let key, let spans = lately?.spans[key]?[date] else { return [] }
-        let gap: TimeInterval = onlyToday ? 5 * 60 : 25 * 60
-        var merged: [RidgeTrace.Span] = []
-        for span in spans.sorted(by: { $0.start < $1.start }) {
-            if let last = merged.last, span.start - last.end <= gap { merged[merged.count - 1].end = max(last.end, span.end) } else { merged.append(span) }
-        }
-        return merged.filter { $0.end - $0.start >= (onlyToday ? 20 : 60) }
+        return RidgeTrace.Span.merged(spans, gap: onlyToday ? 5 * 60 : 25 * 60, least: onlyToday ? 20 : 60)
     }
 
     @ViewBuilder private var names: some View {

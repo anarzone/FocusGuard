@@ -16,6 +16,7 @@ struct DayPanel: View {
     let start: () -> Void
     let onOpenMain: (MainTab) -> Void
     let dismiss: () -> Void
+    var apps: AppsMenuLight?
 
     @AppStorage(DayPanel.classicKey) private var classic = false
     @AppStorage("menu.lastSessionMinutes") private var lastMinutes = 0
@@ -37,7 +38,8 @@ struct DayPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            DaySky(words: words, report: report, now: now, preview: preview, risen: risen, goalReached: worked >= goalSeconds)
+            DayLitSky(sky: DaySky(words: words, report: report, now: now, preview: preview, risen: risen, goalReached: worked >= goalSeconds),
+                      apps: pane == .apps ? apps : nil)
             Group {
                 switch phase {
                 case .ready:                        ready

@@ -14,6 +14,8 @@ final class AppsPageModelTests: XCTestCase {
         var smartShown: SmartCategories? { showsSmart ? smartCategories : nil }
         var showsSmart = true
         var limitsNow: [LimitStatus] = []
+        var leftAlone: Set<String> = []
+        func leaveAlone(_ key: String, _ leaves: Bool) { if leaves { leftAlone.insert(key) } else { leftAlone.remove(key) } }
         func dayChanged() {}
 
         init(_ container: ModelContainer, _ defaults: UserDefaults) {
@@ -175,5 +177,88 @@ final class AppsPageModelTests: XCTestCase {
         XCTAssertEqual(try item("docs.google.com").row.classification, .focus)
         XCTAssertEqual(try item("docs.google.com").widerRule, "google.com")
         XCTAssertEqual(try item("notgoogle.com").row.classification, .neutral)
+    }
+
+    // MARK: - Beside the menu
+
+    /// The menu's rows have the time in sessions, and aren't kept with the
+    /// window's, which don't.
+    func testTheMenuReadsTodayWithItsSessions() async throws {
+        let now = Date.now, session = Session(startedAt: now.addingTimeInterval(-600), status: .active)
+        context.insert(session)
+        func add(_ name: String, from: Double, minutes: Double, in session: Session?) {
+            let start = now.addingTimeInterval(-from * 60)
+            let event = ActivityEvent(startedAt: start, endedAt: start.addingTimeInterval(minutes * 60), bundleIdentifier: "app.\(name)", appName: name, session: session)
+            event.classification = .neutral
+            context.insert(event)
+        }
+        add("Editor", from: 18, minutes: 6, in: nil)
+        add("Editor", from: 8, minutes: 4, in: session)
+        add("Chat", from: 3, minutes: 2, in: session)
+        use("Yesterday", 60, daysAgo: 2)
+        try context.save()
+        let menu = AppsPageModel(.menu)
+        await menu.load(source, now: now)
+        XCTAssertEqual(menu.range, .today)
+        XCTAssertEqual(menu.items.map(\.name), ["Editor", "Chat"])
+        let editor = try XCTUnwrap(menu.items.first)
+        XCTAssertEqual(editor.row.seconds, 600, accuracy: 1)
+        XCTAssertEqual(editor.row.inSession, 240, accuracy: 1)
+        XCTAssertEqual(AppsPageWords.today(editor), "10m today, 4m of it in sessions")
+        XCTAssertEqual(AppsPageWords.today(menu.items[1]), "2m today, all in sessions")
+        XCTAssertNil(source.windowPages.apps[.today])
+        XCTAssertEqual(menu.moments("app.Editor").count, 1, "Four minutes apart: one light")
+        menu.sort(editor, as: .focus, source)
+        XCTAssertEqual(try XCTUnwrap(menu.items.first).row.inSession, 240, accuracy: 1, "Sorting keeps the time")
+    }
+
+    /// Dozens of guesses about things hardly used mustn't be a queue of dozens.
+    func testGuessesAreOfferedNotAsked() async throws {
+        use("Editor", 90)
+        use("Brief", 2)
+        for (key, name) in [("app.Brief", "Brief"), ("app.Old", "Old")] {
+            source.smartCategories.putBack(SmartRecord(key: key, name: name, bundleId: key, host: nil, suggested: .focus, sure: 50, reason: "Maybe", hours: nil,
+                                                       status: .needsYou, decidedAt: .now))
+        }
+        try await load()
+        XCTAssertEqual(model.left.map(\.name), ["Editor"])
+        model.sort(try item("Editor"), as: .focus, source)
+        XCTAssertNil(model.asked)
+        XCTAssertEqual(model.queue.guesses.map(\.name), ["Brief", "Old"], "Used ones first, then those of other days")
+        model.start(.guesses)
+        XCTAssertEqual(model.asked?.suggestion?.suggested, .focus)
+        model.sort(try XCTUnwrap(model.asked), as: .neutral, source)
+        XCTAssertEqual(model.asked?.name, "Old")
+        model.sort(try XCTUnwrap(model.asked), as: .focus, source)
+        XCTAssertNil(model.asked)
+        XCTAssertEqual(source.classifier.classify(bundleId: "app.Old", windowTitle: nil, url: nil), .focus)
+        model.takeBack(source)
+        XCTAssertEqual(model.asked?.name, "Old", "Its guess waits again")
+    }
+
+    func testLeftAsItIsItIsntAskedAgain() async throws {
+        use("Chat", 60)
+        try await load()
+        model.leave(try item("Chat"), source)
+        XCTAssertNil(model.asked)
+        XCTAssertEqual(source.leftAlone, ["app.Chat"])
+        model.start(.worth)
+        XCTAssertNil(model.asked, "Nor when the panel is opened anew")
+        model.takeBack(source)
+        XCTAssertEqual(model.asked?.name, "Chat")
+        XCTAssertEqual(source.leftAlone, [])
+    }
+
+    func testWhatSmartCategoriesSortedIsListedAlsoWhenNotUsed() async throws {
+        source.smartCategories.putBack(SmartRecord(key: "app.Feed", name: "Feed", bundleId: "app.Feed", host: nil, suggested: .distraction, sure: 97,
+                                                   reason: "Late at night", hours: nil, status: .applied, decidedAt: .now))
+        try await load()
+        let sorted = model.sortedForUser(source)
+        XCTAssertEqual(sorted.map(\.name), ["Feed"])
+        XCTAssertEqual(sorted.first?.suggestion?.reason, "Late at night")
+        model.refuseSmart(try XCTUnwrap(sorted.first), source)
+        XCTAssertTrue(model.sortedForUser(source).isEmpty)
+        model.takeBack(source)
+        XCTAssertEqual(model.sortedForUser(source).map(\.name), ["Feed"])
     }
 }
