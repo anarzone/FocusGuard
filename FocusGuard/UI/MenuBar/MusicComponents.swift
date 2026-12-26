@@ -110,7 +110,7 @@ struct MusicPane: View {
     static let width: CGFloat = 320
     /// What it needs to show the player and a few playlists. The menu's own
     /// column can be shorter, in a session.
-    static let minHeight: CGFloat = 480
+    static let minHeight: CGFloat = 498
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -156,7 +156,7 @@ struct MusicStage: View {
     let close: () -> Void
 
     private var player: MusicPlayer { music.player }
-    private static let height: CGFloat = 238
+    private static let height: CGFloat = 256
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -185,8 +185,9 @@ struct MusicStage: View {
                     }
                 }
                 .clipped()
-                LinearGradient(stops: [.init(color: RidgeSky.night.top.opacity(0.45), location: 0), .init(color: RidgeSky.night.top.opacity(0.10), location: 0.25),
-                                       .init(color: RidgeSky.night.top.opacity(0.78), location: 0.55), .init(color: RidgeSky.night.top.opacity(0.94), location: 1)],
+                // Dark enough from the title down for white text on a white cover.
+                LinearGradient(stops: [.init(color: RidgeSky.night.top.opacity(0.45), location: 0), .init(color: RidgeSky.night.top.opacity(0.12), location: 0.2),
+                                       .init(color: RidgeSky.night.top.opacity(0.68), location: 0.38), .init(color: RidgeSky.night.top.opacity(0.94), location: 1)],
                                startPoint: .top, endPoint: .bottom)
             } else {
                 MusicLandscape()

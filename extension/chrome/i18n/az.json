@@ -658,6 +658,12 @@
   "popupPartsOfSites": {
     "message": "Saytların hissələri"
   },
+  "popupFocusingNotHeld": {
+    "message": "Fokusda"
+  },
+  "popupNotHeld": {
+    "message": "Saytların saxlanılmamasını istəmisiniz, ona görə bu sessiyada heç nə bloklanmır. Gündəlik limitlər yenə sayılır."
+  },
   "popupNothingBlocked": {
     "message": "Hələ heç nə bloklanmayıb. Sessiya zamanı bloklamaq üçün saytları Yayındıran kimi işarələyin."
   },

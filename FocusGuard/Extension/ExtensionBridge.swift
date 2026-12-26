@@ -55,6 +55,9 @@ final class ExtensionBridge {
     @ObservationIgnored var limitsProvider: () -> [LimitStatus] = { [] }
     /// The preset in force; its `OverridePolicy` decides passes and extra time.
     @ObservationIgnored var presetProvider: () -> DriftResponse = { .standard }
+    /// Whether sites are put away in a session at all (`WanderOff`). Daily
+    /// limits don't depend on it.
+    @ObservationIgnored var stepsInProvider: () -> Bool = { true }
     /// Takes extra time on a daily limit, by its id; false when the preset
     /// doesn't allow more today.
     @ObservationIgnored var extraTimeHandler: ((UUID) -> Bool)?
@@ -525,9 +528,13 @@ final class ExtensionBridge {
                                 .sorted { $0.host < $1.host },
                             allowed: allowedForWork.sorted(), lockedUntil: nil)
         )
-        let list = blockList(now: now)
-        state.blocking.sites = list.sites
-        state.blocking.parts = list.parts
+        let stepsIn = stepsInProvider()
+        state.blocking.stepsIn = stepsIn
+        if stepsIn {
+            let list = blockList(now: now)
+            state.blocking.sites = list.sites
+            state.blocking.parts = list.parts
+        }
 
         switch appState.menuPhase(now: now) {
         case .ready:
@@ -552,7 +559,7 @@ final class ExtensionBridge {
             let paused = session.pausedAt != nil
             state.phase = paused ? .paused : .focusing
             state.session = sessionInfo(session, appState: appState, now: now)
-            if preset.overridePolicy.locksDuringSession, let endsAt = state.session?.endsAt {
+            if stepsIn, preset.overridePolicy.locksDuringSession, let endsAt = state.session?.endsAt {
                 state.blocking.lockedUntil = endsAt
             }
         }

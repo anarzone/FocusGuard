@@ -148,7 +148,7 @@ struct BreakOverlayView: View {
             Image(systemName: "checkmark.shield.fill")
                 .font(.system(size: 14))
                 .symbolRenderingMode(.palette)
-                .foregroundStyle(.white, Theme.focus)
+                .foregroundStyle(.white, Theme.focusFill)
             Text(finished.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(ink)
             Text(finished.detail).font(.system(size: 13)).foregroundStyle(inkSecondary)
         }

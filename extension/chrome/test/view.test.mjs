@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import './chrome-i18n.mjs';
 import { Conn, connFromDisconnect } from '../src/lib/protocol.js';
-import { barSegments, breakClock, listLocked, passFor, presetRules, ringArcs, sessionClock, toolbar } from '../src/lib/view.js';
+import { barSegments, breakClock, holdsSites, listLocked, passFor, presetRules, ringArcs, sessionClock, toolbar } from '../src/lib/view.js';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/state-focusing.json', import.meta.url)));
 const asOf = fixture.session.asOf;
@@ -132,4 +132,14 @@ test('Strict locks the list only while a session runs', () => {
   assert.ok(!listLocked({ ...strict, phase: 'break' }));
   assert.ok(!listLocked(fixture));
   assert.ok(!listLocked(null));
+});
+
+test('Asked to be left alone, nothing is held and nothing is locked', () => {
+  const strict = { ...fixture, policy: { ...fixture.policy, locksDuringSession: true } };
+  const alone = { ...strict, blocking: { ...strict.blocking, sites: [], parts: [], stepsIn: false } };
+  assert.ok(!holdsSites(alone));
+  assert.ok(!listLocked(alone));
+  assert.ok(holdsSites({ ...alone, blocking: { ...alone.blocking, stepsIn: true } }));
+  const { stepsIn, ...older } = fixture.blocking;
+  assert.ok(holdsSites({ ...fixture, blocking: older }), 'An app from before the choice holds them');
 });

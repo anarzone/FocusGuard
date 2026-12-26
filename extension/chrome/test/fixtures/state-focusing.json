@@ -70,6 +70,7 @@
     "backTo": "Xcode"
   },
   "blocking": {
+    "stepsIn": true,
     "pauseTab": true,
     "sites": [
       "instagram.com",

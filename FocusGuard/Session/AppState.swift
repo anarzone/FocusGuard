@@ -164,6 +164,7 @@ final class AppState {
                 ?? Constants.Escalation.defaultCooldownSeconds
         )
         engine.strictMode = defaults.bool(forKey: SettingsKeys.Escalation.strictMode)
+        engine.wander = WanderOff.load()
 
         // Wire per-tick hooks: planned-duration auto-stop and escalation feed.
         // Escalation must NOT fire while paused — `currentSession` is non-nil
@@ -287,6 +288,7 @@ final class AppState {
         tracker.extensionTab = { [weak bridge] id in bridge?.tab(forBrowser: id) }
         bridge.onTabChange = { [weak tracker] in tracker?.lookSoon() }
         bridge.presetProvider = { [weak engine] in engine?.presetInForce() ?? .standard }
+        bridge.stepsInProvider = { [weak engine] in engine?.stepsIn() ?? true }
         bridge.limitsProvider = { [weak limits] in limits?.activeStatuses ?? [] }
         bridge.extraTimeHandler = { [weak limits] id in limits?.takeExtraTime(for: id) ?? false }
         bridge.grantEnginePass = { [weak engine] snapshot in engine?.takePass(for: snapshot) }

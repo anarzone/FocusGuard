@@ -46,13 +46,13 @@ struct SettingsBlockingPane: View {
                     Text("“Let me through” follows your preset. Every pass lasts 2 minutes and counts as drift.")
                         .font(.system(size: 12)).foregroundStyle(Theme.bodyText)
                         .fixedSize(horizontal: false, vertical: true)
-                    presetLine(.gentle, String(localized: "Right away"))
-                    presetLine(.standard, String(localized: "After a 5-second wait"))
-                    presetLine(.strict, String(localized: "Never. “It's for work” unlocks after 10 s"))
-                    Button("Change preset") {
-                        NotificationCenter.default.post(name: .selectSettingsPane, object: SettingsPane.sessions)
+                    PresetPicks(appState: appState) { response in
+                        switch response {
+                        case .gentle:   return String(localized: "Right away")
+                        case .standard: return String(localized: "After a 5-second wait")
+                        case .strict:   return String(localized: "Never. “It's for work” unlocks after 10 s")
+                        }
                     }
-                    .buttonStyle(.textLink)
                 }
                 .padding(14)
             }
@@ -132,16 +132,42 @@ struct SettingsBlockingPane: View {
         .padding(14)
         .accessibilityElement(children: .combine)
     }
+}
 
-    private func presetLine(_ response: DriftResponse, _ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(response.title).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.primaryText)
-                .frame(width: 70, alignment: .leading)
-            Text(text).font(.system(size: 12)).foregroundStyle(Theme.bodyText)
-            if appState.escalationEngine.preset == response {
-                Text("yours", comment: "Marks the preset you have picked").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.link)
+/// The three presets with what each means here, picked in place. It changes
+/// how firm FocusGuard is, not whether it steps in when the user wanders off.
+struct PresetPicks: View {
+    @Bindable var appState: AppState
+    let meaning: (DriftResponse) -> String
+
+    var body: some View {
+        VStack(spacing: 2) {
+            ForEach(DriftResponse.allCases) { response in
+                let on = appState.escalationEngine.preset == response
+                Button { appState.setDriftResponse(response, stepsIn: false) } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Image(systemName: on ? "largecircle.fill.circle" : "circle")
+                            .font(.system(size: 12)).foregroundStyle(on ? Theme.focus : Theme.tertiaryText)
+                        Text(response.title).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.primaryText)
+                            .frame(width: 70, alignment: .leading)
+                        Text(meaning(response)).font(.system(size: 12)).foregroundStyle(Theme.bodyText)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(on ? Theme.inset : .clear))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+            if appState.isStrictLocked {
+                Text("Strict stays on until this session ends.").font(.system(size: 11)).foregroundStyle(Theme.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 8)
             }
         }
+        .disabled(appState.isStrictLocked)
     }
 }
 
@@ -192,18 +218,7 @@ struct SettingsLimitsPane: View {
                     Text("When a limit runs out, your preset decides if you can have a little more.")
                         .font(.system(size: 12)).foregroundStyle(Theme.bodyText)
                         .fixedSize(horizontal: false, vertical: true)
-                    ForEach(DriftResponse.allCases) { response in
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text(response.title).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.primaryText)
-                                .frame(width: 70, alignment: .leading)
-                            Text(Self.extra(response.overridePolicy)).font(.system(size: 12)).foregroundStyle(Theme.bodyText)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    Button("Change preset") {
-                        NotificationCenter.default.post(name: .selectSettingsPane, object: SettingsPane.sessions)
-                    }
-                    .buttonStyle(.textLink)
+                    PresetPicks(appState: appState) { Self.extra($0.overridePolicy) }
                 }
                 .padding(14)
             }

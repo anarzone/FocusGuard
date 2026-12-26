@@ -123,7 +123,8 @@ final class Classifier {
         fileprivate let kind: RuleMatchKind
         /// Its rules as they were, built-in ones too: sorting rewrites those in
         /// place. Empty: there was none.
-        fileprivate let rules: [(classification: Classification, priority: Int)]
+        /// With its age: of two that match, the newer one wins.
+        fileprivate let rules: [(classification: Classification, priority: Int, createdAt: Date)]
         /// Its past activity that counted as something else.
         fileprivate let events: [PersistentIdentifier: Int]
         fileprivate let at: Date
@@ -140,21 +141,55 @@ final class Classifier {
         for event in past where event.classificationRaw != raw {
             before[event.persistentModelID] = event.classificationRaw
         }
-        let undo = SortUndo(pattern: key, kind: kind, rules: rules(for: key, kind).map { ($0.classification, $0.priority) },
+        let undo = SortUndo(pattern: key, kind: kind, rules: rules(for: key, kind).map { ($0.classification, $0.priority, $0.createdAt) },
                             events: before, at: now)
         return setOverride(bundleId: isSite ? nil : key, host: isSite ? key : nil, classification: classification, past: past) ? undo : nil
+    }
+
+    /// Forgets what the user said about an app or a site: FocusGuard's own rule
+    /// for it is back, or none, and past activity counts by that. Hands back
+    /// the way it was. Nil when Strict's lock refuses.
+    ///
+    /// Not `clearCategory`: sorting rewrites a built-in rule in place, and
+    /// deleting it would leave a site FocusGuard knows without a rule.
+    func forget(_ key: String, isSite: Bool, now: Date = .now) -> SortUndo? {
+        let kind: RuleMatchKind = isSite ? .host : .bundleId
+        let own = DefaultRules.seeds.first { $0.pattern == key && $0.kind == kind }
+        if own?.classification != .distraction, isBlockListLocked(), isBlocked(key, kind) { return nil }
+        let past = activity(of: key, kind), rules = rules(for: key, kind)
+        let undo = SortUndo(pattern: key, kind: kind, rules: rules.map { ($0.classification, $0.priority, $0.createdAt) },
+                            events: Dictionary(uniqueKeysWithValues: past.compactMap { event in event.classificationRaw.map { (event.persistentModelID, $0) } }), at: now)
+        for (index, rule) in rules.enumerated() {
+            if index == 0, let own {
+                rule.classification = own.classification
+                rule.priority = DefaultRules.priority
+            } else {
+                context.delete(rule)
+            }
+        }
+        try? context.save()
+        lastFetch = nil
+        for event in past { event.classification = classify(bundleId: event.bundleIdentifier, windowTitle: event.windowTitle, url: event.url) }
+        try? context.save()
+        invalidate()
+        return undo
     }
 
     /// Puts the rule and the past activity back. What was tracked since then
     /// counts by the rules as they are again.
     func undo(_ sort: SortUndo) {
-        for (index, rule) in rules(for: sort.pattern, sort.kind).enumerated() {
+        let now = rules(for: sort.pattern, sort.kind)
+        for (index, rule) in now.enumerated() {
             if index < sort.rules.count {
                 rule.classification = sort.rules[index].classification
                 rule.priority = sort.rules[index].priority
             } else {
                 context.delete(rule)
             }
+        }
+        for rule in sort.rules.dropFirst(now.count) {
+            context.insert(AppRule(pattern: sort.pattern, matchKind: sort.kind, classification: rule.classification, priority: rule.priority,
+                                   createdAt: rule.createdAt))
         }
         try? context.save()
         lastFetch = nil

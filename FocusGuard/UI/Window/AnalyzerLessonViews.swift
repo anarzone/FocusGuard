@@ -126,7 +126,7 @@ struct AnalyzerLessonQuestion: View {
 
     @ViewBuilder private var buttons: some View {
         Button(AnalyzerLessonCopy.yes(trigger), action: teach)
-            .buttonStyle(.borderedProminent).tint(Theme.focus)
+            .buttonStyle(.borderedProminent).tint(Theme.focusFill)
         Button(String(localized: "No, just those times", comment: "Analyzer button: only the marked moments weren't distractions"), action: decline)
     }
 }
@@ -195,7 +195,7 @@ struct AnalyzerLessonsCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
                         Button(String(localized: "Count it as work", comment: "Analyzer button: sort a site as work")) { actions.countAsWork(answer) }
-                            .buttonStyle(.borderedProminent).tint(Theme.focus)
+                            .buttonStyle(.borderedProminent).tint(Theme.focusFill)
                             .disabled(actions.isLocked)
                         Button(String(localized: "Keep asking", comment: "Analyzer button: leave a site as it is")) { actions.keepAsking(answer) }
                         if actions.isLocked {

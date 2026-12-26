@@ -46,6 +46,8 @@ class NotificationPresenter: DistractionNotifier, LimitNotifying {
 
     /// The running session, for the nudge's words. Set by AppState.
     var nudgeContext: () -> NudgeContext? = { nil }
+    /// Whether sites are held in a session, for what it says about blocking.
+    var stepsIn: () -> Bool = { true }
     /// The floating island; nil where nothing may show (the UI tests).
     var island: IslandController?
     /// Whether macOS lets notifications through. Set by AppState.
@@ -220,7 +222,8 @@ class NotificationPresenter: DistractionNotifier, LimitNotifying {
         let request = Self.request(
             "breakOver",
             title: String(localized: "Break's over"),
-            body: String(localized: "Ready for another \(minutes) minutes? Blocking comes back when you start.", comment: "Plural on minutes: 1 minute / 2 minutes"),
+            body: stepsIn() ? String(localized: "Ready for another \(minutes) minutes? Blocking comes back when you start.", comment: "Plural on minutes: 1 minute / 2 minutes")
+                : String(localized: "Ready for another \(minutes) minutes?", comment: "Plural on minutes: 1 minute / 2 minutes"),
             category: category(.breakOver, [(.startSession, String(localized: "Start session", comment: "Button: start a focus session")),
                                             (.extendBreak, String(localized: "5 more min", comment: "Button: make the break five minutes longer"))]),
             info: [NotificationInfo.minutes: minutes]

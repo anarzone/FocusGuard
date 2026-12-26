@@ -170,6 +170,61 @@ final class RidgePageTests: XCTestCase {
         XCTAssertEqual(rules.map(\.classification), [.distraction])
     }
 
+    /// Forgetting "youtube.com is work" must bring FocusGuard's own rule back,
+    /// not leave the site without one.
+    func testForgettingBringsBackTheBuiltInRule() throws {
+        DefaultRules.seedIfNeeded(in: context)
+        let visit = add(F.at(0, 9), 10, .distraction, app: "Google Chrome", bundle: "com.google.Chrome", url: "https://www.youtube.com/watch")
+        try context.save()
+        let own = try context.fetchCount(FetchDescriptor<AppRule>())
+        let classifier = Classifier(context: context)
+        XCTAssertNotNil(classifier.sort("youtube.com", isSite: true, as: .focus))
+        XCTAssertEqual(visit.classification, .focus)
+        let undo = try XCTUnwrap(classifier.forget("youtube.com", isSite: true))
+        XCTAssertEqual(visit.classification, .distraction)
+        XCTAssertEqual(classifier.classify(bundleId: "", windowTitle: nil, url: "https://youtube.com"), .distraction)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<AppRule>()), own)
+        classifier.undo(undo)
+        XCTAssertEqual(visit.classification, .focus)
+        XCTAssertEqual(classifier.classify(bundleId: "", windowTitle: nil, url: "https://youtube.com"), .focus)
+    }
+
+    func testForgettingARuleOfTheUsersOwnLeavesNoneAndUndoBringsItBack() throws {
+        let notes = add(F.at(0, 9), 10, .neutral, app: "Notes", bundle: "com.apple.Notes")
+        try context.save()
+        let classifier = Classifier(context: context)
+        XCTAssertNotNil(classifier.sort("com.apple.Notes", isSite: false, as: .focus))
+        let undo = try XCTUnwrap(classifier.forget("com.apple.Notes", isSite: false))
+        XCTAssertEqual(notes.classification, .neutral)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<AppRule>()), 0)
+        classifier.undo(undo)
+        XCTAssertEqual(notes.classification, .focus)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<AppRule>()).map(\.priority), [300], "Still the user's own")
+    }
+
+    /// Of two rules that match, the newer one wins: Undo mustn't make the
+    /// older one the newer.
+    func testForgetAndUndoKeepWhichRuleWins() throws {
+        context.insert(AppRule(pattern: "google.com", matchKind: .host, classification: .neutral, priority: 300, createdAt: F.at(0, 1)))
+        context.insert(AppRule(pattern: "docs.google.com", matchKind: .host, classification: .focus, priority: 300, createdAt: F.at(0, 2)))
+        try context.save()
+        let classifier = Classifier(context: context)
+        let docs = { classifier.classify(bundleId: "", windowTitle: nil, url: "https://docs.google.com/d/1") }
+        XCTAssertEqual(docs(), .focus)
+        let undo = try XCTUnwrap(classifier.forget("google.com", isSite: true))
+        XCTAssertEqual(docs(), .focus)
+        classifier.undo(undo)
+        XCTAssertEqual(docs(), .focus)
+    }
+
+    func testStrictsLockRefusesToForgetABlockedSite() throws {
+        let classifier = Classifier(context: context)
+        XCTAssertNotNil(classifier.sort("example.com", isSite: true, as: .distraction))
+        classifier.isBlockListLocked = { true }
+        XCTAssertNil(classifier.forget("example.com", isSite: true))
+        XCTAssertEqual(classifier.classify(bundleId: "", windowTitle: nil, url: "https://example.com"), .distraction)
+    }
+
     func testStrictsLockRefusesToUnblock() throws {
         context.insert(AppRule(pattern: "youtube.com", matchKind: .host, classification: .distraction, priority: 100))
         try context.save()

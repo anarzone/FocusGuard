@@ -78,8 +78,13 @@ extension DriftResponse {
         current ?? (UserDefaults.standard.bool(forKey: SettingsKeys.Escalation.strictMode) ? .strict : .standard)
     }
 
+    /// The one these settings are exactly, or nil when they were tuned by hand.
+    static func exactly(silence: Int, notify: Int, block: Int, strict: Bool) -> DriftResponse? {
+        allCases.first { $0.values == (silence, notify, block, strict) }
+    }
+
     /// The preset these engine settings match, falling back the same way as `effective`.
     static func matching(silence: Int, notify: Int, block: Int, strict: Bool) -> DriftResponse {
-        allCases.first { $0.values == (silence, notify, block, strict) } ?? (strict ? .strict : .standard)
+        exactly(silence: silence, notify: notify, block: block, strict: strict) ?? (strict ? .strict : .standard)
     }
 }

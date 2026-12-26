@@ -11,7 +11,7 @@
 import { Conn } from '../src/lib/protocol.js';
 import { clock, displayHost, minutesPhrase, parseFragment, safeWebURL, splitPart, timeOfDay } from '../src/lib/format.js';
 import { ordinal, plural, t } from '../src/lib/i18n.js';
-import { presetName, presetRules, ringArcs, sessionClock } from '../src/lib/view.js';
+import { holdsSites, presetName, presetRules, ringArcs, sessionClock } from '../src/lib/view.js';
 import { h, icons, localizePage, mount, reportAppearance, siteTile, subscribe, tell, waitDial } from '../src/lib/dom.js';
 
 await localizePage();
@@ -187,7 +187,8 @@ function view(state) {
   const running = connected && (state.phase === 'focusing' || state.phase === 'paused');
   if (kind === 'paused') return pausedView(state);
   if (kind === 'limit') return limitApplies(state, connected) ? limitView(state, connected) : overView(state);
-  if (!running) return overView(state);
+  // The user asked for sites not to be held any more: offer the page back.
+  if (!running || !holdsSites(state)) return overView(state);
   return blockedView(state);
 }
 
@@ -509,8 +510,8 @@ function overView(state) {
   const connected = snap.conn === Conn.connected && state;
   keyActions.esc = closeTab;
   keyActions.enter = () => (originalURL ? () => tell({ type: 'goTo', url: originalURL }) : null);
-  // Connected, a limit page has no session that ended: just say the site's open.
-  const limitOver = connected && kind === 'limit';
+  // No session ended: just say the site's open.
+  const limitOver = connected && (kind === 'limit' || !holdsSites(state));
   return [
     sitePill(null),
     h('h1', null, limitOver ? t('overLede', host) : connected ? t('overTitle') : t('overNotRunning')),

@@ -22,8 +22,6 @@ struct SettingsSessionsPane: View {
     @AppStorage(HabitSettings.autoStartOffer) private var autoStartOffer = false
     @AppStorage(HabitSettings.meetingAwareness) private var meetingAwareness = true
 
-    @State private var preset: DriftResponse? = DriftResponse.current
-    @State private var showingTimings = false
     @State private var namesOn = true
 
     var body: some View {
@@ -48,9 +46,6 @@ struct SettingsSessionsPane: View {
             }
         }
         .onAppear { namesOn = defaultLabel.isEmpty }
-        .sheet(isPresented: $showingTimings, onDismiss: { preset = DriftResponse.current }) {
-            DriftTimingsSheet(appState: appState)
-        }
     }
 
     // MARK: - Names
@@ -144,54 +139,8 @@ struct SettingsSessionsPane: View {
 
     private var driftSection: some View {
         SettingsSection(String(localized: "When you drift")) {
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(DriftResponse.allCases) { response in
-                    presetCard(response)
-                }
-                if preset == nil {
-                    Text("You've tuned the timings by hand. Pick a preset to go back to one.")
-                        .font(.system(size: 11)).foregroundStyle(Theme.secondaryText)
-                }
-                if appState.isStrictLocked {
-                    Text("Strict stays on until this session ends.")
-                        .font(.system(size: 11)).foregroundStyle(Theme.secondaryText)
-                }
-                Button("Fine-tune the timings…") { showingTimings = true }
-                    .buttonStyle(.textLink)
-                    .disabled(appState.isStrictLocked)
-            }
-            .padding(12)
+            WanderChoices(appState: appState).padding(.horizontal, 14).padding(.vertical, 8)
         }
-    }
-
-    private func presetCard(_ response: DriftResponse) -> some View {
-        let picked = preset == response
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        return Button {
-            if appState.setDriftResponse(response) { preset = response }
-        } label: {
-            HStack(alignment: .top, spacing: 10) {
-                Circle()
-                    .strokeBorder(picked ? Theme.focus : Theme.lockedStroke, lineWidth: picked ? 5 : 1.5)
-                    .frame(width: 16, height: 16)
-                    .padding(.top, 1)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(response.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.primaryText)
-                    Text(Self.summary(response))
-                        .font(.system(size: 11))
-                        .foregroundStyle(Theme.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(10)
-            .background(shape.fill(picked ? Theme.focus.opacity(0.07) : Theme.inset))
-            .overlay(shape.strokeBorder(picked ? Theme.focus : .clear, lineWidth: 1.5))
-            .contentShape(shape)
-        }
-        .buttonStyle(.plain)
-        .disabled(appState.isStrictLocked && !picked)
-        .accessibilityAddTraits(picked ? .isSelected : [])
     }
 
     /// What each preset does, passes included (coordinator rulings).

@@ -276,7 +276,7 @@ enum DiagnosticsReport {
                      ("macOS", ProcessInfo.processInfo.operatingSystemVersionString),
                      ("Plan", plan)]),
             ("Permissions", [("All granted", permissions.allGranted ? "yes" : "no")]),
-            ("Settings", [("Drift preset", DriftResponse.current?.rawValue.capitalized ?? "tuned by hand"),
+            ("Settings", [("When wandering off", engine.wander.rawValue), ("Drift preset", DriftResponse.current?.rawValue.capitalized ?? "tuned by hand"),
                           ("Nudge after", "\(Int(engine.notifyThreshold)) s"),
                           ("Pause screen after", "\(Int(engine.blockThreshold)) s"),
                           ("Strict", engine.strictMode ? "on" : "off"),

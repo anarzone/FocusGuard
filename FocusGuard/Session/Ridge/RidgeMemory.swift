@@ -39,6 +39,10 @@ struct RidgeMemory: Codable, Equatable {
         leftAlone = before.leftAlone
     }
 
+    /// Forgets that something was to be left as it is: it may be asked about again.
+    mutating func forget(_ key: String) { leftAlone.remove(key) }
+    mutating func leaveAlone(_ key: String) { leftAlone.insert(key) }
+
     // MARK: Kept
 
     static let key = "ridge.memory"

@@ -298,6 +298,9 @@ struct ExtensionState: Equatable, Encodable {
         var allowed: [String]
         /// Strict: the blocked list can't change until then.
         var lockedUntil: Int64?
+        /// False: the user asked for sites not to be held in a session.
+        /// `sites` and `parts` are empty then, and the popup says why.
+        var stepsIn = true
     }
 
     /// A daily limit on a site, from the app's `DailyLimitsEngine`.
