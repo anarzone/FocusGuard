@@ -220,6 +220,7 @@ enum PlanComparison {
         Row(name: String(localized: "Smart categories, YouTube per video"), free: .no, pro: .yes, ai: true, shipped: FeatureFlags.smartCategories),
         Row(name: String(localized: "Session goals and debriefs"), free: .no, pro: .yes, ai: true, shipped: FeatureFlags.debrief),
         Row(name: String(localized: "Standup draft and timesheet"), free: .no, pro: .yes, ai: true, shipped: FeatureFlags.debrief, isEarlier: true),
+        Row(name: String(localized: "Fair tests"), free: .no, pro: .yes, shipped: FeatureFlags.analyzer),
         Row(name: String(localized: "Weekly coach"), free: .no, pro: .yes, ai: true, shipped: FeatureFlags.coach),
         Row(name: String(localized: "Ask about your focus"), free: .no, pro: .yes, ai: true, shipped: FeatureFlags.ask),
         Row(name: String(localized: "Month in review"), free: .no, pro: .yes, ai: true, shipped: FeatureFlags.monthlyReview),

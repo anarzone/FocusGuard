@@ -56,7 +56,7 @@ struct UpgradeSheet: View {
                     ProBadge()
                 }
                 Text(FeatureFlags.debrief || FeatureFlags.coach
-                     ? "Block for real, and let FocusGuard write up your week."
+                     ? EarlierWindow.isOn() ? "Block for real, and let FocusGuard write up your week." : "Block for real, and find out what helps you focus."
                      : "Block for real, keep every week, and set as many limits as you like.")
                     .font(.system(size: 22, weight: .bold))
                     .kerning(-0.44)
@@ -224,6 +224,8 @@ struct UpgradeFeature {
                        symbol: "scope", ai: true, shipped: FeatureFlags.debrief),
         UpgradeFeature(title: String(localized: "Your week"), body: String(localized: "A week update, a standup draft and a timesheet, ready to paste."),
                        symbol: "doc.text", ai: true, shipped: FeatureFlags.debrief, isEarlier: true),
+        UpgradeFeature(title: String(localized: "Fair tests"), body: String(localized: "Try a change on some days and not on others. See if it helps you."),
+                       symbol: "checkmark.seal", shipped: FeatureFlags.analyzer),
         UpgradeFeature(title: String(localized: "Weekly coach"), body: FeatureFlags.monthlyReview
                            ? String(localized: "One thing to try each week, and your month in review.") : String(localized: "Three things to try, every Monday."),
                        symbol: "chart.bar", ai: true, shipped: FeatureFlags.coach),

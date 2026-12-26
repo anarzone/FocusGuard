@@ -88,6 +88,20 @@ final class DayWindowClickTests: XCTestCase {
         XCTAssertTrue(button("See the result").waitForNonExistence(timeout: 6), "It's still there")
     }
 
+    /// Ten days of a test aren't thrown away with one click.
+    func testARunningTestIsStoppedOnlyWhenAskedTwice() throws {
+        launch(extra: ["-FocusGuardUITestTest", "running", "-plan.debugOverride", "pro"])
+        waitForText("Test day", "The running test isn't on the day")
+        try click(button("Stop the test"))
+        waitForText("won't give a result", "It didn't ask")
+        try click(button("Keep testing"))
+        waitForText("Test day", "It stopped anyway")
+        try click(button("Stop the test"))
+        try click(button("Stop it"))
+        waitForText("Stopped.", "It didn't say so")
+        XCTAssertFalse(button("Stop the test").exists)
+    }
+
     /// The month, a day out of it, and one of its sessions under another name.
     func testTheMonthADayOfItAndItsSession() throws {
         launch()

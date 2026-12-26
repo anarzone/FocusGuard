@@ -94,7 +94,7 @@ struct SettingsPrivacyPane: View {
                          text: PrivacyNote.onThisMac)
             SettingsSection(String(localized: "History", comment: "Settings section: how long activity is kept")) {
                 SettingsRow(title: String(localized: "Keep history for"),
-                            detail: entitlements.historyStart() == nil ? nil : String(localized: "Reports past \(Plan.freeHistoryDays) days need Pro")) {
+                            detail: entitlements.historyStart() == nil ? nil : String(localized: "Showing more than \(Plan.freeHistoryDays) days needs Pro")) {
                     Picker("Keep history for", selection: $retentionDays) {
                         ForEach(RetentionPolicy.choices, id: \.days) { Text($0.label).tag($0.days) }
                     }

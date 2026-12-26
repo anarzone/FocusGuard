@@ -185,10 +185,8 @@ struct InsightsMenuPane: View {
                 Button("Open in the window ›") {
                     dismiss()
                     if EarlierWindow.isOn() { return onOpenMain(.reports) }
-                    let target = model.target
+                    DayTarget.ask(for: model.target)
                     onOpenMain(.home)
-                    // A window just made listens a moment later.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { NotificationCenter.default.post(name: .showInDay, object: target) }
                 }
                 .buttonStyle(.textLink)
             }
@@ -439,7 +437,7 @@ private struct InsightsSessionRow: View {
     var body: some View {
         HStack(spacing: 8) {
             if asksToDelete {
-                Text("Delete this session? Activity stays in reports.").font(.system(size: 11)).foregroundStyle(Theme.primaryText).lineLimit(2)
+                Text("Delete this session? The time you worked stays.").font(.system(size: 11)).foregroundStyle(Theme.primaryText).lineLimit(2)
                 Spacer(minLength: 0)
                 Button("Cancel") { asksToDelete = false }.buttonStyle(.textLink)
                 Button("Delete", action: onDelete).buttonStyle(.plain).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.destructive)

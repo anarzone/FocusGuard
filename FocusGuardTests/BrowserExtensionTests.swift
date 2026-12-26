@@ -337,7 +337,8 @@ final class BrowserExtensionTests: XCTestCase {
         XCTAssertNil(ExtensionBridge.displayHost("chrome://newtab"))
         XCTAssertEqual(ExtensionBridge.pagePattern("https://medium.com/@ann/a-post/?x=1#top"), "medium.com/@ann/a-post")
         XCTAssertNil(ExtensionBridge.pagePattern("https://medium.com/"))
-        XCTAssertEqual(ExtensionBridge.mainTab(for: "reports"), .reports)
+        XCTAssertEqual(ExtensionBridge.mainTab(for: "reports", isEarlier: true), .reports)
+        XCTAssertEqual(ExtensionBridge.mainTab(for: "reports", isEarlier: false), .home, "Today's report is My day")
         XCTAssertEqual(ExtensionBridge.mainTab(for: "blocking"), .apps)
         XCTAssertEqual(ExtensionBridge.mainTab(for: nil), .home)
     }

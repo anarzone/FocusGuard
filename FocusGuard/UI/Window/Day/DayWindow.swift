@@ -391,6 +391,8 @@ struct DayWindow: View {
                         String(localized: "Free keeps \(Plan.freeHistoryDays) days, from \(start.formatted(.dateTime.day().month(.wide))). Earlier days are part of Pro.")].filter { !$0.isEmpty }
             }
             // A month is held against the one before it, a week against usual days.
+            // With nothing to hold it against there's one line, and it's the first.
+            if second.isEmpty { return [model.range == .month ? DayWindowWords.month(span) : "", first, rate].filter { !$0.isEmpty } }
             return [model.range == .month ? DayWindowWords.month(span) : first, second, rate].filter { !$0.isEmpty }
         }
         let toGoal = DayWindowWords.goal(worked: worked, goal: goal, isToday: isToday)

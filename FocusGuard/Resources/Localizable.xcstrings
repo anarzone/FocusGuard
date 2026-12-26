@@ -15294,6 +15294,22 @@
         }
       }
     },
+    "Block for real, and find out what helps you focus." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Həqiqətən bloklayın və diqqətinizə nəyin kömək etdiyini öyrənin."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wirklich blockieren und herausfinden, was deinem Fokus hilft."
+          }
+        }
+      }
+    },
     "Block for real, and let FocusGuard write up your week." : {
       "localizations" : {
         "az" : {
@@ -18931,6 +18947,22 @@
         }
       }
     },
+    "Delete this session? The time you worked stays." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu sessiya silinsin? İş vaxtınız qalacaq."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Session löschen? Deine Arbeitszeit bleibt."
+          }
+        }
+      }
+    },
     "Delete Today" : {
       "localizations" : {
         "az" : {
@@ -21490,6 +21522,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fairer Test"
+          }
+        }
+      }
+    },
+    "Fair tests" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ədalətli sınaqlar"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faire Tests"
           }
         }
       }
@@ -39546,6 +39594,22 @@
         }
       }
     },
+    "See what it showed, and keep the change or drop it." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nə göstərdiyinə baxın, dəyişikliyi saxlayın və ya ləğv edin."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schau, was er gezeigt hat, und behalte die Änderung oder verwirf sie."
+          }
+        }
+      }
+    },
     "See why" : {
       "localizations" : {
         "az" : {
@@ -39832,6 +39896,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anzeigen als"
+          }
+        }
+      }
+    },
+    "Showing more than %lld days needs Pro" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld gündən çoxunu göstərmək üçün Pro lazımdır"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr als %lld Tage zu zeigen braucht Pro"
           }
         }
       }
@@ -48905,6 +48985,22 @@
         }
       },
       "comment" : "Session times spread over the day; the calendar can't be read"
+    },
+    "Try a change on some days and not on others. See if it helps you." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dəyişikliyi bəzi günlər sınayın, bəzi günlər yox. Sizə kömək edib-etmədiyini görün."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probiere eine Änderung an manchen Tagen aus und an anderen nicht. Sieh, ob sie dir hilft."
+          }
+        }
+      }
     },
     "Try a wider question, such as the last 4 weeks." : {
       "localizations" : {

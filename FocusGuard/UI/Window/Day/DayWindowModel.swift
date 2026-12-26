@@ -80,7 +80,8 @@ final class DayWindowModel {
             guard turn == loading, !days.isEmpty else { return }
             current = calendar.dateInterval(of: .weekOfYear, for: today)?.start
             for (day, worked) in days where day >= start {
-                guard let week = calendar.dateInterval(of: .weekOfYear, for: day)?.start else { continue }
+                // Half a week isn't a short one: Free starts with its first whole one.
+                guard let week = calendar.dateInterval(of: .weekOfYear, for: day)?.start, week >= start else { continue }
                 totals[week, default: 0] += worked
             }
             back += days.count
@@ -102,9 +103,7 @@ final class DayWindowModel {
         guard range != self.range || back != 0 else { return }
         self.range = range
         back = 0
-        // As it was last time today, or nothing: never a week's numbers for a
-        // month, nor last month's on the 1st.
-        span = lastRead[range].flatMap { $0.week.today == appState.day?.today.day ? $0 : nil }
+        span = remembered(range, appState)
         isWaiting = range != .day && span == nil
         Task { await load(appState) }
     }
@@ -117,14 +116,22 @@ final class DayWindowModel {
         Task { await load(appState) }
     }
 
-    /// What another part of the app asked for.
+    /// What another part of the app asked for. While a session runs that's
+    /// today: a week would hide its countdown, and the way back with it.
     func show(_ target: DayTarget, _ appState: AppState) {
-        if target.range == .day { return go(to: target.day, appState) }
-        if range != target.range { span = target.back == 0 ? lastRead[target.range] : nil }
+        guard target.range != .day else { return go(to: target.day, appState) }
+        guard appState.sessionManager.currentSession == nil else { return go(to: nil, appState) }
+        if target.back == 0 { span = remembered(target.range, appState) } else if range != target.range || back != target.back { span = nil }
         range = target.range
         back = target.back
-        isWaiting = span == nil || back > 0
+        isWaiting = span == nil
         Task { await load(appState) }
+    }
+
+    /// This week or month as it was last read today: never a week's numbers
+    /// for a month, nor last month's on the 1st.
+    private func remembered(_ range: Range, _ appState: AppState) -> InsightsWeek? {
+        lastRead[range].flatMap { $0.week.today == appState.day?.today.day ? $0 : nil }
     }
 
     /// What's shown, for exporting it: by the user's own hours, up to now.

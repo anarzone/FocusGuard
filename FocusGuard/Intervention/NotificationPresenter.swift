@@ -256,7 +256,7 @@ class NotificationPresenter: DistractionNotifier, LimitNotifying {
         let request = Self.request(
             "experimentDone",
             title: String(localized: "Your experiment is done"),
-            body: String(localized: "Ten days are counted. See if it helped you."),
+            body: String(localized: "See what it showed, and keep the change or drop it."),
             category: category(.experimentDone, [(.seeResult, String(localized: "See the result")), (.ok, String(localized: "OK"))])
         )
         deliver(request, as: .general, moment: experimentDoneMoment(title: request.content.title, body: request.content.body))

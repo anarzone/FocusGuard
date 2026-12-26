@@ -15,4 +15,13 @@ struct DayTarget: Equatable {
     var day: Date?
     /// Weeks or months back.
     var back = 0
+
+    /// What to show when the window opens or comes forward. The window takes
+    /// it once: it may only be made after this was asked for.
+    @MainActor private static var pending: DayTarget?
+    @MainActor static func ask(for target: DayTarget) { pending = target }
+    @MainActor static func take() -> DayTarget? {
+        defer { pending = nil }
+        return pending
+    }
 }

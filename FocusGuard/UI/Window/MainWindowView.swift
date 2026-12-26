@@ -8,8 +8,6 @@ extension Notification.Name {
     static let presentWindowSheet = Notification.Name("FocusGuard.presentWindowSheet")
     /// Show the app or site in `object` (an `AppsItem`) in Apps & Sites.
     static let showInApps = Notification.Name("FocusGuard.showInApps")
-    /// Show a day, a week or a month in My day: `object` is a `DayTarget`.
-    static let showInDay = Notification.Name("FocusGuard.showInDay")
     /// Open Apps & Sites on "Sort your apps".
     static let openAppsSort = Notification.Name("FocusGuard.openAppsSort")
 }
@@ -181,12 +179,8 @@ struct MainWindowView: View {
         .onReceive(NotificationCenter.default.publisher(for: .selectMainTab)) { note in
             if let requested = note.object as? MainTab { land(on: requested) }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .showInDay)) { note in
-            tab = .home
-            if let target = note.object as? DayTarget { dayModel.show(target, appState) }
-        }
-        // A window just made for a page that isn't there any more.
-        .onAppear { if !tab.isPlace { land(on: tab) } }
+        // A window just made: for a page that isn't there any more, or a certain day.
+        .onAppear { if tab != .apps, tab != .settings { land(on: tab) } }
         .task { await appState.windowPages.warm(appState, weekendsCount: weekendsCount) }
         .onChange(of: tab) {
             if tab != .apps && appsMode == .sort { appsMode = .used }
@@ -212,17 +206,18 @@ struct MainWindowView: View {
         }
     }
 
-    /// Reports and Your week were about a week, so that's what My day shows
-    /// for them. A finished test's result opens over it.
+    /// Opened from somewhere else. My day shows the day asked for, or today:
+    /// not the month it was left on. Reports and Your week were about a week,
+    /// so that's what it shows for them; a finished test's result opens over it.
     private func land(on requested: MainTab) {
-        guard !classic, !requested.isPlace else { return tab = requested }
+        let target = DayTarget.take()
+        guard !classic, requested != .apps, requested != .settings else { return tab = requested }
         tab = .home
-        if requested == .analyzer {
-            guard FocusAnalyzer.shared.wantsResultShown else { return }
+        let wantsWeek = requested == .reports || requested == .workLog
+        dayModel.show(target ?? DayTarget(range: wantsWeek ? .week : .day), appState)
+        if requested == .analyzer, FocusAnalyzer.shared.wantsResultShown {
             FocusAnalyzer.shared.wantsResultShown = false
             if FocusAnalyzer.shared.state.finished != nil { sheet = .fairTestResult }
-        } else {
-            dayModel.show(DayTarget(range: .week), appState)
         }
     }
 

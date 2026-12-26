@@ -182,7 +182,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func openMenuWindow() {
         NSApp.setActivationPolicy(.regular)
         OnScreen.shared.setMenu(true)
-        let panel = MenuBarView(permissions: appState.permissions, appState: appState).fixedSize()
+        let panel = MenuBarView(permissions: appState.permissions, appState: appState, onOpenMain: { [weak self] in self?.openMainWindow(tab: $0) }).fixedSize()
         let window = NSWindow(contentViewController: NSHostingController(rootView: panel))
         window.title = "Menu"
         window.isReleasedWhenClosed = false
