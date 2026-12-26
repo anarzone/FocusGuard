@@ -426,19 +426,73 @@ actor StatsStore {
     /// Any week, with the time at work in the one before it: up to the same
     /// moment while this one is still going.
     func insightsWeek(_ date: Date, now: Date, runs: [RunRecord], waits: [WaitRecord], calendar: Calendar = .current) -> InsightsWeek {
+        insightsSpan(.weekOfYear, date, now: now, runs: runs, waits: waits, calendar: calendar)
+    }
+
+    /// The same for a week or a month.
+    func insightsSpan(_ unit: Calendar.Component, _ date: Date, now: Date, runs: [RunRecord], waits: [WaitRecord],
+                      calendar: Calendar = .current) -> InsightsWeek {
         read { context in
-            let week = ridgeWeek(context, holding: date, now: now, runs: runs, waits: waits, calendar: calendar)
+            let week = ridgeWeek(context, holding: date, unit: unit, now: now, runs: runs, waits: waits, calendar: calendar)
             let (hour, today) = ridgeToday(context, now: now, calendar: calendar)
             func span(_ day: Date) -> DateInterval { RidgeClock.span(of: day, startHour: hour, calendar: calendar) }
-            let before = ridgeDays(context, days: week.dates.map { calendar.startOfDay(-7, from: $0) }, now: now, runs: runs, span: span)
-            let into = now.timeIntervalSince(span(today).start)
-            let worked = zip(week.dates, before).reduce(0) { sum, day in
-                day.0 < today || !week.dates.contains(today) ? sum + day.1.worked : day.0 == today ? sum + day.1.worked(until: into) : sum
+            let first = week.dates.first ?? today
+            let before = ridgeDays(context, days: Self.days(in: unit, holding: calendar.startOfDay(-1, from: first), calendar), now: now, runs: runs, span: span)
+            // Day by day against the one before. A longer month's last days have nothing to be held against.
+            let index = week.dates.firstIndex(of: today), into = now.timeIntervalSince(span(today).start)
+            let worked = before.enumerated().reduce(0) { sum, day in
+                guard let index else { return sum + day.element.worked }
+                return day.offset < index ? sum + day.element.worked : day.offset == index ? sum + day.element.worked(until: into) : sum
             }
-            let from = span(week.dates.first ?? today).start, to = span(week.dates.last ?? today).end
+            let from = span(first).start, to = span(week.dates.last ?? today).end
+            // One the app wasn't there for from its first day is nothing to compare with:
+            // half a month would make the next one look twice as good.
+            let compared = unit == .month ? before.prefix((index ?? before.count) + 1) : before[...]
+            let wasThere = before.first.map { first in firstTracked(context, startHour: hour, calendar: calendar).map { $0 <= first.day } ?? false } ?? false
             return InsightsWeek(week: week, span: DateInterval(start: from, end: max(from, min(now, to))),
-                                before: before.contains { $0.tracked >= 60 } ? worked : nil)
+                                before: wasThere && compared.contains { $0.tracked >= 60 } ? worked : nil)
         }
+    }
+
+    /// The first of the user's days with anything on record.
+    private func firstTracked(_ context: ModelContext, startHour: Int, calendar: Calendar) -> Date? {
+        var first = FetchDescriptor<ActivityEvent>(sortBy: [SortDescriptor(\.startedAt)])
+        first.fetchLimit = 1
+        return (try? context.fetch(first))?.first.map { RidgeClock.day(of: $0.startedAt, startHour: startHour, calendar: calendar) }
+    }
+
+    /// The days of a week or a month, and of the one before it, that aren't
+    /// kept yet. A month takes a second or two to read, with everything else
+    /// the app asks for waiting: read these a few at a time first (`ridgeKeep`).
+    func ridgeUnread(_ unit: Calendar.Component, _ date: Date, now: Date, calendar: Calendar = .current) -> [Date] {
+        read { context in
+            let (hour, today) = ridgeToday(context, now: now, calendar: calendar)
+            let days = Self.days(in: unit, holding: min(today, RidgeClock.day(of: date, startHour: hour, calendar: calendar)), calendar)
+            let before = days.first.map { Self.days(in: unit, holding: calendar.startOfDay(-1, from: $0), calendar) } ?? []
+            return (before + days).filter {
+                ridged[$0] == nil && now.timeIntervalSince(RidgeClock.span(of: $0, startHour: hour, calendar: calendar).end) >= 12 * 3600
+            }
+        }
+    }
+
+    func ridgeKeep(_ days: [Date], now: Date, runs: [RunRecord], calendar: Calendar = .current) {
+        read { context in
+            let (hour, _) = ridgeToday(context, now: now, calendar: calendar)
+            _ = ridgeDays(context, days: days, now: now, runs: runs) { RidgeClock.span(of: $0, startHour: hour, calendar: calendar) }
+        }
+    }
+
+    /// How many days are read at once without anything else noticing.
+    static let ridgeStep = 14
+
+    private static func days(in unit: Calendar.Component, holding day: Date, _ calendar: Calendar) -> [Date] {
+        guard let interval = calendar.dateInterval(of: unit, for: day) else { return [day] }
+        var days: [Date] = [], next = calendar.startOfDay(for: interval.start)
+        while next < interval.end {
+            days.append(next)
+            next = calendar.startOfDay(1, from: next)
+        }
+        return days
     }
 
     /// Time at work on the two weeks of days that end `back` days before
@@ -453,13 +507,12 @@ actor StatsStore {
         }
     }
 
-    private func ridgeWeek(_ context: ModelContext, holding date: Date, now: Date, runs: [RunRecord], waits: [WaitRecord], calendar: Calendar) -> RidgeWeek {
+    private func ridgeWeek(_ context: ModelContext, holding date: Date, unit: Calendar.Component = .weekOfYear, now: Date, runs: [RunRecord],
+                           waits: [WaitRecord], calendar: Calendar) -> RidgeWeek {
         let (hour, today) = ridgeToday(context, now: now, calendar: calendar)
         func span(_ day: Date) -> DateInterval { RidgeClock.span(of: day, startHour: hour, calendar: calendar) }
         // At 1:00 on a Monday it's still the week that ends on Sunday.
-        let day = min(today, RidgeClock.day(of: date, startHour: hour, calendar: calendar))
-        let first = calendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day
-        let dates = (0..<7).map { calendar.startOfDay($0, from: first) }
+        let dates = Self.days(in: unit, holding: min(today, RidgeClock.day(of: date, startHour: hour, calendar: calendar)), calendar)
         var days: [Date: RidgeDay] = [:]
         for day in ridgeDays(context, days: dates.filter { $0 < today }, now: now, runs: runs, span: span) { days[day.day] = day }
         var names = ridgeNames
@@ -475,7 +528,6 @@ actor StatsStore {
 
     /// Calendar days read at a time, and at most: 4 weeks hold 28 working
     /// days for some and 20 for most.
-    private static let ridgeStep = 14
     private static let ridgeLookback = 56
     /// How long what the past days say is kept.
     private static let ridgeKept: TimeInterval = 15 * 60

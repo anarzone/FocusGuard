@@ -4,8 +4,25 @@ import SwiftUI
 @MainActor
 @Observable
 final class DayWindowModel {
-    private(set) var page: RidgePage?
-    private(set) var week: RidgeWeek?
+    enum Range: Hashable {
+        case day, week, month
+        var unit: Calendar.Component { self == .month ? .month : .weekOfYear }
+    }
+
+    private(set) var range = Range.day
+    /// The day with its sessions.
+    private(set) var day: InsightsDay?
+    var page: RidgePage? { day?.page }
+    /// The week or the month that's shown.
+    private(set) var span: InsightsWeek?
+    var week: RidgeWeek? { span?.week }
+    /// How many weeks or months back it is.
+    private(set) var back = 0
+    /// Another one was asked for: what's shown is still the one before.
+    private(set) var isWaiting = false
+    /// Time at work in each of the last weeks, oldest first, this one last.
+    /// Nil until they're read.
+    private(set) var weeks: [WeekTotal]?
     private(set) var memory = RidgeMemory.load()
     /// Nil is today, whichever day that is by now.
     private(set) var date: Date?
@@ -24,32 +41,109 @@ final class DayWindowModel {
     /// What it's about.
     @ObservationIgnored private var sortedKey: String?
     @ObservationIgnored private var loading = 0
+    /// This week and this month as last read.
+    @ObservationIgnored private var lastRead: [Range: InsightsWeek] = [:]
 
-    func load(_ appState: AppState, week wantsWeek: Bool = false, now: Date = .now) async {
+    func load(_ appState: AppState, now: Date = .now) async {
         loading += 1
-        let turn = loading, runs = WaitLog.shared.runs, waits = WaitLog.shared.records, date = date
+        let turn = loading, runs = WaitLog.shared.runs, waits = WaitLog.shared.records, date = date, range = range
         appState.refreshDay(now: now)
         // The menu's Insights says things too, and Settings forgets some.
         let kept = RidgeMemory.load()
         if memory != kept { memory = kept }
-        let fresh = await appState.stats.ridgePage(date, now: now, runs: runs, waits: waits)
+        let fresh = await appState.stats.insightsDay(date, now: now, runs: runs, waits: waits)
         // Another day was stepped to meanwhile.
         guard turn == loading else { return }
-        if page != fresh { page = fresh }
-        guard wantsWeek || week == nil else { return }
-        let days = await appState.stats.ridgeWeek(now: now, runs: runs, waits: waits)
-        if week != days { week = days }
+        if day != fresh { day = fresh }
+        guard range != .day else { return isWaiting = false }
+        let stats = appState.stats, at = Calendar.current.date(byAdding: range.unit, value: -back, to: now) ?? now
+        let unread = await stats.ridgeUnread(range.unit, at, now: now)
+        for from in stride(from: 0, to: unread.count, by: StatsStore.ridgeStep) {
+            guard turn == loading else { return }
+            await stats.ridgeKeep(Array(unread[from..<min(unread.count, from + StatsStore.ridgeStep)]), now: now, runs: runs)
+        }
+        var whole = await stats.insightsSpan(range.unit, at, now: now, runs: runs, waits: waits)
+        guard turn == loading else { return }
+        if let start = Entitlements.shared.historyStart() { whole = whole.clipped(from: start) }
+        if span != whole { span = whole }
+        if back == 0 { lastRead[range] = whole }
+        isWaiting = false
+        if range == .month { await readWeeks(appState, now: now, runs: runs, turn: turn) }
     }
 
-    // MARK: Which day
+    /// The last eight weeks, a step at a time.
+    private func readWeeks(_ appState: AppState, now: Date, runs: [RunRecord], turn: Int) async {
+        let calendar = Calendar.current, start = Entitlements.shared.historyStart() ?? .distantPast
+        var totals: [Date: TimeInterval] = [:], back = 0, current: Date?
+        while back < Self.weekCount * 7 {
+            let (today, days) = await appState.stats.ridgeWorked(back: back, now: now, runs: runs)
+            guard turn == loading, !days.isEmpty else { return }
+            current = calendar.dateInterval(of: .weekOfYear, for: today)?.start
+            for (day, worked) in days where day >= start {
+                guard let week = calendar.dateInterval(of: .weekOfYear, for: day)?.start else { continue }
+                totals[week, default: 0] += worked
+            }
+            back += days.count
+        }
+        guard let current else { return }
+        // An earlier day may be the one that's open.
+        totals[current, default: 0] += (page?.isToday == true ? page?.day.worked : appState.day?.today.worked) ?? 0
+        let first = calendar.date(byAdding: .weekOfYear, value: 1 - Self.weekCount, to: current) ?? current
+        let fresh = totals.filter { $0.key >= first }.map { WeekTotal(start: $0.key, focus: $0.value, isCurrent: $0.key == current) }.sorted { $0.start < $1.start }
+        // Weeks before the app was there aren't weeks without work.
+        let shown = Array(fresh.drop { $0.focus < 60 })
+        if weeks != shown { weeks = shown }
+    }
+    private static let weekCount = 8
+
+    // MARK: Which day, week or month
+
+    func show(_ range: Range, _ appState: AppState) {
+        guard range != self.range || back != 0 else { return }
+        self.range = range
+        back = 0
+        // As it was last time today, or nothing: never a week's numbers for a
+        // month, nor last month's on the 1st.
+        span = lastRead[range].flatMap { $0.week.today == appState.day?.today.day ? $0 : nil }
+        isWaiting = range != .day && span == nil
+        Task { await load(appState) }
+    }
 
     func go(to day: Date?, _ appState: AppState) {
         let today = appState.day?.today.day
         date = day.map { $0 >= today ?? .distantFuture } == true ? nil : day
+        range = .day
+        back = 0
         Task { await load(appState) }
     }
 
+    /// The week that starts on `week`, from the month's bars.
+    func go(toWeek week: Date, _ appState: AppState) {
+        let calendar = Calendar.current, today = appState.day?.today.day ?? .now
+        guard let current = calendar.dateInterval(of: .weekOfYear, for: today)?.start else { return }
+        if range != .week { span = nil }
+        range = .week
+        back = max(0, calendar.dateComponents([.weekOfYear], from: week, to: current).weekOfYear ?? 0)
+        isWaiting = true
+        Task { await load(appState) }
+    }
+
+    /// Free keeps 30 days; the arrow stops there.
+    func canGoBack(historyStart: Date?) -> Bool {
+        guard let historyStart else { return true }
+        let start = Calendar.current.startOfDay(for: historyStart)
+        if range == .day { return page.map { $0.day.day > start } ?? true }
+        return !isWaiting && (week?.dates.first).map { $0 > start } ?? false
+    }
+    var canGoOn: Bool { range == .day ? date != nil : back > 0 }
+
     func step(_ days: Int, _ appState: AppState) {
+        guard range == .day else {
+            back = max(0, back - days)
+            isWaiting = true
+            Task { await load(appState) }
+            return
+        }
         // From the day asked for last, which may still be loading.
         guard let from = date ?? appState.day?.today.day ?? page?.day.day else { return }
         go(to: Calendar.current.startOfDay(days, from: from), appState)
@@ -130,8 +224,21 @@ final class DayWindowModel {
             // The classifier's word that totals changed reaches the store first.
             await appState.stats.forgetPastDays()
             appState.refreshDay(force: true)
-            await load(appState, week: true)
+            await load(appState)
         }
+    }
+
+    // MARK: Sessions
+
+    func rename(_ summary: SessionSummary, to name: String, _ appState: AppState) {
+        if let session = appState.session(summary.modelID) { appState.sessionManager.rename(session, to: name) }
+        Task { await load(appState) }
+    }
+
+    /// Its activity stays; how often a length is finished was counted with it.
+    func delete(_ summary: SessionSummary, _ appState: AppState) {
+        if let session = appState.session(summary.modelID) { appState.sessionManager.delete(session) }
+        redraw(appState)
     }
 
     // MARK: Findings

@@ -21,6 +21,34 @@ enum DayWindowWords {
             : String(localized: "\(left) under your goal.", comment: "A duration, about an earlier day")
     }
 
+    /// "This week, so far", "14–20 Dec", "November 2026".
+    static func title(_ range: DayWindowModel.Range, back: Int, today: Date, calendar: Calendar = .current) -> String {
+        if back == 0 { return range == .month ? String(localized: "This month, so far") : String(localized: "This week, so far") }
+        let at = calendar.date(byAdding: range.unit, value: -back, to: today) ?? today
+        if range == .month { return at.formatted(.dateTime.month(.wide).year()) }
+        let start = calendar.dateInterval(of: .weekOfYear, for: at)?.start ?? at
+        return (start..<calendar.startOfDay(6, from: start).addingTimeInterval(1)).formatted(.interval.day().month(.wide))
+    }
+
+    /// A month against the one before, up to the same day while it's going.
+    static func month(_ month: InsightsWeek) -> String {
+        guard let before = month.before else { return "" }
+        let more = month.week.worked - before, by = Panel.duration(abs(more))
+        if abs(more) < 3600 { return month.isCurrent ? String(localized: "As much as by this day last month.") : String(localized: "As much as the month before.") }
+        if month.isCurrent {
+            return more > 0 ? String(localized: "\(by) more than by this day last month.", comment: "A duration") : String(localized: "\(by) less than by this day last month.", comment: "A duration")
+        }
+        return more > 0 ? String(localized: "\(by) more than the month before.", comment: "A duration") : String(localized: "\(by) less than the month before.", comment: "A duration")
+    }
+
+    /// "89% focus rate, 21m on distractions."
+    static func rate(worked: TimeInterval, away: TimeInterval) -> String {
+        guard worked + away >= 60 else { return "" }
+        let rate = percent(FocusRate.of(focused: worked, drifted: away))
+        guard away >= 60 else { return String(localized: "\(rate) focus rate.", comment: "A percentage") }
+        return String(localized: "\(rate) focus rate, \(Panel.duration(away)) on distractions.", comment: "A percentage, then a duration")
+    }
+
     /// Against a usual day: by the same time for today, whole for another.
     static func versus(worked: TimeInterval, usual: TimeInterval?, isToday: Bool, knownDays: Int) -> String {
         guard let usual else {
@@ -42,7 +70,11 @@ enum DayWindowWords {
     /// isn't time missing.
     static func week(_ week: RidgeWeek, known: RidgeKnown, now: TimeInterval, goal: (Date) -> TimeInterval) -> (String, String) {
         let worked = week.read.filter { $0.isWorking || ($0.day == week.today && $0.worked > 0) }
-        guard !worked.isEmpty else { return (String(localized: "No working day yet this week."), "") }
+        guard !worked.isEmpty else {
+            let isCurrent = week.dates.contains(week.today)
+            if week.isMonth { return (isCurrent ? String(localized: "No working day yet this month.") : String(localized: "No working day that month."), "") }
+            return (isCurrent ? String(localized: "No working day yet this week.") : String(localized: "No working day that week."), "")
+        }
         let reached = worked.filter { $0.worked >= goal($0.day) }.count
         let goals = String(localized: "Goal reached on \(reached) of \(worked.count) days.", comment: "Plural on the second number")
         guard let usualDay = known.usualDay, let byNow = known.usual(by: now), !worked.isEmpty else {

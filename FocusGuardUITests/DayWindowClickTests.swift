@@ -77,6 +77,29 @@ final class DayWindowClickTests: XCTestCase {
         waitForText("Where it went", "Back on the day")
     }
 
+    /// The month, a day out of it, and one of its sessions under another name.
+    func testTheMonthADayOfItAndItsSession() throws {
+        launch()
+        try click(button("Month"))
+        waitForText("Where the month went", "The month didn't open")
+        waitForText("Week by week", "The weeks are missing")
+        shoot("day-window-month")
+        // The days are buttons named by what they held. The last whole ones are there on any date.
+        let days = window.buttons.matching(NSPredicate(format: "label CONTAINS 'focus rate' AND NOT label BEGINSWITH 'Session'"))
+        XCTAssertTrue(days.firstMatch.waitForExistence(timeout: 6), "The month has no days")
+        try click(days.firstMatch)
+        waitForText("Where it went", "The day didn't open")
+        let session = window.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Session: '")).firstMatch
+        for _ in 0..<5 where !session.waitForExistence(timeout: 2) { try click(button("Day after")) }
+        try click(session)
+        let name = app.popovers.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 6), "The session didn't open")
+        shoot("day-window-session")
+        name.typeKey("a", modifierFlags: .command)
+        name.typeText("Quarterly numbers\r")
+        XCTAssertTrue(window.buttons.matching(NSPredicate(format: "label CONTAINS 'Quarterly numbers'")).firstMatch.waitForExistence(timeout: 6), "The new name didn't take")
+    }
+
     func testTheQuestionIsAnsweredAndTakenBack() throws {
         launch()
         waitForText("Is notion.so work?", "It doesn't ask")
