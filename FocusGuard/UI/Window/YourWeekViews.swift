@@ -7,13 +7,11 @@ import SwiftUI
 /// colour-blind checks in the dataviz method: the marks also have gaps
 /// between them and labels beside them, so colour never works alone.
 enum WeekPalette {
-    /// #6155F5, #12B5C9, #B4388F; on dark #8378F0, #0E9FB2, #C03D97.
     private static let projects: [Color] = [
-        (0x6155F5, 0x8378F0), (0x12B5C9, 0x0E9FB2), (0xB4388F, 0xC03D97),
+        (0x22396A, 0x6F98F5), (0x12B5C9, 0x1FA896), (0xB4388F, 0xC03D97),
     ].map(dynamic)
 
-    /// #C4C4CF, on dark #5C5C68.
-    private static let other = dynamic((0xC4C4CF, 0x5C5C68))
+    private static let other = dynamic((0xB9C3CE, 0x5B6A80))
 
     static func colour(slot: Int?) -> Color {
         guard let slot, projects.indices.contains(slot) else { return other }

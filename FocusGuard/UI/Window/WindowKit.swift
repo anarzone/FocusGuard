@@ -6,16 +6,10 @@ import SwiftUI
 /// Colours only the main window uses, from the app-window canvas. Light
 /// values first, then dark (`TodayDark`, `ReportsDark`).
 extension Theme {
-    /// Captions and axis labels: #6E6E78, #8E8E98 on dark.
-    static let tertiaryText = windowColor(
-        light: Color(red: 110/255, green: 110/255, blue: 120/255),
-        dark:  Color(red: 142/255, green: 142/255, blue: 152/255)
-    )
-    /// Body copy in cards and legends: #3A3A42, #D1D1D6 on dark.
-    static let bodyText = windowColor(
-        light: Color(red: 58/255, green: 58/255, blue: 66/255),
-        dark:  Color(red: 209/255, green: 209/255, blue: 214/255)
-    )
+    /// Captions and axis labels.
+    static let tertiaryText = windowColor(light: hex(0x63717F), dark: hex(0x8C9BB0))
+    /// Body copy in cards and legends.
+    static let bodyText = windowColor(light: hex(0x33434F), dark: hex(0xD3DBE6))
     /// Behind a bar or a progress line.
     static let track = windowColor(light: Color.black.opacity(0.06), dark: Color.white.opacity(0.08))
     /// The day strip's empty lanes.
@@ -30,32 +24,17 @@ extension Theme {
     /// The Week | Month switch's track and its picked half.
     static let switchTrack = windowColor(light: Color.black.opacity(0.06), dark: Color.white.opacity(0.08))
     static let switchThumb = windowColor(light: Color.white, dark: Color.white.opacity(0.16))
-    /// The picked length in "Ready to focus": near-black, near-white on dark.
-    static let choiceFill = windowColor(
-        light: Color(red: 29/255, green: 29/255, blue: 31/255),
-        dark:  Color(red: 245/255, green: 245/255, blue: 247/255)
-    )
-    static let choiceText = windowColor(
-        light: Color.white,
-        dark:  Color(red: 29/255, green: 29/255, blue: 31/255)
-    )
+    /// The picked length in "Ready to focus".
+    static let choiceFill = windowColor(light: hex(0x10222E), dark: hex(0x3A5BA8))
+    static let choiceText = windowColor(light: Color.white, dark: Color.white)
     /// The sidebar's glass where Liquid Glass isn't available.
-    static let sidebarGlass = windowColor(
-        light: Color.white.opacity(0.62),
-        dark:  Color(red: 48/255, green: 48/255, blue: 58/255).opacity(0.62)
-    )
+    static let sidebarGlass = windowColor(light: hex(0xF3F6F9).opacity(0.7), dark: hex(0x19263B).opacity(0.7))
     /// The session card at the foot of the sidebar.
     static let sidebarCard = windowColor(light: Color.white.opacity(0.8), dark: Color.white.opacity(0.07))
     /// The goal ring's empty track.
-    static let goalTrack = windowColor(
-        light: Color(red: 97/255, green: 85/255, blue: 245/255).opacity(0.12),
-        dark:  Color(red: 109/255, green: 124/255, blue: 255/255).opacity(0.16)
-    )
-    /// Lighter indigo for past weeks and quieter bars (#C9C4FC).
-    static let focusSoft = windowColor(
-        light: Color(red: 201/255, green: 196/255, blue: 252/255),
-        dark:  Color(red: 109/255, green: 124/255, blue: 255/255).opacity(0.45)
-    )
+    static let goalTrack = windowColor(light: hex(0x22396A).opacity(0.12), dark: hex(0x6F98F5).opacity(0.16))
+    /// Lighter, for past weeks and quieter bars.
+    static let focusSoft = windowColor(light: hex(0xA9BADF), dark: hex(0x6F98F5).opacity(0.45))
     /// A soft panel inside a card (notes, the drift line).
     static let inset = windowColor(light: Color.black.opacity(0.035), dark: Color.white.opacity(0.05))
 

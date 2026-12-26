@@ -48,7 +48,7 @@ struct DayWindow: View {
                 DayWindowFooter(appState: appState, now: now, known: known)
             }
         }
-        .background(scheme == .dark ? Color(red: 0x0F / 255, green: 0x1A / 255, blue: 0x2C / 255) : .white)
+        .background(Theme.windowBackground)
         .overlay(alignment: .bottom) { toast }
         .task(id: isOnScreen) { if isOnScreen { await model.load(appState, week: showsWeek) } }
         .onAppear(perform: rise)

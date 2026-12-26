@@ -12,6 +12,10 @@ enum UITestMode {
     /// (`FlowAppStateTests`, on CI only).
     static var isOn = ProcessInfo.processInfo.arguments.contains(argument)
 
+    /// In any test, unit tests too: they run inside the app, and reading the
+    /// real Keychain there puts a password question on the user's screen.
+    static let staysOutOfKeychain = isOn || NSClassFromString("XCTestCase") != nil
+
     /// Opens the menu's panel instead of the window (`-FocusGuardUITestMenu YES`).
     static var opensMenu: Bool { UserDefaults.standard.bool(forKey: "FocusGuardUITestMenu") }
 

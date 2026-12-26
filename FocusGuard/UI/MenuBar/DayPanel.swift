@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The menu's column, drawn around the day: the picture, one line about now,
-/// one thing to do. What isn't about now is behind the "…" button.
+/// one thing to do. The panes stay one click away at the bottom; "…" has only
+/// what's needed now and then.
 struct DayPanel: View {
     @Bindable var appState: AppState
     let phase: MenuPhase
@@ -280,16 +281,13 @@ struct DayPanel: View {
                                } else if let playlist {
                                    music.play(playlist.uri, inSession: appState.sessionManager.currentSession != nil)
                                }
-                           })
+                           }, onNext: track == nil ? nil : { music.player.next() })
     }
 
     private var footer: some View {
-        DayFooter(onDay: {
+        DayFooter(pane: $pane, onDay: {
             dismiss()
             onOpenMain(.home)
-        }, onSettings: {
-            dismiss()
-            onOpenMain(.settings)
         }) { more }
     }
 
@@ -332,9 +330,6 @@ struct DayPanel: View {
             Text("In front: \(front.appName), \(categoryName(front.classification))")
         }
         Section {
-            ForEach(MenuPane.header) { item in
-                Button { pane = pane == item ? nil : item } label: { Label(item.title, systemImage: item.systemImage) }
-            }
             if FeatureFlags.pickUp, !appState.pickUp.menuPlaces.isEmpty, !appState.breakManager.isOnBreak {
                 Button("Where you left off") {
                     dismiss()
@@ -344,6 +339,10 @@ struct DayPanel: View {
             recentItems
         }
         Section {
+            Button("All settings…") {
+                dismiss()
+                onOpenMain(.settings)
+            }
             Button("Use the earlier menu") { classic = true }
             Button("Quit FocusGuard") {
                 appState.tracker.flush()

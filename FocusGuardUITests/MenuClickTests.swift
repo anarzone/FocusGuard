@@ -73,16 +73,25 @@ final class MenuClickTests: XCTestCase {
         XCTAssertTrue(button("Go again").waitForExistence(timeout: 6), "End now didn't end it")
     }
 
-    /// What isn't about now is behind the "…", and so is the way back.
+    /// Insights, apps and quick settings are one click away, as they were in
+    /// the earlier menu; the rest is behind the "…".
+    func testEveryPaneIsOneClickAway() {
+        launch()
+        for title in ["Insights", "Apps & sites", "Quick settings"] {
+            click(button(title))
+            XCTAssertTrue(button("Close \(title)").waitForExistence(timeout: 6), "\(title) didn't open")
+            shoot("menu-\(title)")
+            click(button(title))
+        }
+    }
+
     func testEverythingElseIsBehindTheMoreButton() {
         launch()
         click(window.menuButtons["More"].firstMatch)
-        for title in ["Another length…", "Insights", "Apps & sites", "Quick settings", "Use the earlier menu", "Quit FocusGuard"] {
+        for title in ["Another length…", "All settings…", "Use the earlier menu", "Quit FocusGuard"] {
             XCTAssertTrue(app.menuItems[title].firstMatch.waitForExistence(timeout: 6), "\(title) is missing")
         }
         shoot("menu-more")
-        click(app.menuItems["Quick settings"].firstMatch)
-        waitForText("Quick settings", "The pane didn't open")
     }
 
     func testTheEarlierMenuIsStillThere() {

@@ -51,7 +51,7 @@ struct FocusSummarySnippet: View {
     let summary: FocusSummary
     let goal: TimeInterval
 
-    private static let indigo = Color(red: 0x61 / 255, green: 0x55 / 255, blue: 0xF5 / 255)
+    private static let blue = Color(red: 0x3F / 255, green: 0x6F / 255, blue: 0xD8 / 255)
 
     private var showsGoal: Bool { summary.period != .thisWeek && goal > 0 }
     private var progress: Double { showsGoal ? min(1, summary.focused / goal) : summary.focusRate }
@@ -59,10 +59,10 @@ struct FocusSummarySnippet: View {
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
             ZStack {
-                Circle().stroke(Self.indigo.opacity(0.16), lineWidth: 8)
+                Circle().stroke(Self.blue.opacity(0.16), lineWidth: 8)
                 Circle()
                     .trim(from: 0, to: max(0.001, progress))
-                    .stroke(Self.indigo, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                    .stroke(Self.blue, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 Text("\(Int((progress * 100).rounded()))%", comment: "Percentage")
                     .font(.system(size: 15, weight: .semibold))

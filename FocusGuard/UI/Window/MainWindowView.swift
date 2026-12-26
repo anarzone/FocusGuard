@@ -145,7 +145,8 @@ struct MainWindowView: View {
                 DayWindow(appState: appState, model: dayModel) { requested in
                     switch requested {
                     case .numbers:
-                        numbersDay = dayModel.date
+                        // The user's own day: at 1:00 that's still yesterday's date.
+                        numbersDay = dayModel.date ?? appState.day?.today.day
                         showsNumbers = true
                     case .tab(let tab): self.tab = tab
                     }

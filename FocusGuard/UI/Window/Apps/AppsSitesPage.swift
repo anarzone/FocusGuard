@@ -438,13 +438,13 @@ struct CategoryControl: View {
     static func fill(_ c: Classification) -> Color {
         switch c {
         case .focus:       return Theme.focusFill
-        case .neutral:     return Color(red: 110/255, green: 110/255, blue: 120/255)
+        case .neutral:     return Theme.hex(0x5B6A80)
         case .distraction: return Theme.distraction
         }
     }
 
     static func ink(_ c: Classification) -> Color {
-        c == .distraction ? Color(red: 29/255, green: 29/255, blue: 31/255) : .white
+        c == .distraction ? Theme.hex(0x10222E) : .white
     }
 }
 

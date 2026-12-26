@@ -1,63 +1,33 @@
 import SwiftUI
 
-/// Color + spacing + radius tokens drawn from the FocusGuard design pack.
-/// Colors mirror the CSS custom properties — light values match
-/// `:root`, dark values match `[data-scheme="dark"]`. We use NSColor's
-/// dynamic provider so each token resolves correctly per appearance.
+/// The colours every page shares, from the mountains (`RidgeSky`): navy and
+/// blue for the user's own work, orange-red for what pulled them away, gold
+/// only for the one thing to press. `ThemeTests` measures that text can be
+/// read on them.
 enum Theme {
     // MARK: - Classifications
 
-    // Focus is indigo (close to macOS Focus), drift is orange. The pair was
-    // checked for colour-vision deficiency in both modes; green/red failed.
-    // Orange is weak on light surfaces, so it always ships with a label.
-    static let focus = dynamicColor(
-        light: Color(red: 97/255, green: 85/255, blue: 245/255),     // #6155F5
-        dark:  Color(red: 109/255, green: 124/255, blue: 255/255)    // #6D7CFF
-    )
-    /// Fill for controls with white labels (prominent buttons, selected
-    /// pills). Dark mode's `focus` is too light for white text (3.5:1);
-    /// this keeps it at least 5:1 in both modes.
-    static let focusFill = dynamicColor(
-        light: Color(red: 97/255, green: 85/255, blue: 245/255),     // #6155F5, 5.1:1
-        dark:  Color(red: 94/255, green: 92/255, blue: 230/255)      // #5E5CE6, 5.1:1
-    )
-    static let neutral = dynamicColor(
-        light: Color(red: 142/255, green: 142/255, blue: 147/255),   // #8E8E93
-        dark:  Color(red: 152/255, green: 152/255, blue: 157/255)    // #98989D
-    )
-    static let distraction = dynamicColor(
-        light: Color(red: 255/255, green: 141/255, blue: 40/255),    // #FF8D28
-        dark:  Color(red: 220/255, green: 118/255, blue: 32/255)     // #DC7620
-    )
-    /// Orange dark enough for glyphs and small marks on light glass.
-    static let distractionInk = dynamicColor(
-        light: Color(red: 224/255, green: 115/255, blue: 22/255),    // #E07316
-        dark:  Color(red: 255/255, green: 146/255, blue: 48/255)     // #FF9230
-    )
+    // The pair stays apart for red- and green-blind eyes in both modes.
+    // Drift is weak on light surfaces, so it always ships with a label.
+    static let focus = dynamicColor(light: hex(0x22396A), dark: hex(0x6F98F5))
+    /// Fill for controls with white labels: prominent buttons, picked pills.
+    static let focusFill = dynamicColor(light: hex(0x10222E), dark: hex(0x3A5BA8))
+    static let neutral = dynamicColor(light: hex(0x8A97A6), dark: hex(0x8C9BB0))
+    static let distraction = dynamicColor(light: hex(0xE8573A), dark: hex(0xE8573A))
+    /// Drift dark enough for glyphs and small marks on light glass.
+    static let distractionInk = dynamicColor(light: hex(0xC23E22), dark: hex(0xFF8A6B))
     static let warning = Color(red: 255/255, green: 159/255, blue: 10/255)  // #FF9F0A
 
     // MARK: - Tints (16-22% alpha of the base)
 
-    static let focusTint = dynamicColor(
-        light: Color(red: 97/255, green: 85/255, blue: 245/255).opacity(0.14),
-        dark:  Color(red: 109/255, green: 124/255, blue: 255/255).opacity(0.22)
-    )
-    static let neutralTint = dynamicColor(
-        light: Color(red: 142/255, green: 142/255, blue: 147/255).opacity(0.18),
-        dark:  Color(red: 152/255, green: 152/255, blue: 157/255).opacity(0.22)
-    )
-    static let distractionTint = dynamicColor(
-        light: Color(red: 255/255, green: 141/255, blue: 40/255).opacity(0.14),
-        dark:  Color(red: 220/255, green: 118/255, blue: 32/255).opacity(0.22)
-    )
+    static let focusTint = dynamicColor(light: hex(0x22396A).opacity(0.10), dark: hex(0x6F98F5).opacity(0.20))
+    static let neutralTint = dynamicColor(light: hex(0x8A97A6).opacity(0.20), dark: hex(0x8C9BB0).opacity(0.22))
+    static let distractionTint = dynamicColor(light: hex(0xE8573A).opacity(0.12), dark: hex(0xE8573A).opacity(0.20))
 
     // MARK: - Menu glass
 
     /// "Other" minutes in the session grid — monochrome, never a hue.
-    static let other = dynamicColor(
-        light: Color.black.opacity(0.24),
-        dark:  Color.white.opacity(0.34)
-    )
+    static let other = dynamicColor(light: hex(0x10222E).opacity(0.24), dark: Color.white.opacity(0.30))
     /// Rounded module sitting on the menu's glass.
     static let module = dynamicColor(
         light: Color.white.opacity(0.58),
@@ -73,39 +43,20 @@ enum Theme {
         dark:  Color.white.opacity(0.2)
     )
     /// Circular control platters and secondary capsules.
-    static let control = dynamicColor(
-        light: Color.black.opacity(0.07),
-        dark:  Color.white.opacity(0.12)
-    )
+    static let control = dynamicColor(light: hex(0x10222E).opacity(0.07), dark: Color.white.opacity(0.11))
     // MARK: - Window
 
     /// Main window backdrop behind the floating sidebar and cards.
-    static let windowBackground = dynamicColor(
-        light: Color(red: 245/255, green: 245/255, blue: 248/255),   // #F5F5F8
-        dark:  Color(red: 28/255, green: 28/255, blue: 33/255)       // #1C1C21
-    )
+    static let windowBackground = dynamicColor(light: Color.white, dark: hex(0x0F1A2C))
     /// Content cards in the main window.
-    static let windowCard = dynamicColor(
-        light: Color.white,
-        dark:  Color(red: 38/255, green: 38/255, blue: 44/255)       // #26262C
-    )
+    static let windowCard = dynamicColor(light: hex(0xF3F6F9), dark: hex(0x19263B))
 
     // MARK: - Text
 
-    static let primaryText = dynamicColor(
-        light: Color(red: 29/255, green: 29/255, blue: 31/255),      // #1D1D1F
-        dark:  Color(red: 245/255, green: 245/255, blue: 247/255)    // #F5F5F7
-    )
-    static let secondaryText = dynamicColor(
-        light: Color(red: 85/255, green: 85/255, blue: 94/255),      // #55555E
-        dark:  Color(red: 161/255, green: 161/255, blue: 170/255)    // #A1A1AA
-    )
-    /// Indigo for small text and links. Dark mode's `focus` is only 4.3:1
-    /// on a dark card, too faint for 11–13pt text.
-    static let link = dynamicColor(
-        light: Color(red: 75/255, green: 63/255, blue: 217/255),     // #4B3FD9
-        dark:  Color(red: 154/255, green: 163/255, blue: 255/255)    // #9AA3FF
-    )
+    static let primaryText = dynamicColor(light: hex(0x10222E), dark: hex(0xF2F6FB))
+    static let secondaryText = dynamicColor(light: hex(0x4E5D6C), dark: hex(0xA3B1C4))
+    /// Small text that can be pressed.
+    static let link = dynamicColor(light: hex(0x2B55B5), dark: hex(0x9DBBFF))
 
     // MARK: - Goal ring
 
@@ -113,29 +64,17 @@ enum Theme {
     static let goalInSession = focus
     /// Focus between sessions: lighter in light mode, darker in dark, so
     /// the two read apart by lightness, not only hue.
-    static let goalBetweenSessions = dynamicColor(
-        light: Color(red: 179/255, green: 173/255, blue: 250/255),   // #B3ADFA
-        dark:  Color(red: 74/255, green: 80/255, blue: 166/255)      // #4A50A6
-    )
+    static let goalBetweenSessions = dynamicColor(light: hex(0x9DB1DB), dark: hex(0x3F5F9F))
 
     // MARK: - Plan badges
 
-    static let proBadge = dynamicColor(
-        light: Color(red: 97/255, green: 85/255, blue: 245/255).opacity(0.14),
-        dark:  Color(red: 109/255, green: 124/255, blue: 255/255).opacity(0.24)
-    )
-    static let proBadgeText = dynamicColor(
-        light: Color(red: 75/255, green: 63/255, blue: 217/255),     // #4B3FD9
-        dark:  Color(red: 185/255, green: 192/255, blue: 255/255)    // #B9C0FF
-    )
+    static let proBadge = dynamicColor(light: hex(0x22396A).opacity(0.10), dark: hex(0x6F98F5).opacity(0.22))
+    static let proBadgeText = dynamicColor(light: hex(0x2B55B5), dark: hex(0xB9CEFF))
     static let freeBadge = dynamicColor(
         light: Color.black.opacity(0.07),
         dark:  Color.white.opacity(0.10)
     )
-    static let freeBadgeText = dynamicColor(
-        light: Color(red: 58/255, green: 58/255, blue: 66/255),      // #3A3A42
-        dark:  Color(red: 209/255, green: 209/255, blue: 214/255)    // #D1D1D6
-    )
+    static let freeBadgeText = dynamicColor(light: hex(0x33434F), dark: hex(0xD3DBE6))
 
     // MARK: - Kit
 
@@ -171,29 +110,15 @@ enum Theme {
 
     // MARK: - Fills (gray-on-gray subtle backgrounds)
 
-    static let fill1 = dynamicColor(
-        light: Color(red: 120/255, green: 120/255, blue: 128/255).opacity(0.12),
-        dark:  Color(red: 120/255, green: 120/255, blue: 128/255).opacity(0.24)
-    )
-    static let fill2 = dynamicColor(
-        light: Color(red: 120/255, green: 120/255, blue: 128/255).opacity(0.16),
-        dark:  Color(red: 120/255, green: 120/255, blue: 128/255).opacity(0.36)
-    )
-    static let fill3 = dynamicColor(
-        light: Color(red: 120/255, green: 120/255, blue: 128/255).opacity(0.08),
-        dark:  Color(red: 120/255, green: 120/255, blue: 128/255).opacity(0.16)
-    )
+    static let fill1 = dynamicColor(light: hex(0x4E5D6C).opacity(0.10), dark: hex(0x8C9BB0).opacity(0.22))
+    static let fill2 = dynamicColor(light: hex(0x4E5D6C).opacity(0.14), dark: hex(0x8C9BB0).opacity(0.32))
+    static let fill3 = dynamicColor(light: hex(0x4E5D6C).opacity(0.07), dark: hex(0x8C9BB0).opacity(0.15))
 
     // MARK: - Separators / cards
 
-    static let separator = dynamicColor(
-        light: Color(red: 60/255, green: 60/255, blue: 67/255).opacity(0.18),
-        dark:  Color(white: 1).opacity(0.10)
-    )
-    static let cardBackground = dynamicColor(
-        light: Color.white.opacity(0.65),
-        dark:  Color(red: 118/255, green: 118/255, blue: 128/255).opacity(0.18)
-    )
+    static let separator = dynamicColor(light: hex(0x10222E).opacity(0.14), dark: Color.white.opacity(0.10))
+    /// A card in the menu's panes: over glass, so a veil and not a colour.
+    static let cardBackground = dynamicColor(light: hex(0x10222E).opacity(0.045), dark: Color.white.opacity(0.06))
 
     // MARK: - Radii
 
@@ -211,6 +136,10 @@ enum Theme {
         .accessibilityHighContrastDarkAqua,
         .accessibilityHighContrastVibrantDark,
     ]
+
+    static func hex(_ value: UInt32) -> Color {
+        Color(red: Double(value >> 16 & 255) / 255, green: Double(value >> 8 & 255) / 255, blue: Double(value & 255) / 255)
+    }
 
     static func dynamicColor(light: Color, dark: Color) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in

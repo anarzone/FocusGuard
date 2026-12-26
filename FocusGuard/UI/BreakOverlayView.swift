@@ -97,16 +97,16 @@ struct BreakOverlayView: View {
     private var isDark: Bool { colorScheme == .dark }
 
     private var ink: Color {
-        isDark ? Color(red: 242/255, green: 239/255, blue: 247/255) : Color(red: 43/255, green: 36/255, blue: 51/255)
+        isDark ? Theme.hex(0xF2F6FB) : Theme.hex(0x10222E)
     }
 
     private var inkSecondary: Color {
-        isDark ? Color(red: 242/255, green: 239/255, blue: 247/255).opacity(0.7) : Color(red: 90/255, green: 80/255, blue: 96/255)
+        isDark ? Theme.hex(0xF2F6FB).opacity(0.7) : Theme.hex(0x4E5D6C)
     }
 
-    /// The tip's icon: indigo on warm light, a lighter indigo at dusk.
+    /// The tip's icon: blue, lighter at night.
     private var accent: Color {
-        isDark ? Color(red: 159/255, green: 168/255, blue: 255/255) : Theme.focus
+        isDark ? Theme.hex(0x9DBBFF) : Theme.focus
     }
 
     private var glass: Color { .white.opacity(isDark ? 0.08 : 0.58) }
@@ -114,10 +114,10 @@ struct BreakOverlayView: View {
 
     private var background: some View {
         let colors: [Color] = isDark
-            ? [Color(red: 28/255, green: 26/255, blue: 43/255), Color(red: 39/255, green: 33/255, blue: 65/255), Color(red: 54/255, green: 41/255, blue: 63/255)]
-            : [Color(red: 246/255, green: 231/255, blue: 214/255), Color(red: 243/255, green: 220/255, blue: 224/255), Color(red: 227/255, green: 222/255, blue: 247/255)]
-        let warm = isDark ? Color(red: 190/255, green: 110/255, blue: 160/255).opacity(0.22) : Color(red: 1, green: 214/255, blue: 170/255).opacity(0.7)
-        let cool = isDark ? Color(red: 109/255, green: 124/255, blue: 1).opacity(0.28) : Color(red: 190/255, green: 182/255, blue: 246/255).opacity(0.65)
+            ? [Theme.hex(0x0E1830), Theme.hex(0x1C3557), Theme.hex(0x2C4A78)]
+            : [Theme.hex(0xFFE9BD), Theme.hex(0xF4EFDD), Theme.hex(0xDDF2F4)]
+        let warm = isDark ? Theme.hex(0xFFC533).opacity(0.10) : Color(red: 1, green: 214/255, blue: 170/255).opacity(0.7)
+        let cool = isDark ? Theme.hex(0x6F98F5).opacity(0.24) : Theme.hex(0x7CCBEB).opacity(0.5)
         return GeometryReader { proxy in
             ZStack {
                 LinearGradient(colors: colors, startPoint: UnitPoint(x: 0.4, y: 0), endPoint: UnitPoint(x: 0.6, y: 1))
@@ -198,7 +198,7 @@ struct BreakOverlayView: View {
                     .animation(.easeInOut(duration: 0.6), value: inhaling)
                 Text("\(MomentText.clock(left)) left")
                     .font(.system(size: 15).monospacedDigit())
-                    .foregroundStyle(isDark ? Color(red: 46/255, green: 42/255, blue: 85/255) : Color(red: 90/255, green: 80/255, blue: 96/255))
+                    .foregroundStyle(isDark ? Color(red: 46/255, green: 42/255, blue: 85/255) : Theme.hex(0x4E5D6C))
             }
         }
         .frame(width: 340, height: 340)
