@@ -37,6 +37,20 @@ final class DayWindowClickTests: XCTestCase {
         XCTAssertTrue(found.waitForExistence(timeout: 8), message, file: file, line: line)
     }
 
+    /// What's on the screen, not what macOS says is open: on GitHub's Mac the
+    /// window once went black while it still reported every button.
+    private func assertIsDrawn(_ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        let start = button("Start focus")
+        XCTAssertTrue(start.waitForExistence(timeout: 8), "\(message): no Start button", file: file, line: line)
+        let isYellow = expectation(for: NSPredicate { _, _ in
+            let shot = start.screenshot().image
+            guard let bits = shot.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)),
+                  let color = bits.colorAt(x: bits.pixelsWide / 6, y: bits.pixelsHigh / 2)?.usingColorSpace(.sRGB) else { return false }
+            return color.redComponent > 0.8 && color.greenComponent > 0.6 && color.blueComponent < 0.5
+        }, evaluatedWith: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [isYellow], timeout: 6), .completed, "\(message): the window isn't drawn", file: file, line: line)
+    }
+
     private func shoot(_ name: String) {
         let shot = XCTAttachment(screenshot: window.screenshot())
         shot.name = name
@@ -48,6 +62,7 @@ final class DayWindowClickTests: XCTestCase {
         launch()
         waitForText("Today,", "It doesn't open on today")
         waitForText("Where it went", "No list of apps")
+        assertIsDrawn("On opening")
         XCTAssertFalse(button("Day after").isEnabled, "Nothing after today")
         try click(button("Day before"))
         waitForText("your usual day.", "An earlier day isn't compared with a usual one")
@@ -56,6 +71,7 @@ final class DayWindowClickTests: XCTestCase {
         try click(button("Week"))
         waitForText("Where the week went", "The week didn't open")
         waitForText("What it knows about you", "It doesn't say what it knows")
+        assertIsDrawn("In the week")
         shoot("day-window-week")
         try click(button("Day"))
         waitForText("Where it went", "Back on the day")
@@ -81,6 +97,7 @@ final class DayWindowClickTests: XCTestCase {
         waitForText("Sessions", "The earlier page didn't open")
         try click(button("My day"))
         waitForText("Where it went", "Back didn't take")
+        assertIsDrawn("Back on the day")
     }
 
     /// Started from the week, the session's countdown is what shows.

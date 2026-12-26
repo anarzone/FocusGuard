@@ -53,7 +53,9 @@ struct RidgePicture: View, Animatable {
     var window: ClosedRange<TimeInterval> = 6 * 3600...18 * 3600
     /// The minutes about to be started: drawn as a dashed climb from now.
     var preview = 0.0
-    /// How far the mountains have risen, for opening: 0 to 1.
+    /// How far the mountains have risen, for opening: 0 to 1. They're drawn
+    /// once and stretched: drawing them anew for every frame of it took the
+    /// whole window off the screen on a virtual Mac.
     var risen = 1.0
     var goalReached = false
     var sky = RidgeSky.day
@@ -68,54 +70,67 @@ struct RidgePicture: View, Animatable {
     /// Minutes averaged on each side: more for a smaller picture.
     var softness = 1
 
-    var animatableData: AnimatablePair<Double, Double> {
-        get { AnimatablePair(preview, risen) }
-        set {
-            preview = newValue.first
-            risen = newValue.second
-        }
+    /// Only the climb is drawn again as it changes.
+    var animatableData: Double {
+        get { preview }
+        set { preview = newValue }
     }
 
     var body: some View {
-        Canvas(rendersAsynchronously: false) { context, size in
-            let water: CGFloat = horizon * size.height
-            let shape = Shape(size: size, window: window, horizon: water, rise: water * peak * risen)
-            let still = Shape(size: size, window: window, horizon: water, rise: water * peak)
-            context.fill(Path(CGRect(x: 0, y: 0, width: size.width, height: shape.horizon)),
-                         with: .linearGradient(Gradient(colors: [sky.top, sky.bottom]), startPoint: .zero,
-                                               endPoint: CGPoint(x: 0, y: shape.horizon)))
-            context.fill(Path(CGRect(x: 0, y: shape.horizon, width: size.width, height: size.height - shape.horizon)), with: .color(sky.water))
-            for span in lights { context.fill(shape.light(span), with: .color(.white.opacity(sky == .night ? 0.22 : 0.55))) }
-            if !usual.isEmpty { context.fill(still.area(RidgeTrace.smoothed(usual, by: 14)), with: .color(sky.far)) }
-
-            let heights = RidgeTrace.smoothed(day.trace.heights, by: softness)
-            let ridge = shape.area(heights)
-            context.fill(ridge, with: .color(sky.mountain))
-            context.drawLayer { layer in
-                layer.clip(to: ridge)
-                layer.fill(ridge.offsetBy(dx: -shape.x(9 * 60) + shape.x(0), dy: shape.rise * 0.12), with: .color(sky.shade))
-            }
-            for stretch in day.stretches where stretch.held >= RidgeRules.deep {
-                if let cap = shape.cap(heights, stretch) {
-                    context.fill(cap, with: .color(goalReached ? RidgeSky.sun : .white.opacity(0.95)))
-                }
-            }
-            for (index, project) in projects.prefix(sky.projects.count).enumerated() {
-                guard let work = day.trace.tools[project] else { continue }
-                context.fill(shape.water(work), with: .color(sky.projects[index].opacity(0.55)))
-            }
-            for span in day.trace.sat { context.fill(shape.drop(span), with: .color(RidgeSky.drift)) }
-            for span in day.trace.away { context.fill(shape.shore(span), with: .color(RidgeSky.drift)) }
-            for span in day.trace.calls { context.fill(shape.shore(span), with: .color(.white)) }
-
-            if preview >= 1 {
-                let from = heights.last ?? 0
-                let climb = shape.area([from] + RidgeTrace.preview(from: from, minutes: Int(preview)), from: max(0, heights.count - 1))
-                context.fill(climb, with: .color(sky.mountain.opacity(0.2)))
-                context.stroke(climb, with: .color(sky.ink), style: StrokeStyle(lineWidth: 1.25, dash: [4, 4]))
-            }
+        ZStack {
+            Canvas { context, size in drawBehind(context, shape(size), size) }
+            Canvas { context, size in drawMountains(context, shape(size)) }
+                // Never quite flat, so there's always something to stretch.
+                .scaleEffect(x: 1, y: max(0.02, risen), anchor: UnitPoint(x: 0.5, y: horizon))
+            Canvas { context, size in drawBefore(context, shape(size)) }
         }
+        .clipped()
         .accessibilityHidden(true)
+    }
+
+    private func shape(_ size: CGSize) -> Shape {
+        let water: CGFloat = horizon * size.height
+        return Shape(size: size, window: window, horizon: water, rise: water * peak)
+    }
+
+    private var heights: [Float] { RidgeTrace.smoothed(day.trace.heights, by: softness) }
+
+    /// The sky, the lake, what's lit up and a usual day.
+    private func drawBehind(_ context: GraphicsContext, _ shape: Shape, _ size: CGSize) {
+        context.fill(Path(CGRect(x: 0, y: 0, width: size.width, height: shape.horizon)),
+                     with: .linearGradient(Gradient(colors: [sky.top, sky.bottom]), startPoint: .zero, endPoint: CGPoint(x: 0, y: shape.horizon)))
+        context.fill(Path(CGRect(x: 0, y: shape.horizon, width: size.width, height: size.height - shape.horizon)), with: .color(sky.water))
+        for span in lights { context.fill(shape.light(span), with: .color(.white.opacity(sky == .night ? 0.22 : 0.55))) }
+        if !usual.isEmpty { context.fill(shape.area(RidgeTrace.smoothed(usual, by: 14)), with: .color(sky.far)) }
+    }
+
+    private func drawMountains(_ context: GraphicsContext, _ shape: Shape) {
+        let heights = heights
+        guard !heights.isEmpty else { return }
+        let ridge = shape.area(heights)
+        context.fill(ridge, with: .color(sky.mountain))
+        var inside = context
+        inside.clip(to: ridge)
+        inside.fill(ridge.offsetBy(dx: -shape.x(9 * 60) + shape.x(0), dy: shape.rise * 0.12), with: .color(sky.shade))
+        for stretch in day.stretches where stretch.held >= RidgeRules.deep {
+            if let cap = shape.cap(heights, stretch) { context.fill(cap, with: .color(goalReached ? RidgeSky.sun : .white.opacity(0.95))) }
+        }
+    }
+
+    /// The water, the shore, and the climb about to be started.
+    private func drawBefore(_ context: GraphicsContext, _ shape: Shape) {
+        for (index, project) in projects.prefix(sky.projects.count).enumerated() {
+            guard let work = day.trace.tools[project] else { continue }
+            context.fill(shape.water(work), with: .color(sky.projects[index].opacity(0.55)))
+        }
+        for span in day.trace.sat { context.fill(shape.drop(span), with: .color(RidgeSky.drift)) }
+        for span in day.trace.away { context.fill(shape.shore(span), with: .color(RidgeSky.drift)) }
+        for span in day.trace.calls { context.fill(shape.shore(span), with: .color(.white)) }
+        guard preview >= 1 else { return }
+        let heights = heights, from = heights.last ?? 0
+        let climb = shape.area([from] + RidgeTrace.preview(from: from, minutes: Int(preview)), from: max(0, heights.count - 1))
+        context.fill(climb, with: .color(sky.mountain.opacity(0.2)))
+        context.stroke(climb, with: .color(sky.ink), style: StrokeStyle(lineWidth: 1.25, dash: [4, 4]))
     }
 
     /// Times and heights to points.
