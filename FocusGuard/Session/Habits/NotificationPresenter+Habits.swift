@@ -52,7 +52,8 @@ extension NotificationPresenter {
 
     /// "Today: 3h 40m focused" with "See today"; with a tip for tomorrow,
     /// "Day done: goal met" with the tip's "Plan it for 15:00".
-    func presentEveningWrapUp(_ wrapUp: EveningWrapUp) {
+    /// - Parameter until: when the user's day is over. Nil: midnight.
+    func presentEveningWrapUp(_ wrapUp: EveningWrapUp, until: Date? = nil) {
         let buttons: [(NotificationAction, String)] = wrapUp.tip.map { [(.planThem, $0.button)] } ?? [(.seeToday, String(localized: "See today"))]
         let request = Self.request(
             "dailySummary",
@@ -62,7 +63,7 @@ extension NotificationPresenter {
             info: wrapUp.tip.map { [NotificationInfo.slots: [$0.slot.timeIntervalSinceReferenceDate]] } ?? [:],
             level: .passive
         )
-        deliver(request, as: .general, moment: wrapUpMoment(wrapUp))
+        deliver(request, as: .general, moment: wrapUpMoment(wrapUp, until: until))
     }
 
     /// Friday's "Your week is written", once the week has been written up.

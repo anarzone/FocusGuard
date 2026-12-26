@@ -24,6 +24,8 @@ final class AppState {
     let calendarAutostart: CalendarAutostartCoordinator
     /// The one push a day, outside sessions.
     let push: PushCoordinator
+    /// The day in one line, near its end.
+    let evening: EveningCoordinator
     let breakManager: BreakManager
     let breakOverlay: BreakOverlayController
     /// Morning plan, evening wrap-up, auto-start offers, calls.
@@ -124,6 +126,7 @@ final class AppState {
         self.limits = limits
         self.calendarAutostart = CalendarAutostartCoordinator(sessionManager: manager)
         self.push = PushCoordinator(defaults: UITestMode.defaults)
+        self.evening = EveningCoordinator(defaults: UITestMode.defaults)
         let breaks = BreakManager()
         self.breakManager = breaks
         self.breakOverlay = BreakOverlayController()
@@ -197,7 +200,12 @@ final class AppState {
                     if !behindDriftBlock { engine?.observe(snapshot: observed, isInSession: inActiveSession) }
                 }
             }
-            if let self, !UITestMode.isOn { self.push.observe(self.pushMoment()) }
+            if let self, !UITestMode.isOn {
+                let moment = self.pushMoment()
+                self.push.observe(moment)
+                self.evening.tick(now: moment.now, isFree: !moment.isElsewhere && !self.tracker.isAway && !self.tracker.isSuspended
+                                      && IdleMonitor.secondsSinceInput() < PushRules.present)
+            }
             self?.habits.tick()
             self?.integrations.tick()
             self?.maybeAutoPauseOrResume()
@@ -305,6 +313,7 @@ final class AppState {
             if FeatureFlags.pickUp { wirePickUp(opener: pickUpOpener) }
             if FeatureFlags.waits { wireWaits() }
             wirePush()
+            wireEvening()
             tracker.start()
             bridge.start(appState: self)
         }

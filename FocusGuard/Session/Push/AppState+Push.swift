@@ -44,6 +44,15 @@ extension AppState {
         return tally
     }
 
+    func wireEvening() {
+        evening.readDay = { [weak self] in await self?.readDay(now: $0) }
+        evening.readStreak = { [weak self] in
+            guard let self else { return 0 }
+            return await StreakCalculator.ownDays(stats, now: $0) ?? 0
+        }
+        evening.present = { [weak self] in self?.notificationPresenter.presentEveningWrapUp($0, until: $1) }
+    }
+
     /// A session now would start the user's playlist.
     private var startsWithMusic: Bool {
         guard FeatureFlags.music, let playlist = music.selected else { return false }
