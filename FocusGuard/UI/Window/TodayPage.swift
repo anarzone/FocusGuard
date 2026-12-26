@@ -849,7 +849,7 @@ private struct SetupCard: View {
     let model: TodayModel
     let onNavigate: (MainTab) -> Void
 
-    @AppStorage(WindowDefaultsKey.appsSorted) private var appsSorted = false
+    @AppStorage(WindowDefaultsKey.appsSorted, store: UITestMode.defaults) private var appsSorted = false
 
     var body: some View {
         WindowCard(padding: EdgeInsets(top: 20, leading: 22, bottom: 20, trailing: 22)) {

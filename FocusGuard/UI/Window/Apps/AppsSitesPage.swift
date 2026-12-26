@@ -98,7 +98,7 @@ struct AppsSitesPage: View {
                 Label("Sort your apps", systemImage: "rectangle.stack").labelStyle(.titleAndIcon)
             }
             .buttonStyle(.header)
-            Button { newRule = NewRuleDraft() } label: {
+            Button { newRule = NewRuleDraft(kind: .host) } label: {
                 Label("Add rule", systemImage: "plus").labelStyle(.titleAndIcon)
             }
             .buttonStyle(.capsule(.primary, height: 32))

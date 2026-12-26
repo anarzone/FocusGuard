@@ -16,7 +16,7 @@ struct AppsPage: View {
     @FocusState private var focus: Field?
     enum Field { case page, search }
 
-    @AppStorage(WindowDefaultsKey.appsSorted) private var appsSorted = false
+    @AppStorage(WindowDefaultsKey.appsSorted, store: UITestMode.defaults) private var appsSorted = false
     @Environment(\.isOnScreen) private var isOnScreen
     @ReduceMotion private var reduceMotion
 
@@ -97,7 +97,7 @@ struct AppsPage: View {
     }
 
     private func key(_ characters: String) -> KeyPress.Result {
-        guard newRule == nil else { return .ignored }
+        guard newRule == nil, focus != .search else { return .ignored }
         let picks: [String: Classification] = ["1": .focus, "2": .neutral, "3": .distraction]
         if characters == " " {
             guard model.picked == nil, let asked = model.asked else { return .ignored }

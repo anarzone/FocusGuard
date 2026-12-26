@@ -187,6 +187,18 @@ final class DayWindowClickTests: XCTestCase {
         waitForText("Is Xcode work?", "Closing didn't go back to sorting")
     }
 
+    /// One click in the list, without opening the app first.
+    func testARowsColumnSortsItWithOneClick() throws {
+        try openApps()
+        let columns = window.groups["Slack counts as"].firstMatch
+        XCTAssertTrue(columns.waitForExistence(timeout: 6), "Slack's columns are missing")
+        try click(columns.buttons["Distraction"].firstMatch)
+        waitForText("Slack counts as a distraction now", "The click didn't take")
+        waitForText("Is Xcode work?", "The question went away")
+        try click(button("My day"))
+        waitForText("Where it went", "Back didn't take")
+    }
+
     func testASiteIsAddedFromTheSearchAndItsRuleDeleted() throws {
         try openApps()
         let search = window.textFields.firstMatch

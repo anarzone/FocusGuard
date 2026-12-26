@@ -16,7 +16,7 @@ struct SortAppsView: View {
     @State private var started = false
     @State private var done: [(item: AppsItem, picked: Classification)] = []
     @State private var total = 0
-    @AppStorage(WindowDefaultsKey.appsSorted) private var appsSorted = false
+    @AppStorage(WindowDefaultsKey.appsSorted, store: UITestMode.defaults) private var appsSorted = false
     @FocusState private var focused: Bool
 
     private var current: AppsItem? { queue.first }

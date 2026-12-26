@@ -28,6 +28,12 @@ struct NewRuleDraft: Identifiable {
         isKindPicked = true
     }
 
+    /// The kind stays as it's picked, whatever is typed.
+    init(kind: RuleMatchKind) {
+        self.kind = kind
+        isKindPicked = true
+    }
+
     /// A rule for whatever was typed: an address, or words in a title.
     init(typed text: String) {
         kind = RuleGuess.kind(text) ?? .titleRegex
