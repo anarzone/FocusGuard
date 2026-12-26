@@ -34211,6 +34211,22 @@
         }
       }
     },
+    "Only some windows" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnız bəzi pəncərələr"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur einige Fenster"
+          }
+        }
+      }
+    },
     "Only the last app" : {
       "localizations" : {
         "az" : {
@@ -34949,6 +34965,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oder Leertaste drücken"
+          }
+        }
+      }
+    },
+    "Or press ⌘Z" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Və ya ⌘Z basın"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder ⌘Z drücken"
           }
         }
       }
@@ -38929,6 +38961,23 @@
         }
       }
     },
+    "Smart suggestions: %@." : {
+      "comment" : "After the colon: why they can't be made on this Mac",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ağıllı təkliflər: %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smarte Vorschläge: %@."
+          }
+        }
+      }
+    },
     "so far" : {
       "localizations" : {
         "az" : {
@@ -38941,22 +38990,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bisher"
-          }
-        }
-      }
-    },
-    "Some of its windows" : {
-      "localizations" : {
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bəzi pəncərələri"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einige ihrer Fenster"
           }
         }
       }
@@ -38977,22 +39010,6 @@
         }
       }
     },
-    "Sort them by the words in their titles." : {
-      "localizations" : {
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Onları başlıqlarındakı sözlərə görə çeşidləyin."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sortiere sie nach den Wörtern in ihren Titeln."
-          }
-        }
-      }
-    },
     "Sort those %lld too" : {
       "comment" : "Plural on the number of apps and sites",
       "localizations" : {
@@ -39006,6 +39023,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diese auch sortieren (%lld)"
+          }
+        }
+      }
+    },
+    "Sort windows by the words in their titles, in any app." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İstənilən tətbiqin pəncərələrini başlıqlarındakı sözlərə görə çeşidləyin."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortiere Fenster nach den Wörtern in ihren Titeln, in jeder App."
           }
         }
       }
@@ -50689,6 +50722,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fenstertitel, in jeder App"
+          }
+        }
+      }
+    },
+    "Windows with “%@” in the title count as a distraction from now on." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başlığında “%@” olan pəncərələr bundan sonra diqqət yayındıran sayılır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster mit „%@“ im Titel zählen ab jetzt als Ablenkung."
+          }
+        }
+      }
+    },
+    "Windows with “%@” in the title count as neither from now on." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başlığında “%@” olan pəncərələr bundan sonra heç biri sayılmır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster mit „%@“ im Titel zählen ab jetzt als keins von beidem."
+          }
+        }
+      }
+    },
+    "Windows with “%@” in the title count as work from now on." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başlığında “%@” olan pəncərələr bundan sonra iş sayılır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster mit „%@“ im Titel zählen ab jetzt als Arbeit."
           }
         }
       }

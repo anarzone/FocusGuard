@@ -1,6 +1,27 @@
 import SwiftData
 import SwiftUI
 
+/// What the page's model needs of the app.
+@MainActor
+protocol AppsPageSource: AnyObject {
+    var container: ModelContainer { get }
+    var classifier: Classifier { get }
+    var stats: StatsStore { get }
+    var windowPages: WindowPageCache { get }
+    var smartCategories: SmartCategories { get }
+    /// Smart categories, while they're built and unlocked.
+    var smartShown: SmartCategories? { get }
+    var limitsNow: [LimitStatus] { get }
+    /// Something counts as something else now.
+    func dayChanged()
+}
+
+extension AppState: AppsPageSource {
+    var smartShown: SmartCategories? { AppsSitesPage.smart(self) }
+    var limitsNow: [LimitStatus] { limits.activeStatuses }
+    func dayChanged() { refreshDay(force: true) }
+}
+
 /// What the new Apps & Sites shows, and what its buttons do. Every change can
 /// be taken back, one after the other.
 @MainActor
@@ -32,9 +53,11 @@ final class AppsPageModel {
 
     /// One change, and how to take it back.
     private struct Change {
-        /// What it was about, to ask about again.
-        let key: String?
-        let back: @MainActor () -> Void
+        /// The app, the site or the rule it was about.
+        let pattern: String
+        let name: String
+        /// False when Strict refuses.
+        let back: @MainActor () -> Bool
     }
     private var changes: [Change] = []
     var canUndo: Bool { !changes.isEmpty }
@@ -43,14 +66,23 @@ final class AppsPageModel {
 
     private(set) var pass: AppsQueue.Pass = .worth
     /// Set aside for now, by key.
-    private(set) var skipped: Set<String> = []
-    /// Answered in this pass.
-    private(set) var answered: [String] = []
+    private var skipped: Set<String> = []
+    /// Answered since the first question of this round, for "2 of 5".
+    private(set) var answered: Set<String> = []
+    /// They answered at least one: that's what "Sort your apps" asks for.
+    private(set) var hasAnswered = false
 
     var queue: AppsQueue { AppsQueue(items, range: range) }
-    /// What's still to be asked in this pass, most time first.
-    var left: [AppsItem] { queue[pass].filter { !skipped.contains($0.id) && !answered.contains($0.id) } }
+    /// What's worth asking comes first, also when it turned up during another pass.
+    private var inPass: [AppsItem] {
+        let queue = queue
+        return pass == .worth ? queue.worth : queue.worth + queue[pass]
+    }
+    /// What's still to be asked, most time first.
+    var left: [AppsItem] { inPass.filter { !skipped.contains($0.id) } }
     var asked: AppsItem? { left.first }
+    /// Set aside and still not sorted.
+    var skippedCount: Int { inPass.filter { skipped.contains($0.id) }.count }
 
     func start(_ pass: AppsQueue.Pass) {
         self.pass = pass
@@ -64,34 +96,47 @@ final class AppsPageModel {
     // MARK: Reading
 
     @ObservationIgnored private var loading = 0
+    /// Every app and site read so far: one that's picked stays known when
+    /// another range is shown, in which it wasn't used.
+    @ObservationIgnored private var seen: [String: AppsItem] = [:]
+    /// The change being made is its own: `redraw` reads once for it.
+    @ObservationIgnored private var isChanging = false
+    @ObservationIgnored private var redrawing: Task<Void, Never>?
 
-    func show(_ range: AppsRange, _ appState: AppState) async {
+    /// Something was sorted, here or elsewhere, or a session ended.
+    func totalsChanged(_ appState: any AppsPageSource) {
+        guard !isChanging else { return }
+        Task { await load(appState) }
+    }
+
+    func show(_ range: AppsRange, _ appState: any AppsPageSource) async {
         self.range = range
         if let cached = appState.windowPages.apps[range] { items = cached }
         await load(appState)
     }
 
-    func load(_ appState: AppState, now: Date = .now) async {
+    func load(_ appState: any AppsPageSource, now: Date = .now) async {
         loading += 1
         let turn = loading, range = range
         if items.isEmpty, let cached = appState.windowPages.apps[range] { items = cached }
         readRules(appState)
-        async let rows = appState.stats.usageRows(from: Self.start(range, now: now, day: appState.day?.start), to: now, limit: AppsModelBuilder.usageLimit)
-        async let days = appState.stats.ridgeLately(now: now, runs: WaitLog.shared.runs)
-        let (usage, lately) = await (rows, days)
+        let lately = await appState.stats.ridgeLately(now: now, runs: WaitLog.shared.runs)
+        guard turn == loading else { return }
+        let usage = await appState.stats.usageRows(from: Self.start(range, now: now, day: lately.start), to: now, limit: AppsModelBuilder.usageLimit)
         // Another range was picked, or something was sorted meanwhile.
         guard turn == loading else { return }
-        let fresh = AppsModelBuilder.items(rows: usage, classifier: appState.classifier, smart: AppsSitesPage.smart(appState))
+        let fresh = AppsModelBuilder.items(rows: usage, classifier: appState.classifier, smart: appState.smartShown)
         appState.windowPages.apps[range] = fresh
         if items != fresh { items = fresh }
+        for item in fresh { seen[item.id] = item }
         if self.lately != lately { self.lately = lately }
         readRules(appState)
         hasLoaded = true
     }
 
-    private func readRules(_ appState: AppState) {
+    private func readRules(_ appState: any AppsPageSource) {
         let descriptor = FetchDescriptor<AppRule>(sortBy: [SortDescriptor(\.priority, order: .reverse)])
-        let fresh = RuleItemBuilder.items(rules: Persistence.fetch(appState.container.mainContext, descriptor), limits: appState.limits.activeStatuses)
+        let fresh = RuleItemBuilder.items(rules: Persistence.fetch(appState.container.mainContext, descriptor), limits: appState.limitsNow)
         if rules != fresh { rules = fresh }
     }
 
@@ -102,9 +147,16 @@ final class AppsPageModel {
 
     // MARK: Finding
 
+    /// The one looked at. Without time when it wasn't used in this range.
     func item(_ key: String) -> AppsItem? {
         if let used = items.first(where: { $0.id == key }) { return used }
-        // It has a rule and wasn't used: the same page about it, without time.
+        if let before = seen[key] {
+            var item = AppsItem(row: before.row.counted(seconds: 0), source: before.source, ruleKind: before.ruleKind)
+            item.suggestion = before.suggestion
+            item.perVideo = before.perVideo
+            item.rulePattern = before.rulePattern
+            return item
+        }
         guard let rule = rules.first(where: { ($0.kind == .host || $0.kind == .bundleId) && $0.pattern == key }) else { return nil }
         let row = UsageRow(id: key, name: rule.title, bundleId: rule.kind == .host ? "" : key, host: rule.kind == .host ? key : nil,
                            seconds: 0, classification: rule.classification)
@@ -120,78 +172,128 @@ final class AppsPageModel {
 
     // MARK: Changing
 
-    /// Returns false when Strict keeps it blocked.
-    @discardableResult
-    func sort(_ item: AppsItem, as classification: Classification, _ appState: AppState) -> Bool {
-        let key = item.target, name = item.name
+    func sort(_ item: AppsItem, as classification: Classification, _ appState: any AppsPageSource) {
         let wasAsked = picked == nil && asked?.id == item.id
-        guard let undo = appState.classifier.sort(key, isSite: item.isSite, as: classification) else {
-            refuse(name)
-            return false
-        }
         // Their answer to a guess: it isn't suggested again.
         let guess = item.source == .none ? item.suggestion : nil
-        if let guess { appState.smartCategories.accept(guess, as: classification) }
-        if wasAsked { answered.append(item.id) }
-        // At once; the numbers follow.
-        items = items.map { $0.id == item.id ? $0.sorted(as: classification) : $0 }
-        note(AppsPageWords.sorted(name, as: classification), key: item.id, appState) {
-            appState.classifier.undo(undo)
-            if let guess { appState.smartCategories.putBack(guess) }
+        change(item.target, name: item.name, says: AppsPageWords.sorted(item.name, as: classification), appState) {
+            guard let undo = appState.classifier.sort(item.target, isSite: item.isSite, as: classification) else { return nil }
+            if let guess { appState.smartCategories.noteAccepted(guess) }
+            return {
+                guard appState.classifier.undo(undo) else { return false }
+                if let guess { appState.smartCategories.putBack(guess) }
+                return true
+            }
         }
-        return true
+        guard wasAsked, self.item(item.id)?.source == .user else { return }
+        hasAnswered = true
+        // The last one of a round: the next question starts another.
+        if left.isEmpty { answered = [] } else { answered.insert(item.id) }
     }
 
     /// Adds a site that wasn't used yet.
-    func add(site: String, as classification: Classification, _ appState: AppState) {
-        guard let undo = appState.classifier.sort(site, isSite: true, as: classification) else { return refuse(site) }
-        note(AppsPageWords.sorted(site, as: classification), key: nil, appState) { appState.classifier.undo(undo) }
+    func add(site: String, as classification: Classification, _ appState: any AppsPageSource) {
+        change(site, name: site, says: AppsPageWords.sorted(site, as: classification), appState) {
+            appState.classifier.sort(site, isSite: true, as: classification).map { undo in { appState.classifier.undo(undo) } }
+        }
+    }
+
+    /// A rule was made in the sheet: it's taken back like any other change.
+    func added(_ rule: NewRuleSheet.Saved, _ appState: any AppsPageSource) {
+        change(rule.pattern, name: rule.name, says: AppsPageWords.sorted(rule.name, as: rule.classification, kind: rule.kind), appState) {
+            { appState.classifier.undo(rule.undo) }
+        }
     }
 
     /// Forgets what the user said: FocusGuard's own rule is back, or none.
-    func forget(_ item: AppsItem, _ appState: AppState) {
-        guard let undo = appState.classifier.forget(item.target, isSite: item.isSite) else { return refuse(item.name) }
-        if let record = appState.smartCategories.record(for: item.target) { appState.smartCategories.restore(record) }
-        note(String(localized: "\(item.name) is back to how it was.", comment: "An app or a site"), key: nil, appState) { appState.classifier.undo(undo) }
+    func forget(_ item: AppsItem, _ appState: any AppsPageSource) {
+        change(item.target, name: item.name, says: String(localized: "\(item.name) is back to how it was.", comment: "An app or a site"), appState) {
+            forget(item.target, item.isSite ? .host : .bundleId, appState)
+        }
     }
 
     /// Undoes what smart categories did on their own.
-    func refuseSmart(_ item: AppsItem, _ appState: AppState) {
-        guard let record = item.suggestion else { return }
-        guard appState.smartCategories.undo(record) else { return refuse(item.name) }
-        note(String(localized: "\(item.name) is back to how it was.", comment: "An app or a site"), key: nil, appState) { appState.smartCategories.putBack(record) }
+    func refuseSmart(_ item: AppsItem, _ appState: any AppsPageSource) {
+        change(item.target, name: item.name, says: String(localized: "\(item.name) is back to how it was.", comment: "An app or a site"), appState) {
+            refuseSmart(item.target, appState)
+        }
     }
 
-    func change(_ rule: RuleItem, to classification: Classification, _ appState: AppState) {
-        guard let undo = appState.classifier.sort(rule.pattern, rule.kind, as: classification) else { return refuse(rule.title) }
-        note(AppsPageWords.sorted(rule.title, as: classification), key: nil, appState) { appState.classifier.undo(undo) }
+    func change(_ rule: RuleItem, to classification: Classification, _ appState: any AppsPageSource) {
+        let name = rule.kind == .titleRegex ? TitleRule.readable(rule.pattern) : rule.title
+        change(rule.pattern, name: name, says: AppsPageWords.sorted(name, as: classification, kind: rule.kind), appState) {
+            appState.classifier.sort(rule.pattern, rule.kind, as: classification).map { undo in { appState.classifier.undo(undo) } }
+        }
     }
 
-    func remove(_ rule: RuleItem, _ appState: AppState) {
-        guard let undo = appState.classifier.forget(rule.pattern, rule.kind) else { return refuse(rule.title) }
-        if picked == .rule(rule.id) { picked = nil }
-        if let record = appState.smartCategories.record(for: rule.pattern) { appState.smartCategories.restore(record) }
-        note(String(localized: "The rule for \(rule.title) is gone.", comment: "A rule about an app, a site or a window title"), key: nil, appState) { appState.classifier.undo(undo) }
+    func remove(_ rule: RuleItem, _ appState: any AppsPageSource) {
+        change(rule.pattern, name: rule.title,
+               says: String(localized: "The rule for \(rule.title) is gone.", comment: "A rule about an app, a site or a window title"), appState) {
+            // Smart categories remember that it was taken back, and don't try again.
+            rule.source == .smart ? refuseSmart(rule.pattern, appState) ?? forget(rule.pattern, rule.kind, appState)
+                : forget(rule.pattern, rule.kind, appState)
+        }
+        if picked == .rule(rule.id), !rules.contains(where: { $0.id == rule.id }) { picked = nil }
+    }
+
+    private func forget(_ pattern: String, _ kind: RuleMatchKind, _ appState: any AppsPageSource) -> (@MainActor () -> Bool)? {
+        guard let undo = appState.classifier.forget(pattern, kind) else { return nil }
+        // Smart categories had sorted it before the user did: their rule is back.
+        if let record = appState.smartCategories.record(for: pattern) { appState.smartCategories.restore(record) }
+        return { appState.classifier.undo(undo) }
+    }
+
+    /// By their own record, whether or not it's shown here right now.
+    private func refuseSmart(_ key: String, _ appState: any AppsPageSource) -> (@MainActor () -> Bool)? {
+        guard let record = appState.smartCategories.record(for: key), record.status == .applied, appState.smartCategories.undo(record) else { return nil }
+        return {
+            appState.smartCategories.putBack(record)
+            return true
+        }
     }
 
     /// The last change goes back; pressed again, the one before it.
-    func takeBack(_ appState: AppState) {
-        guard let change = changes.popLast() else { return }
-        change.back()
-        if let key = change.key {
-            answered.removeAll { $0 == key }
-            // Back in front of them, if that's where they said it.
-            if picked != nil { picked = .item(key) }
-        }
+    func takeBack(_ appState: any AppsPageSource) {
+        guard let change = changes.last else { return }
+        isChanging = true
+        let isBack = change.back()
+        isChanging = false
+        guard isBack else { return refuse(change.name) }
+        changes.removeLast()
+        answered = answered.filter { item($0)?.target != change.pattern }
         toast = nil
+        follow(change.pattern, appState)
+        // Back in front of them, if they were looking at another one.
+        if picked != nil, item(change.pattern) != nil { picked = .item(change.pattern) }
         redraw(appState)
     }
 
-    private func note(_ text: String, key: String?, _ appState: AppState, back: @escaping @MainActor () -> Void) {
-        changes.append(Change(key: key, back: back))
+    /// Makes a change, says so, and keeps the way back.
+    /// - Parameter make: hands back how to undo it. Nil when Strict refuses.
+    private func change(_ pattern: String, name: String, says text: String, _ appState: any AppsPageSource, make: () -> (@MainActor () -> Bool)?) {
+        isChanging = true
+        let back = make()
+        isChanging = false
+        guard let back else { return refuse(name) }
+        changes.append(Change(pattern: pattern, name: name, back: back))
         if changes.count > Self.kept { changes.removeFirst() }
         show(Toast(text: text))
+        follow(pattern, appState)
         redraw(appState)
+    }
+
+    /// The rows it's about count as their rules say from now on, at once. The
+    /// numbers follow when they've been read again.
+    private func follow(_ pattern: String, _ appState: any AppsPageSource) {
+        let smart = appState.smartShown, host = pattern.split(separator: "/").first.map(String.init) ?? pattern
+        func fresh(_ item: AppsItem) -> AppsItem {
+            guard item.target == pattern || item.row.host.map({ Classifier.host($0, matches: host) }) == true else { return item }
+            let c = appState.classifier.classify(bundleId: item.isSite ? "" : item.row.bundleId, windowTitle: nil, url: item.row.host.map { "https://\($0)" })
+            return AppsModelBuilder.items(rows: [item.row.counted(as: c)], classifier: appState.classifier, smart: smart).first ?? item
+        }
+        items = items.map(fresh)
+        seen = seen.mapValues(fresh)
+        readRules(appState)
     }
 
     private func refuse(_ name: String) {
@@ -209,24 +311,26 @@ final class AppsPageModel {
     /// Each keeps how its past visits counted: a page's worth is plenty.
     private static let kept = 50
 
-    private func redraw(_ appState: AppState) {
+    private func redraw(_ appState: any AppsPageSource) {
         // What's being read is from before the change.
         loading += 1
-        readRules(appState)
-        Task {
+        // Several answers in a row are read once.
+        redrawing?.cancel()
+        redrawing = Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
             // The classifier's word that totals changed reaches the store first.
             await appState.stats.forgetPastDays()
-            appState.refreshDay(force: true)
+            appState.dayChanged()
             await load(appState)
         }
     }
 }
 
-extension AppsItem {
-    /// As the user just sorted it, until the numbers are read again.
-    func sorted(as classification: Classification) -> AppsItem {
-        var row = UsageRow(id: row.id, name: row.name, bundleId: row.bundleId, host: row.host, seconds: row.seconds, classification: classification)
-        row.inSession = self.row.inSession
-        return AppsItem(row: row, source: .user, ruleKind: isSite ? .host : .bundleId, rulePattern: target)
+extension UsageRow {
+    /// The same, as something else or for another time.
+    func counted(as classification: Classification? = nil, seconds: TimeInterval? = nil) -> UsageRow {
+        UsageRow(id: id, name: name, bundleId: bundleId, host: host, seconds: seconds ?? self.seconds,
+                 classification: classification ?? self.classification, inSession: seconds == nil ? inSession : 0)
     }
 }

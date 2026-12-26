@@ -56,7 +56,8 @@ enum RuleGuess {
     static func kind(_ text: String) -> RuleMatchKind? {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
-        if NewRuleSheet.prefix(text) != nil { return .urlPrefix }
+        // A pasted page means its site; "youtube.com/shorts", typed, that part of it.
+        if NewRuleSheet.prefix(text) != nil, !text.contains("://"), !text.contains("?"), !text.contains("#") { return .urlPrefix }
         if !text.contains(" "), let host = DailyLimitsEngine.siteTarget(text), host.contains("."), !host.hasSuffix(".") { return .host }
         return text.contains(" ") ? .titleRegex : nil
     }
@@ -66,7 +67,17 @@ enum RuleGuess {
 /// as, and (for apps and sites) a daily limit.
 struct NewRuleSheet: View {
     @Bindable var appState: AppState
-    let onSaved: () -> Void
+    let onSaved: (Saved) -> Void
+
+    /// What was made, and how to take it back.
+    struct Saved {
+        let pattern: String
+        let kind: RuleMatchKind
+        /// As it's said: the app's name, the address, or the words in the title.
+        let name: String
+        let classification: Classification
+        let undo: Classifier.SortUndo
+    }
 
     @Environment(\.dismiss) private var dismiss
     @State private var kind: RuleMatchKind
@@ -82,7 +93,7 @@ struct NewRuleSheet: View {
     @State private var pickedKind: Bool
     @FocusState private var fieldFocused: Bool
 
-    init(appState: AppState, draft: NewRuleDraft, onSaved: @escaping () -> Void) {
+    init(appState: AppState, draft: NewRuleDraft, onSaved: @escaping (Saved) -> Void) {
         self._appState = Bindable(wrappedValue: appState)
         self.onSaved = onSaved
         _kind = State(initialValue: draft.kind)
@@ -353,6 +364,8 @@ struct NewRuleSheet: View {
         var text = input.lowercased()
         if let range = text.range(of: "://") { text = String(text[range.upperBound...]) }
         if text.hasPrefix("www.") { text = String(text.dropFirst(4)) }
+        // Rules look at the path; "?v=abc" would never match.
+        if let end = text.firstIndex(where: { $0 == "?" || $0 == "#" }) { text = String(text[..<end]) }
         while text.hasSuffix("/") { text.removeLast() }
         let parts = text.split(separator: "/", maxSplits: 1)
         guard parts.count == 2, parts[0].contains("."), !parts[1].isEmpty, !text.contains(" ") else { return nil }
@@ -361,36 +374,28 @@ struct NewRuleSheet: View {
 
     private func save() {
         guard isValid else { return }
-        let classifier = appState.classifier
-        var saved = true
+        let pattern: String, name: String
         switch kind {
         case .bundleId:
             guard let app else { return }
-            saved = classifier.setOverride(bundleId: app.bundleId, classification: classification)
-            if saved && withLimit && limitAllowed {
-                _ = appState.limits.addLimit(target: app.bundleId, isSite: false, name: app.name, minutes: limitMinutes)
-            }
+            (pattern, name) = (app.bundleId, app.name)
         case .host:
             guard let host = DailyLimitsEngine.siteTarget(cleanPattern) else { return }
-            saved = classifier.setOverride(host: host, classification: classification)
-            if saved && withLimit && limitAllowed {
-                _ = appState.limits.addLimit(target: host, isSite: true, minutes: limitMinutes)
-            }
+            (pattern, name) = (host, host)
         case .urlPrefix:
             guard let prefix = Self.prefix(cleanPattern) else { return }
-            saved = classifier.setOverride(urlPrefix: prefix, classification: classification)
+            (pattern, name) = (prefix, prefix)
         case .titleRegex:
-            let context = appState.container.mainContext
-            context.insert(AppRule(pattern: TitleRule.pattern(containing: cleanPattern), matchKind: .titleRegex,
-                                   classification: classification, priority: 300))
-            Persistence.save(context)
-            classifier.invalidate()
+            (pattern, name) = (TitleRule.pattern(containing: cleanPattern), cleanPattern)
         }
-        guard saved else {
+        guard let undo = appState.classifier.sort(pattern, kind, as: classification) else {
             problem = String(localized: "Strict keeps blocked apps and sites blocked until this session ends.")
             return
         }
-        onSaved()
+        if canLimit, withLimit, limitAllowed {
+            _ = appState.limits.addLimit(target: pattern, isSite: kind == .host, name: name, minutes: limitMinutes)
+        }
+        onSaved(Saved(pattern: pattern, kind: kind, name: name, classification: classification, undo: undo))
         dismiss()
     }
 }

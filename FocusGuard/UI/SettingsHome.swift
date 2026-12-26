@@ -427,7 +427,10 @@ struct SettingsTaught: View {
 
     private func undo(_ forgotten: Forgotten) {
         if let undo = forgotten.undo {
-            appState.classifier.undo(undo)
+            guard appState.classifier.undo(undo) else {
+                refused = String(localized: "\(forgotten.item.name) stays blocked until this Strict session ends.", comment: "An app or a site")
+                return
+            }
         } else {
             var memory = RidgeMemory.load()
             memory.leaveAlone(forgotten.item.key)

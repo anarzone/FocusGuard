@@ -99,7 +99,7 @@ final class AppsPageTests: XCTestCase {
         day.stretches = [stretch("slack", back: 60), stretch("slack", back: 180), stretch("slack", back: 120), stretch("x.com"), stretch(nil),
                          stretch("slack", held: 60)]
         let known = RidgeKnown(days: [day])
-        XCTAssertEqual(known.ended(by: "slack"), .init(key: "slack", ended: 3, of: 4, back: 120), "A minute's work wasn't a stretch, and nothing on the Mac ended one")
+        XCTAssertEqual(known.ended(by: "slack"), .init(key: "slack", ended: 3, of: 5, back: 120), "Of all five: a minute's work isn't a stretch")
         XCTAssertNil(known.ended(by: "x.com"), "Once isn't worth a word")
     }
 
@@ -152,12 +152,54 @@ final class AppsPageTests: XCTestCase {
         XCTAssertEqual(classifier.classify(bundleId: "x", windowTitle: "Feed", url: nil), .distraction)
     }
 
+    /// Notes was neither, was said to be neither, became work elsewhere: Undo
+    /// makes all of it neither again.
+    func testUndoIsExactWhenItWasSortedAgainElsewhere() throws {
+        let notes = add(F.at(0, 9), 10, .neutral, app: "Notes", bundle: "com.apple.Notes")
+        try context.save()
+        let classifier = Classifier(context: context)
+        let undo = try XCTUnwrap(classifier.sort("com.apple.Notes", isSite: false, as: .neutral))
+        classifier.setOverride(bundleId: "com.apple.Notes", classification: .focus)
+        XCTAssertEqual(notes.classification, .focus)
+        XCTAssertTrue(classifier.undo(undo))
+        XCTAssertEqual(notes.classification, .neutral)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<AppRule>()), 0)
+    }
+
+    func testUndoLeavesARuleMadeSinceStanding() throws {
+        let short = add(F.at(0, 9), 5, .distraction, app: "Chrome", bundle: "com.google.Chrome", url: "https://www.youtube.com/shorts/abc")
+        let video = add(F.at(0, 10), 5, .distraction, app: "Chrome", bundle: "com.google.Chrome", url: "https://www.youtube.com/watch?v=1")
+        try context.save()
+        let classifier = Classifier(context: context)
+        let undo = try XCTUnwrap(classifier.sort("youtube.com", isSite: true, as: .neutral))
+        XCTAssertNotNil(classifier.sort("youtube.com/shorts", .urlPrefix, as: .focus))
+        XCTAssertTrue(classifier.undo(undo))
+        XCTAssertEqual([short, video].map(\.classification), [.focus, .distraction])
+    }
+
+    /// "It's a distraction", then a Strict session: taking it back would unblock it.
+    func testStrictHoldsBackAnUndoThatUnblocks() throws {
+        let classifier = Classifier(context: context)
+        let undo = try XCTUnwrap(classifier.sort("reddit.com", isSite: true, as: .distraction))
+        let harmless = try XCTUnwrap(classifier.sort("example.com", isSite: true, as: .focus))
+        classifier.isBlockListLocked = { true }
+        XCTAssertFalse(classifier.undo(undo))
+        XCTAssertEqual(classifier.classify(bundleId: "", windowTitle: nil, url: "https://reddit.com"), .distraction)
+        XCTAssertTrue(classifier.undo(harmless), "This one blocks nothing")
+        classifier.isBlockListLocked = { false }
+        XCTAssertTrue(classifier.undo(undo))
+        XCTAssertEqual(classifier.classify(bundleId: "", windowTitle: nil, url: "https://reddit.com"), .neutral)
+    }
+
     // MARK: - What was typed
 
     func testWhatWasTypedSaysWhatItIs() {
         XCTAssertEqual(RuleGuess.kind("reddit.com"), .host)
         XCTAssertEqual(RuleGuess.kind("https://www.reddit.com/"), .host)
         XCTAssertEqual(RuleGuess.kind("youtube.com/shorts"), .urlPrefix)
+        XCTAssertEqual(RuleGuess.kind("https://www.youtube.com/watch?v=abc"), .host, "A pasted page means its site")
+        XCTAssertEqual(NewRuleSheet.prefix("reddit.com/r/swift?sort=new#top"), "reddit.com/r/swift", "Only the path can match")
+        XCTAssertNil(NewRuleSheet.prefix("reddit.com/?feed=home"))
         XCTAssertEqual(RuleGuess.kind("PR #12"), .titleRegex)
         XCTAssertNil(RuleGuess.kind("Slack"), "An app, or a word in a title")
         XCTAssertNil(RuleGuess.kind("reddit."))
@@ -188,7 +230,6 @@ final class AppsPageTests: XCTestCase {
         XCTAssertEqual(items.map(\.widerRule), ["google.com", nil, nil])
         XCTAssertEqual(AppsPageWords.source(items[0], narrower: false), "It goes by the rule for google.com.")
         XCTAssertEqual(AppsPageWords.source(items[1], narrower: false), "You said so.")
-        XCTAssertNil(items[0].sorted(as: .distraction).widerRule, "Now it has its own")
     }
 
     func testFactsAndTotals() {
@@ -199,7 +240,9 @@ final class AppsPageTests: XCTestCase {
         let items = [item("A", minutes: 60, .user, .focus), item("B", minutes: 30, .user, .distraction), item("C", minutes: 500)]
         XCTAssertEqual(AppsPageWords.total(items, range: .week), "1h of work, 30m on distractions")
         XCTAssertEqual(AppsPageWords.total([items[0]], range: .today), "1h of work today")
+        XCTAssertEqual(AppsPageWords.total([items[2]], range: .week), "8h 20m in the last 7 days", "The first day: all of it neither, and not nothing")
         XCTAssertEqual(AppsPageWords.total([], range: .today), "Nothing tracked today yet.")
+        XCTAssertEqual(AppsPageWords.sorted("PR #", as: .focus, kind: .titleRegex), "Windows with “PR #” in the title count as work from now on.")
     }
 
     func testAnAppThatWasntUsedSaysSo() {

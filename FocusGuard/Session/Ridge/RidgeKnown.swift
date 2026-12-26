@@ -66,9 +66,9 @@ struct RidgeKnown: Equatable, Sendable {
 
     /// How often one app or site ended a stretch. Nil: too seldom to say.
     func ended(by key: String) -> Question? {
-        let ends = Self.ends(days), its = ends.filter { $0.key == key }
+        let its = Self.ends(days).filter { $0.key == key }, all = days.flatMap(\.stretches).filter { $0.held >= RidgeRules.endedAfter }.count
         guard its.count >= RidgeRules.endedTimes, let back = RidgeMath.median(its.map(\.seconds)) else { return nil }
-        return Question(key: key, ended: its.count, of: ends.count, back: back)
+        return Question(key: key, ended: its.count, of: all, back: back)
     }
 
     /// Whether there are enough days to say what's usual.

@@ -191,19 +191,20 @@ final class DayWindowClickTests: XCTestCase {
         try openApps()
         let search = window.textFields.firstMatch
         try click(search)
-        search.typeText("example.org")
-        waitForText("What is example.org to you?", "It doesn't offer to add it")
+        // Its "1" is a key of the page, which mustn't take it.
+        search.typeText("1example.org")
+        waitForText("What is 1example.org to you?", "It doesn't offer to add it")
         // The first is the page's own question; this one is about the site.
         let answers = window.buttons.matching(NSPredicate(format: "label == %@", "It's a distraction"))
         XCTAssertGreaterThan(answers.count, 0)
         let own = answers.allElementsBoundByIndex.min { $0.frame.minX < $1.frame.minX }
         try click(XCTUnwrap(own))
-        waitForText("example.org counts as a distraction now", "It wasn't added")
+        waitForText("1example.org counts as a distraction now", "It wasn't added")
         try click(button("Rules"))
-        try click(button("Delete rule example.org"))
-        waitForText("The rule for example.org is gone", "It wasn't deleted")
+        try click(button("Delete rule 1example.org"))
+        waitForText("The rule for 1example.org is gone", "It wasn't deleted")
         try click(button("Undo"))
-        XCTAssertTrue(button("Delete rule example.org").waitForExistence(timeout: 6), "Undo didn't bring it back")
+        XCTAssertTrue(button("Delete rule 1example.org").waitForExistence(timeout: 6), "Undo didn't bring it back")
     }
 
     func testTheEarlierWindowAndBack() throws {

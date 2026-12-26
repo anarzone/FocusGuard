@@ -264,6 +264,12 @@ final class SmartCategories {
         return done
     }
 
+    /// The person's answer is in place already: only noted, so that it isn't
+    /// suggested again.
+    func noteAccepted(_ record: SmartRecord) {
+        setStatus(.accepted, for: record.key)
+    }
+
     /// Leave it unsorted and don't suggest it again.
     func dismiss(_ record: SmartRecord) {
         setStatus(.dismissed, for: record.key)

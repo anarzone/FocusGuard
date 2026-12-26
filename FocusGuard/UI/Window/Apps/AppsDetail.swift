@@ -71,10 +71,17 @@ struct AppsDetail: View {
             DayPill(title: String(localized: "Skip"), quiet: true) { model.skip(item) }
                 .help("Or press space")
             DayPill(title: String(localized: "It depends on the window…", comment: "Button: this app is work in some windows and not in others"), quiet: true) {
-                newRule(NewRuleDraft(item: item))
+                newRule(item.isSite ? NewRuleDraft(partOf: item) : NewRuleDraft(titles: ""))
+            }
+            Spacer(minLength: 0)
+            if model.canUndo {
+                DayPill(title: String(localized: "Undo last"), quiet: true) { model.takeBack(appState) }.help("Or press ⌘Z")
             }
         }
         .padding(.horizontal, -10)
+        if FeatureFlags.smartCategories, Entitlements.shared.isUnlocked(.smartCategories), !appState.smartCategories.isModelAvailable {
+            Text("Smart suggestions: \(OnDeviceAI.unavailableNote).").font(.system(size: 12)).foregroundStyle(Theme.tertiaryText)
+        }
         let next = Array(model.left.dropFirst())
         if !next.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
@@ -109,7 +116,7 @@ struct AppsDetail: View {
         Rectangle().fill(Theme.hairline).frame(height: 0.5)
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(item.isSite ? "Part of the site" : "Some of its windows").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.primaryText)
+                Text(item.isSite ? "Part of the site" : "Only some windows").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.primaryText)
                 Text(partOfIt)
                     .font(.system(size: 11)).foregroundStyle(Theme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -120,7 +127,7 @@ struct AppsDetail: View {
     }
 
     private var partOfIt: String {
-        guard item.isSite else { return String(localized: "Sort them by the words in their titles.") }
+        guard item.isSite else { return String(localized: "Sort windows by the words in their titles, in any app.") }
         return Classifier.host(item.target, matches: YouTubeVideos.host) ? String(localized: "Sort one part on its own, like \(item.target)/shorts.")
             : String(localized: "Sort one part on its own, by its address.")
     }
@@ -240,14 +247,14 @@ struct AppsAllSorted: View {
         let queue = model.queue
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Image(systemName: model.skipped.isEmpty ? "checkmark.circle.fill" : "arrow.uturn.right.circle.fill").font(.system(size: 22)).foregroundStyle(Theme.focus).accessibilityHidden(true)
+                Image(systemName: model.skippedCount == 0 ? "checkmark.circle.fill" : "arrow.uturn.right.circle.fill").font(.system(size: 22)).foregroundStyle(Theme.focus).accessibilityHidden(true)
                 DayTitle(title)
             }
             Text(model.items.isEmpty ? String(localized: "Apps and sites show up here as you use them.")
-                 : model.skipped.isEmpty ? AppsPageWords.rest(queue) : String(localized: "They count as they did until you say."))
+                 : model.skippedCount == 0 ? AppsPageWords.rest(queue) : String(localized: "They count as they did until you say."))
                 .font(.system(size: 14)).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 8) {
-                if !model.skipped.isEmpty {
+                if model.skippedCount > 0 {
                     DayPill(title: String(localized: "Go through them again"), strong: true) { model.start(model.pass) }
                 }
                 if !queue.small.isEmpty, model.pass != .small {
@@ -267,7 +274,7 @@ struct AppsAllSorted: View {
     }
 
     private var title: String {
-        if !model.skipped.isEmpty { return String(localized: "You skipped \(model.skipped.count)", comment: "Plural on the number of apps and sites") }
+        if model.skippedCount > 0 { return String(localized: "You skipped \(model.skippedCount)", comment: "Plural on the number of apps and sites") }
         return model.items.isEmpty ? String(localized: "Nothing to sort yet") : String(localized: "All sorted")
     }
 }

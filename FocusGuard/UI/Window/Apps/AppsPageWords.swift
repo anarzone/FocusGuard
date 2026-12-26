@@ -20,7 +20,16 @@ enum AppsPageWords {
         }
     }
 
-    static func sorted(_ name: String, as c: Classification) -> String {
+    /// - Parameter kind: a rule about window titles counts from now on, the
+    ///   others for earlier days too.
+    static func sorted(_ name: String, as c: Classification, kind: RuleMatchKind = .host) -> String {
+        if kind == .titleRegex {
+            switch c {
+            case .focus:       return String(localized: "Windows with “\(name)” in the title count as work from now on.")
+            case .neutral:     return String(localized: "Windows with “\(name)” in the title count as neither from now on.")
+            case .distraction: return String(localized: "Windows with “\(name)” in the title count as a distraction from now on.")
+            }
+        }
         switch c {
         case .focus:       return String(localized: "\(name) counts as work now, on earlier days too.", comment: "An app or a site")
         case .neutral:     return String(localized: "\(name) counts as neither now, on earlier days too.", comment: "An app or a site that's neither work nor a distraction")
@@ -95,8 +104,10 @@ enum AppsPageWords {
     /// Beside the page's title, when nothing is looked at.
     static func total(_ items: [AppsItem], range: AppsRange) -> String {
         func sum(_ c: Classification) -> TimeInterval { RidgeMath.total(items.filter { $0.row.classification == c }) { $0.row.seconds } }
-        let work = sum(.focus), away = sum(.distraction)
-        guard work >= 60 || away >= 60 else { return range.nothingTracked }
+        let work = sum(.focus), away = sum(.distraction), all = RidgeMath.total(items) { $0.row.seconds }
+        guard all >= 60 else { return range.nothingTracked }
+        // All of it neither, as on the first day.
+        guard work >= 60 || away >= 60 else { return range.spent(DayPanelWords.duration(all)) }
         let worked = String(localized: "\(DayPanelWords.duration(work)) of work", comment: "A duration")
         guard away >= 60 else { return range.spent(worked) }
         return String(localized: "\(worked), \(DayPanelWords.duration(away)) on distractions", comment: "The first part is like: 51h of work. Then a duration")

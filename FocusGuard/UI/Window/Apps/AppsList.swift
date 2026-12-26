@@ -134,18 +134,21 @@ struct AppsList: View {
     }
 
     private func limit(_ item: AppsItem) -> String? {
-        appState.limits.statuses.first { $0.isSite == item.isSite && $0.target == item.target }.map(Self.limit)
+        limit(item.target, isSite: item.isSite)
+    }
+    private func limit(_ target: String, isSite: Bool) -> String? {
+        appState.limits.statuses.first { $0.isSite == isSite && $0.target == target }.map(Self.limit)
     }
     private static func limit(_ status: LimitStatus) -> String {
         status.isPaused ? String(localized: "Paused") : String(localized: "\(status.minutes) min", comment: "Compact minutes")
     }
 
     /// The host in what was typed, when that's an address.
-    private var site: String? { words.contains(" ") ? nil : DailyLimitsEngine.siteTarget(words) }
+    private var site: String? { RuleGuess.kind(words) == .host ? DailyLimitsEngine.siteTarget(words) : nil }
 
     /// What was typed isn't in the list: add it from here.
     @ViewBuilder private func adding(isKnown: Bool) -> some View {
-        if let site, !isKnown, !words.contains("/") {
+        if let site, !isKnown {
             VStack(alignment: .leading, spacing: 8) {
                 Text("What is \(site) to you?", comment: "A site").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.primaryText)
                 HStack(spacing: 8) {
@@ -197,11 +200,11 @@ struct AppsList: View {
         ForEach(rules) { rule in
             let isWhole = rule.kind == .host || rule.kind == .bundleId, isLocked = appState.isStrictLocked && rule.classification == .distraction
             AppsRow(name: rule.title, bundleId: rule.kind == .bundleId ? rule.pattern : nil, host: rule.host, note: AppsPageWords.note(rule), isTitle: rule.kind == .titleRegex,
-                    time: nil, last: rule.limitMinutes.map { String(localized: "\($0) min", comment: "Compact minutes") },
+                    time: nil, last: isWhole ? limit(rule.pattern, isSite: rule.kind == .host) : nil,
                     current: rule.classification, isLocked: isLocked,
                     isPicked: isWhole ? model.picked == .item(rule.pattern) : model.picked == .rule(rule.id),
                     slot: slot, lastWidth: Self.last,
-                    remove: rule.source == .builtIn ? nil : { remove(rule) },
+                    remove: rule.source == .builtIn ? nil : { model.remove(rule, appState) },
                     hover: { inside in
                         guard isWhole else { return }
                         inside ? pointer.entered(rule.pattern) : pointer.left(rule.pattern)
@@ -210,11 +213,6 @@ struct AppsList: View {
                         focus.wrappedValue = .page
                     }, sort: { model.change(rule, to: $0, appState) })
         }
-    }
-
-    private func remove(_ rule: RuleItem) {
-        // Smart categories remember that it was taken back, and don't try again.
-        if rule.source == .smart, let item = model.item(rule.pattern), item.suggestion != nil { model.refuseSmart(item, appState) } else { model.remove(rule, appState) }
     }
 }
 
@@ -355,6 +353,8 @@ struct AppsSlots: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(isLocked && !on)
+                // Without its words it's no place for the keyboard to stop at.
+                .focusable(on || showsAll)
                 .frame(width: slot)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }

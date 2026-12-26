@@ -29,10 +29,15 @@ struct AppsPage: View {
     /// What's beside the list: the one picked, or the next to sort.
     private var looked: AppsItem? {
         switch model.picked {
-        case .item(let key): return model.item(key)
+        // One without a rule that nothing knows any more: back to sorting.
+        case .item(let key): return model.item(key) ?? model.asked
         case .rule:          return nil
         case nil:            return model.asked
         }
+    }
+    private var isAsked: Bool {
+        guard case .item(let key) = model.picked else { return true }
+        return model.item(key) == nil
     }
     private var pickedRule: RuleItem? {
         guard case .rule(let id) = model.picked else { return nil }
@@ -58,23 +63,14 @@ struct AppsPage: View {
         }
         .background(Theme.windowBackground)
         .overlay(alignment: .bottom) { toast }
-        .focusable()
-        .focusEffectDisabled()
-        .focused($focus, equals: .page)
-        .onKeyPress(characters: CharacterSet(charactersIn: "123 ")) { key($0.characters) }
-        .onKeyPress(.escape) {
-            guard model.picked != nil else { return .ignored }
-            model.picked = nil
-            return .handled
-        }
-        .background { undoKey }
+        .background { keys }
         .task {
             focus = .page
             rise(from: 0)
             appState.refreshDay()
             await model.load(appState)
         }
-        .onReceive(NotificationCenter.default.publisher(for: .activityTotalsChanged)) { _ in Task { await model.load(appState) } }
+        .onReceive(NotificationCenter.default.publisher(for: .activityTotalsChanged)) { _ in model.totalsChanged(appState) }
         .repeating(every: .seconds(60), while: isOnScreen, id: 0) {
             appState.refreshDay()
             await model.load(appState)
@@ -85,10 +81,12 @@ struct AppsPage: View {
             model.start(.worth)
             mode = .used
         }
-        .onChange(of: model.hasLoaded && model.queue.worth.isEmpty, initial: true) { _, done in if done { appsSorted = true } }
+        .onChange(of: model.hasAnswered) { if model.hasAnswered { appsSorted = true } }
+        // Something was changed with a click: the keys go to the page again.
+        .onChange(of: model.toast) { if model.toast != nil { focus = .page } }
         .onChange(of: model.lately) { rise(from: 0.9) }
         .sheet(item: $newRule, onDismiss: { focus = .page }) { draft in
-            NewRuleSheet(appState: appState, draft: draft) { Task { await model.load(appState) } }
+            NewRuleSheet(appState: appState, draft: draft) { model.added($0, appState) }
         }
     }
 
@@ -111,6 +109,23 @@ struct AppsPage: View {
         return .handled
     }
 
+    /// Where the keys go while nobody types. Behind the page, not around it: a
+    /// page that takes the keyboard keeps a click from ever reaching the search.
+    private var keys: some View {
+        Color.clear
+            .focusable()
+            .focusEffectDisabled()
+            .focused($focus, equals: .page)
+            .onKeyPress(characters: CharacterSet(charactersIn: "123 ")) { key($0.characters) }
+            .onKeyPress(.escape) {
+                guard model.picked != nil else { return .ignored }
+                model.picked = nil
+                return .handled
+            }
+            .accessibilityHidden(true)
+            .background { undoKey }
+    }
+
     /// ⌘Z takes back the last change, long after its note is gone.
     @ViewBuilder private var undoKey: some View {
         if model.canUndo, focus != .search {
@@ -124,7 +139,7 @@ struct AppsPage: View {
         if let rule = pickedRule {
             AppsRuleDetail(appState: appState, model: model, rule: rule)
         } else if let looked {
-            AppsDetail(appState: appState, model: model, item: looked, isAsked: model.picked == nil, known: report?.known, clock: clock,
+            AppsDetail(appState: appState, model: model, item: looked, isAsked: isAsked, known: report?.known, clock: clock,
                        newRule: { newRule = $0 })
         } else if model.hasLoaded {
             AppsAllSorted(model: model)
