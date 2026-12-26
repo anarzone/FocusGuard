@@ -7,10 +7,10 @@ final class MenuClickTests: XCTestCase {
     private var app: XCUIApplication!
     private var window: XCUIElement { app.windows["Menu"] }
 
-    private func launch(classic: Bool = false) {
+    private func launch(classic: Bool = false, extra: [String] = []) {
         app = XCUIApplication()
         app.launchArguments = ["-FocusGuardUITesting", "-FocusGuardUITestMenu", "YES", "-menu.classic", classic ? "<true/>" : "<false/>",
-                               "-calendarAutostart.enabled", "NO", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+                               "-calendarAutostart.enabled", "NO", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extra
         app.launch()
         XCTAssertTrue(window.waitForExistence(timeout: 15), "The panel didn't open")
     }
@@ -26,7 +26,8 @@ final class MenuClickTests: XCTestCase {
     }
 
     private func waitForText(_ words: String, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
-        let found = window.staticTexts.matching(NSPredicate(format: "value CONTAINS[c] %@ OR label CONTAINS[c] %@", words, words)).firstMatch
+        // Any kind of element: a headline is a heading, not a static text.
+        let found = window.descendants(matching: .any).matching(NSPredicate(format: "value CONTAINS[c] %@ OR label CONTAINS[c] %@", words, words)).firstMatch
         XCTAssertTrue(found.waitForExistence(timeout: 6), message, file: file, line: line)
     }
 
@@ -83,6 +84,31 @@ final class MenuClickTests: XCTestCase {
             shoot("menu-\(title)")
             click(button(title))
         }
+    }
+
+    /// The Apps pane from the first question to a site added from the search.
+    func testAppsAreSortedBesideTheMenu() {
+        launch(extra: ["-FocusGuardUITestSeed", "month"])
+        click(button("Apps & sites"))
+        waitForText("Is Xcode work?", "It doesn't ask about the most used one first")
+        shoot("menu-apps")
+        app.typeKey("1", modifierFlags: [])
+        waitForText("Xcode counts as work now", "The key didn't take")
+        // One click in a row, without opening it first.
+        let columns = window.groups["x.com counts as"].firstMatch
+        click(columns.buttons["Neither"].firstMatch)
+        waitForText("x.com counts as neither now", "The row's column didn't take")
+        app.typeKey("z", modifierFlags: .command)
+        app.typeKey("z", modifierFlags: .command)
+        waitForText("Is Xcode work?", "⌘Z twice didn't go back to the start")
+
+        let search = window.textFields.firstMatch
+        click(search)
+        search.typeText("1fd.example")
+        waitForText("What is 1fd.example to you?", "It doesn't offer to add it")
+        search.typeKey(.return, modifierFlags: [])
+        waitForText("1fd.example counts as a distraction now", "Return didn't add it")
+        shoot("menu-apps-added")
     }
 
     func testEverythingElseIsBehindTheMoreButton() {

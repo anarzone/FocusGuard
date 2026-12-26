@@ -5237,6 +5237,23 @@
         }
       }
     },
+    "%@, %@ of it in sessions" : {
+      "comment" : "The first part is like: 25m today. Then a duration",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, bunun %2$@ sessiyalarda"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, davon %2$@ in Sitzungen"
+          }
+        }
+      }
+    },
     "%@, %@ on distractions" : {
       "comment" : "The first part is like: 51h of work. Then a duration",
       "localizations" : {
@@ -5328,6 +5345,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, etwa %2$@ pro Tag"
+          }
+        }
+      }
+    },
+    "%@, all in sessions" : {
+      "comment" : "The first part is like: 25m today",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, hamısı sessiyalarda"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, alles in Sitzungen"
           }
         }
       }
@@ -5430,6 +5464,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, im Call, %2$@"
+          }
+        }
+      }
+    },
+    "%@, none of it in sessions" : {
+      "comment" : "The first part is like: 25m today",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, heç biri sessiyada deyil"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, nichts davon in Sitzungen"
           }
         }
       }
@@ -14591,6 +14642,23 @@
         }
       }
     },
+    "Back to sorting" : {
+      "comment" : "Button: stop looking at one app",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çeşidləməyə qayıt"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zum Sortieren"
+          }
+        }
+      }
+    },
     "Back to what happened" : {
       "comment" : "Analyzer, While your tools worked: button leaving the what-if view",
       "localizations" : {
@@ -15706,6 +15774,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ötüb keçdiyiniz kartlar"
+          }
+        }
+      }
+    },
+    "Change it" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dəyiş"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ändern"
           }
         }
       }
@@ -24095,6 +24179,39 @@
         }
       }
     },
+    "Go through its %lld guesses" : {
+      "comment" : "Plural on the number of apps and sites it has a guess about",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Təxminlərə bax (%lld)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vermutungen durchgehen (%lld)"
+          }
+        }
+      }
+    },
+    "Go through them" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onlara bax"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchgehen"
+          }
+        }
+      }
+    },
     "Go through them again" : {
       "localizations" : {
         "az" : {
@@ -26056,6 +26173,23 @@
         }
       }
     },
+    "It has a guess about %lld more, and isn't sure enough." : {
+      "comment" : "Plural on the number of apps and sites",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha %lld ədəd haqqında təxmini var, amma kifayət qədər əmin deyil."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu %lld weiteren hat es eine Vermutung, ist aber nicht sicher genug."
+          }
+        }
+      }
+    },
     "It has seen %lld working days, so it says little yet." : {
       "comment" : "Plural on days: 1 working day / 2 working days",
       "localizations" : {
@@ -26245,6 +26379,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sie startet mit einer Session, in %@."
+          }
+        }
+      }
+    },
+    "It stays as it is, and it won't ask again" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olduğu kimi qalır və bir daha soruşulmayacaq"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es bleibt, wie es ist, und wird nicht mehr gefragt"
           }
         }
       }
@@ -27801,6 +27951,23 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Limit %1$@ to %2$lld minutes a day"
+          }
+        }
+      }
+    },
+    "Limit and rules…" : {
+      "comment" : "Button: open this app in the window, for a daily limit or a rule",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit və qaydalar…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit und Regeln …"
           }
         }
       }
@@ -38639,6 +38806,23 @@
         }
       }
     },
+    "See" : {
+      "comment" : "Button: show what was sorted",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bax"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ansehen"
+          }
+        }
+      }
+    },
     "See plans" : {
       "localizations" : {
         "de" : {
@@ -38990,6 +39174,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bisher"
+          }
+        }
+      }
+    },
+    "Sort new apps for me" : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni tətbiqləri mənim üçün çeşidlə"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Apps für mich sortieren"
           }
         }
       }
@@ -49736,6 +49936,22 @@
         }
       }
     },
+    "What you change counts for earlier days too." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dəyişdikləriniz əvvəlki günlərə də aiddir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was du änderst, zählt auch für frühere Tage."
+          }
+        }
+      }
+    },
     "What you did right before you drifted" : {
       "comment" : "Analyzer card subtitle",
       "localizations" : {
@@ -51046,6 +51262,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf diesem Mac aus deiner Aktivität ermittelt"
+          }
+        }
+      }
+    },
+    "Worked out on this Mac, a few minutes after you first use them." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Mac-də, ilk istifadədən bir neçə dəqiqə sonra müəyyən edilir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Mac ermittelt, ein paar Minuten nach der ersten Nutzung."
           }
         }
       }

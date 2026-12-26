@@ -22,9 +22,7 @@ struct AppsList: View {
             top
             if mode != .rules, let smart, smart.isOn, let banner = smart.banner {
                 SmartBannerBar(banner: banner, onReview: {
-                    // Those it asks about may not have been used today.
-                    if model.range == .today { Task { await model.show(.week, appState) } }
-                    model.start(.worth)
+                    model.start(.guesses)
                 }, onClose: smart.closeBanner)
             }
             ScrollView {
@@ -286,7 +284,7 @@ private struct AppsRow: View {
             .accessibilityAddTraits(isPicked ? .isSelected : [])
             Group {
                 if perVideo { PerVideoPill() } else {
-                    AppsSlots(name: name, current: current, isSaid: isSaid, isLocked: isLocked, showsAll: isHovered || isPicked, slot: slot, sort: sort)
+                    AppsSlots(name: name, current: current, isSaid: isSaid, isLocked: isLocked, showsAll: isHovered || isPicked, widths: Array(repeating: slot, count: 3), sort: sort)
                 }
             }
             .frame(width: slot * 3)
@@ -333,20 +331,22 @@ struct AppsSlots: View {
     /// Strict keeps a blocked app blocked until the session ends.
     var isLocked = false
     let showsAll: Bool
-    let slot: CGFloat
+    /// One for each column.
+    let widths: [CGFloat]
+    var size: CGFloat = 12
     let sort: (Classification) -> Void
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(Self.order, id: \.self) { c in
-                let on = c == current
+            ForEach(Array(Self.order.enumerated()), id: \.element) { index, c in
+                let on = c == current, width = widths[index]
                 Button { if !on || !isSaid { sort(c) } } label: {
                     Text(AppsPageWords.short(c))
-                        .font(.system(size: 12, weight: on ? .bold : .medium))
+                        .font(.system(size: size, weight: on ? .bold : .medium))
                         .foregroundStyle(on ? (isSaid ? CategoryControl.ink(c) : Theme.primaryText) : showsAll ? Theme.secondaryText : .clear)
                         .lineLimit(1).minimumScaleFactor(0.75)
-                        .padding(.horizontal, 6)
-                        .frame(width: slot - 4, height: 26)
+                        .padding(.horizontal, size < 12 ? 3 : 6)
+                        .frame(width: width - 4, height: size * 2 + 2)
                         .background(Capsule().fill(on && isSaid ? CategoryControl.fill(c) : showsAll && !isLocked && !on ? Theme.control : .clear))
                         .overlay(Capsule().strokeBorder(on && !isSaid ? CategoryChip.dot(c) : .clear, lineWidth: 1.5))
                         .contentShape(Capsule())
@@ -355,7 +355,7 @@ struct AppsSlots: View {
                 .disabled(isLocked && !on)
                 // Without its words it's no place for the keyboard to stop at.
                 .focusable(on || showsAll)
-                .frame(width: slot)
+                .frame(width: width)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }

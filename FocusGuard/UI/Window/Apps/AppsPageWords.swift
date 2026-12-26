@@ -81,6 +81,16 @@ enum AppsPageWords {
         return [item.kindName, time].joined(separator: " · ")
     }
 
+    /// "25m today, 10m of it in sessions".
+    static func today(_ item: AppsItem) -> String {
+        guard item.row.seconds >= 60 else { return item.row.seconds > 0 ? AppsRange.today.spent(String(localized: "Under a minute")) : notUsed(.today) }
+        let all = AppsRange.today.spent(DayPanelWords.duration(item.row.seconds)), inSession = item.row.inSession
+        if inSession < 60 { return String(localized: "\(all), none of it in sessions", comment: "The first part is like: 25m today") }
+        // Less than a minute of it outside.
+        if item.row.outsideSession < 60 { return String(localized: "\(all), all in sessions", comment: "The first part is like: 25m today") }
+        return String(localized: "\(all), \(DayPanelWords.duration(inSession)) of it in sessions", comment: "The first part is like: 25m today. Then a duration")
+    }
+
     static func notUsed(_ range: AppsRange) -> String {
         switch range {
         case .today: return String(localized: "not used today")
@@ -115,9 +125,10 @@ enum AppsPageWords {
 
     /// When every one worth asking about is sorted.
     static func rest(_ queue: AppsQueue) -> String {
-        guard !queue.small.isEmpty else { return String(localized: "Every app and site you used is sorted.") }
-        let time = DayPanelWords.duration(max(60, RidgeMath.total(queue.small) { $0.row.seconds }))
-        return String(localized: "\(queue.small.count) more took \(time) in all, too little to change your numbers.",
+        let rest = (queue.small + queue.guesses).filter { $0.row.seconds > 0 }
+        guard !rest.isEmpty else { return String(localized: "Every app and site you used is sorted.") }
+        let time = DayPanelWords.duration(max(60, RidgeMath.total(rest) { $0.row.seconds }))
+        return String(localized: "\(rest.count) more took \(time) in all, too little to change your numbers.",
                       comment: "Plural on the number of apps and sites; then a duration")
     }
 }

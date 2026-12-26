@@ -784,7 +784,7 @@ struct SmartHint: View {
 
 /// Makes the menu the key window while it's on screen, so the sort keys
 /// (F, N, D, ⌘Z) reach it. The menu opens without taking focus otherwise.
-private struct KeyWindowRequester: NSViewRepresentable {
+struct KeyWindowRequester: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { RequesterView() }
     func updateNSView(_ nsView: NSView, context: Context) {}
 

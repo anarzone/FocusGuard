@@ -12,6 +12,9 @@ protocol AppsPageSource: AnyObject {
     /// Smart categories, while they're built and unlocked.
     var smartShown: SmartCategories? { get }
     var limitsNow: [LimitStatus] { get }
+    /// What the user said to leave as it is: it isn't asked about.
+    var leftAlone: Set<String> { get }
+    func leaveAlone(_ key: String, _ leaves: Bool)
     /// Something counts as something else now.
     func dayChanged()
 }
@@ -20,18 +23,40 @@ extension AppState: AppsPageSource {
     var smartShown: SmartCategories? { AppsSitesPage.smart(self) }
     var limitsNow: [LimitStatus] { limits.activeStatuses }
     func dayChanged() { refreshDay(force: true) }
+    var leftAlone: Set<String> { RidgeMemory.load().leftAlone }
+    func leaveAlone(_ key: String, _ leaves: Bool) {
+        var memory = RidgeMemory.load()
+        if leaves { memory.leaveAlone(key) } else { memory.forget(key) }
+        memory.save()
+    }
 }
 
-/// What the new Apps & Sites shows, and what its buttons do. Every change can
-/// be taken back, one after the other.
+/// What Apps & Sites shows, in the window and beside the menu, and what its
+/// buttons do. Every change can be taken back, one after the other.
 @MainActor
 @Observable
 final class AppsPageModel {
+    /// The window has three ranges and the last days' picture. The menu is
+    /// about today, with the time in sessions, and reads only that.
+    enum Place { case window, menu }
+    let place: Place
+
+    init(_ place: Place = .window) {
+        self.place = place
+        range = place == .menu ? .today : .week
+    }
+
     private(set) var items: [AppsItem] = []
     private(set) var rules: [RuleItem] = []
     private(set) var lately: RidgeLately?
+    /// Today's moments, for the menu.
+    private(set) var today: RidgePage?
+    /// Smart categories' guesses about what wasn't used in this range.
+    private var waiting: [AppsItem] = []
+    /// What was to be left as it is.
+    private var leftAlone: Set<String> = []
     private(set) var hasLoaded = false
-    private(set) var range: AppsRange = .week
+    private(set) var range: AppsRange
 
     /// What was picked in the list. Nil: the next one to sort, if any.
     var picked: Picked?
@@ -72,7 +97,7 @@ final class AppsPageModel {
     /// They answered at least one: that's what "Sort your apps" asks for.
     private(set) var hasAnswered = false
 
-    var queue: AppsQueue { AppsQueue(items, range: range) }
+    var queue: AppsQueue { AppsQueue(items, waiting: waiting, leftAlone: leftAlone, range: range) }
     /// What's worth asking comes first, also when it turned up during another pass.
     private var inPass: [AppsItem] {
         let queue = queue
@@ -83,6 +108,20 @@ final class AppsPageModel {
     var asked: AppsItem? { left.first }
     /// Set aside and still not sorted.
     var skippedCount: Int { inPass.filter { skipped.contains($0.id) }.count }
+
+    /// What the panel is about: the one picked, or the next to sort. One without
+    /// a rule that nothing knows any more: back to sorting.
+    var looked: AppsItem? {
+        switch picked {
+        case .item(let key): return item(key) ?? asked
+        case .rule:          return nil
+        case nil:            return asked
+        }
+    }
+    var isAsking: Bool {
+        guard case .item(let key) = picked else { return true }
+        return item(key) == nil
+    }
 
     func start(_ pass: AppsQueue.Pass) {
         self.pass = pass
@@ -118,6 +157,7 @@ final class AppsPageModel {
     func load(_ appState: any AppsPageSource, now: Date = .now) async {
         loading += 1
         let turn = loading, range = range
+        if place == .menu { return await loadToday(appState, turn: turn, now: now) }
         if items.isEmpty, let cached = appState.windowPages.apps[range] { items = cached }
         readRules(appState)
         let lately = await appState.stats.ridgeLately(now: now, runs: WaitLog.shared.runs)
@@ -127,17 +167,59 @@ final class AppsPageModel {
         guard turn == loading else { return }
         let fresh = AppsModelBuilder.items(rows: usage, classifier: appState.classifier, smart: appState.smartShown)
         appState.windowPages.apps[range] = fresh
+        if self.lately != lately { self.lately = lately }
+        take(fresh, appState)
+    }
+
+    /// The menu's: a day is quick to read, and its rows have the time in
+    /// sessions, which the window's don't: they're not kept with those.
+    private func loadToday(_ appState: any AppsPageSource, turn: Int, now: Date) async {
+        readRules(appState)
+        let page = await appState.stats.ridgePage(nil, now: now, runs: WaitLog.shared.runs, waits: [])
+        guard turn == loading else { return }
+        let usage = await appState.stats.appUsage(from: page.start, to: now, limit: AppsModelBuilder.usageLimit)
+        guard turn == loading else { return }
+        if today != page { today = page }
+        let own = usage.filter { $0.bundleId != ActivityTracker.selfBundleId || $0.host != nil }
+        take(AppsModelBuilder.items(rows: own, classifier: appState.classifier, smart: appState.smartShown), appState)
+    }
+
+    private func take(_ fresh: [AppsItem], _ appState: any AppsPageSource) {
         if items != fresh { items = fresh }
         for item in fresh { seen[item.id] = item }
-        if self.lately != lately { self.lately = lately }
         readRules(appState)
         hasLoaded = true
+    }
+
+    /// When an app or a site was in front today, for lighting it up in the
+    /// menu's picture.
+    func moments(_ key: String) -> [RidgeTrace.Span] {
+        RidgeTrace.Span.merged((today?.pieces ?? []).filter { $0.key == key }.map { .init(start: $0.start, end: $0.end) }, gap: 5 * 60, least: 20)
+    }
+
+    /// What smart categories sorted on their own, newest first.
+    func sortedForUser(_ appState: any AppsPageSource) -> [AppsItem] {
+        (appState.smartShown?.sortedForYou ?? []).map { item(about: $0, appState) }
+    }
+
+    /// One of smart categories' records, with today's time if it has any.
+    private func item(about record: SmartRecord, _ appState: any AppsPageSource) -> AppsItem {
+        if let used = items.first(where: { $0.id == record.key }) { return used }
+        let c = appState.classifier.classify(bundleId: record.host == nil ? record.key : "", windowTitle: nil, url: record.host.map { "https://\($0)" })
+        let row = UsageRow(id: record.key, name: record.name, bundleId: record.bundleId, host: record.host, seconds: 0, classification: c)
+        return AppsModelBuilder.items(rows: [row], classifier: appState.classifier, smart: appState.smartShown).first
+            ?? AppsItem(row: row, source: .none, ruleKind: nil)
     }
 
     private func readRules(_ appState: any AppsPageSource) {
         let descriptor = FetchDescriptor<AppRule>(sortBy: [SortDescriptor(\.priority, order: .reverse)])
         let fresh = RuleItemBuilder.items(rules: Persistence.fetch(appState.container.mainContext, descriptor), limits: appState.limitsNow)
         if rules != fresh { rules = fresh }
+        let used = Set(items.map(\.id))
+        let guesses = (appState.smartShown?.needsYou ?? []).filter { !used.contains($0.key) }.map { item(about: $0, appState) }
+        if waiting != guesses { waiting = guesses }
+        let left = appState.leftAlone
+        if leftAlone != left { leftAlone = left }
     }
 
     /// Today is the user's own day: at 1:00 it still began yesterday.
@@ -149,7 +231,7 @@ final class AppsPageModel {
 
     /// The one looked at. Without time when it wasn't used in this range.
     func item(_ key: String) -> AppsItem? {
-        if let used = items.first(where: { $0.id == key }) { return used }
+        if let used = items.first(where: { $0.id == key }) ?? waiting.first(where: { $0.id == key }) { return used }
         if let before = seen[key] {
             var item = AppsItem(row: before.row.counted(seconds: 0), source: before.source, ruleKind: before.ruleKind)
             item.suggestion = before.suggestion
@@ -212,6 +294,21 @@ final class AppsPageModel {
         }
     }
 
+    /// It stays as it is and isn't asked about again, nor its guess offered.
+    func leave(_ item: AppsItem, _ appState: any AppsPageSource) {
+        let guess = item.source == .none ? item.suggestion : nil
+        change(item.target, name: item.name,
+               says: String(localized: "\(item.name) stays as it is. It won't ask again.", comment: "An app or a site"), appState) {
+            appState.leaveAlone(item.target, true)
+            if let guess { appState.smartCategories.dismiss(guess) }
+            return {
+                appState.leaveAlone(item.target, false)
+                if let guess { appState.smartCategories.putBack(guess) }
+                return true
+            }
+        }
+    }
+
     /// Undoes what smart categories did on their own.
     func refuseSmart(_ item: AppsItem, _ appState: any AppsPageSource) {
         change(item.target, name: item.name, says: String(localized: "\(item.name) is back to how it was.", comment: "An app or a site"), appState) {
@@ -260,6 +357,7 @@ final class AppsPageModel {
         isChanging = false
         guard isBack else { return refuse(change.name) }
         changes.removeLast()
+        skipped = skipped.filter { item($0)?.target != change.pattern }
         answered = answered.filter { item($0)?.target != change.pattern }
         toast = nil
         follow(change.pattern, appState)

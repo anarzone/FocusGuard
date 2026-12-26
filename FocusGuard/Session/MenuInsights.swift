@@ -484,8 +484,7 @@ extension AppState {
 
         let events: [ActivityEvent]
         if let host = row.host {
-            events = Persistence.fetch(context, FetchDescriptor<ActivityEvent>(predicate: #Predicate { $0.url != nil }))
-                .filter { $0.url.flatMap { URL(string: $0)?.host?.lowercased() }.map { Classifier.host($0, matches: host) } == true }
+            events = Classifier.visits(to: host, in: context)
         } else {
             events = Persistence.fetch(context, FetchDescriptor<ActivityEvent>(
                 predicate: #Predicate { $0.bundleIdentifier == pattern }

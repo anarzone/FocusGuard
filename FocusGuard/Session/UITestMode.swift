@@ -28,12 +28,40 @@ enum UITestMode {
         isOn ? UserDefaults(suiteName: suiteName) ?? .standard : .standard
     }
 
+    /// Smart categories in a test copy: `-FocusGuardUITestSmart YES` gives them
+    /// something to show and a model that never answers; `none` a Mac without one.
+    static var smart: String? { UserDefaults.standard.string(forKey: "FocusGuardUITestSmart") }
+    static var smartModel: (any OnDeviceModel)? { smart == "none" ? nil : SilentModel() }
+
+    private struct SilentModel: OnDeviceModel {
+        func respond(instructions: String, prompt: String, shape: AnswerShape) async throws -> String { throw OnDeviceAIError.unreadableAnswer }
+    }
+
+    /// Two sorted on their own, one guess worth asking about and two that hardly matter.
+    private static func seedSmart(_ context: ModelContext, now: Date) {
+        var store = SmartCategoryStore()
+        func add(_ key: String, _ name: String, site: Bool = false, _ c: Classification, _ sure: Int, _ reason: String, _ status: SmartRecord.Status) {
+            store.records[key] = SmartRecord(key: key, name: name, bundleId: site ? "com.google.Chrome" : key, host: site ? key : nil, suggested: c, sure: sure,
+                                             reason: reason, hours: nil, status: status, decidedAt: now.addingTimeInterval(-3600))
+            if status == .applied {
+                context.insert(AppRule(pattern: key, matchKind: site ? .host : .bundleId, classification: c, priority: SmartCategories.rulePriority))
+            }
+        }
+        add("com.example.Terminal", "Terminal", .focus, 96, "Open next to Xcode while you code", .applied)
+        add("com.example.Figma", "Figma", .focus, 93, "A design tool, used in your sessions", .applied)
+        add("com.example.Slack", "Slack", .distraction, 60, "Short looks between stretches of work", .needsYou)
+        add("com.example.Linear", "Linear", .focus, 70, "Tickets, mostly in the morning", .needsYou)
+        add("news.example", "news.example", site: true, .distraction, 80, "Read in the evening", .needsYou)
+        store.save(to: defaults)
+    }
+
     /// A week of mornings and today's last few hours, with a session each
     /// day, so every page has something to show. `-FocusGuardUITestSeed`
     /// asks for another state: `empty`, `big` (years of data, long names) or
     /// `limits` (three daily limits).
     static func seed(_ context: ModelContext, now: Date = .now, calendar: Calendar = .current) {
         defaults.removePersistentDomain(forName: suiteName)
+        if smart == "YES" { seedSmart(context, now: now) }
         switch UserDefaults.standard.string(forKey: "FocusGuardUITestSeed") {
         case "empty": return
         case "big": return seedBig(context, now: now, calendar: calendar)

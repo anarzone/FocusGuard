@@ -28,6 +28,9 @@ struct MenuBarView: View {
     @State private var columnHeight: CGFloat = 0
     /// An offer or a used-up limit folds the length picker away; this opens it.
     @State private var pickingLength = false
+    /// The Apps pane's, kept here: what was changed can still be undone after
+    /// the pane was closed.
+    @State private var apps = AppsMenuLight(model: AppsPageModel(.menu), pointer: AppsPointer())
     @ReduceMotion private var reduceMotion
     @AppStorage(SessionDefaultsKey.label) private var defaultLabel = ""
     @AppStorage(SessionDefaultsKey.durationMinutes) private var defaultMinutes = 50
@@ -79,14 +82,14 @@ struct MenuBarView: View {
                 menuItems(for: phase)
             } else {
                 DayPanel(appState: appState, phase: phase, now: now, minutes: $minutes, pane: $openPane, musicOpen: $musicOpen,
-                         goal: $sessionGoal, goalSuggestions: goalSuggestions, start: start, onOpenMain: onOpenMain, dismiss: dismiss)
+                         goal: $sessionGoal, goalSuggestions: goalSuggestions, start: start, onOpenMain: onOpenMain, dismiss: dismiss, apps: apps)
             }
         }
         .frame(width: 308)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnHeight = $0 }
 
             if let pane = openPane {
-                MenuPaneView(pane: pane, appState: appState, onOpenMain: onOpenMain, dismiss: dismiss,
+                MenuPaneView(pane: pane, appState: appState, apps: classic ? nil : apps, onOpenMain: onOpenMain, dismiss: dismiss,
                              open: { openPane = $0 }) {
                     openPane = nil
                 }

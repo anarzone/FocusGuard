@@ -45,12 +45,14 @@ final class AppsPageTests: XCTestCase {
         XCTAssertEqual(AppsQueue(items, range: .month).worth.map(\.name), ["Editor"])
     }
 
-    func testAWaitingGuessIsWorthAskingWhateverTheTime() {
+    func testAWaitingGuessIsARoundOfItsOwn() {
         var brief = item("Brief", minutes: 2)
         brief.suggestion = SmartRecord(key: "app.Brief", name: "Brief", bundleId: "app.Brief", host: nil, suggested: .focus, sure: 40, reason: "Maybe",
                                        hours: nil, status: .needsYou, decidedAt: F.at(0, 9))
-        XCTAssertEqual(AppsQueue([brief], range: .week).worth.map(\.name), ["Brief"])
-        XCTAssertTrue(AppsQueue([brief], range: .week).small.isEmpty)
+        let queue = AppsQueue([brief], waiting: [item("Old", minutes: 0)], range: .week)
+        XCTAssertEqual(queue.guesses.map(\.name), ["Brief", "Old"])
+        XCTAssertTrue(queue.worth.isEmpty && queue.small.isEmpty)
+        XCTAssertEqual(AppsQueue([brief], leftAlone: ["app.Brief"], range: .week), AppsQueue([], range: .week))
     }
 
     func testItNeverAsksAboutItself() {
@@ -189,6 +191,19 @@ final class AppsPageTests: XCTestCase {
         classifier.isBlockListLocked = { false }
         XCTAssertTrue(classifier.undo(undo))
         XCTAssertEqual(classifier.classify(bundleId: "", windowTitle: nil, url: "https://reddit.com"), .neutral)
+    }
+
+    /// Found by the store: all of the site's visits, and none of another's.
+    func testVisitsToASite() throws {
+        let own = ["https://www.example.com/a", "http://docs.example.com", "https://EXAMPLE.com/B", "https://example.com:8080/x"]
+        let others = ["https://notexample.com/", "https://example.com.evil.net/", "https://search.test/?q=example.com"]
+        for (index, url) in (own + others).enumerated() { add(F.at(0, 9 + index), 5, .neutral, app: "Chrome", bundle: "com.google.Chrome", url: url) }
+        add(F.at(1, 9), 5, .neutral)
+        try context.save()
+        for pattern in ["example.com", "www.Example.com", "https://example.com/a"] {
+            XCTAssertEqual(Set(Classifier.visits(to: pattern, in: context).compactMap(\.url)), Set(own), pattern)
+        }
+        XCTAssertEqual(Classifier.visits(to: "", in: context).count, 0)
     }
 
     // MARK: - What was typed

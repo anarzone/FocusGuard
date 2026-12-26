@@ -7,6 +7,16 @@ struct RidgeTrace: Equatable, Sendable {
     struct Span: Equatable, Sendable {
         var start: TimeInterval
         var end: TimeInterval
+
+        /// Looks close together as one, and none shorter than `least`: drawn
+        /// apart, each would look longer than it was.
+        static func merged(_ spans: [Span], gap: TimeInterval, least: TimeInterval) -> [Span] {
+            var merged: [Span] = []
+            for span in spans.sorted(by: { $0.start < $1.start }) {
+                if let last = merged.last, span.start - last.end <= gap { merged[merged.count - 1].end = max(last.end, span.end) } else { merged.append(span) }
+            }
+            return merged.filter { $0.end - $0.start >= least }
+        }
     }
 
     /// How fast it climbs: 25 minutes is halfway up, 50 three quarters.

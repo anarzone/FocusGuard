@@ -415,11 +415,7 @@ final class SmartCategories {
                 predicate: #Predicate { apps.contains($0.bundleIdentifier) }))
         }
         if !hosts.isEmpty {
-            events += Persistence.fetch(context, FetchDescriptor<ActivityEvent>(predicate: #Predicate { $0.url != nil }))
-                .filter { event in
-                    guard let host = event.url.flatMap({ URL(string: $0)?.host?.lowercased() }) else { return false }
-                    return hosts.contains { Classifier.host(host, matches: $0) }
-                }
+            for host in hosts { events += Classifier.visits(to: host, in: context) }
         }
         for event in events {
             event.classification = classifier.classify(bundleId: event.bundleIdentifier, windowTitle: event.windowTitle,
