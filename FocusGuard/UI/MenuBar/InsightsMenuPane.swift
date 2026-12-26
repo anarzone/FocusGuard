@@ -48,9 +48,12 @@ struct InsightsMenuPane: View {
                 .opacity(model.isWaiting ? 0.35 : 1)
                 .allowsHitTesting(!model.isWaiting)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+                // Room for what hangs out of a row under the pointer: scrolling cuts it off.
+                .padding(.horizontal, 6)
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: contentHeight > 0 ? min(contentHeight, room) : nil)
+            .padding(.horizontal, -6)
             footer
         }
         .onAppear { model.opened() }
