@@ -47,6 +47,72 @@ enum MomentPalette {
 final class MomentWindow: NSWindow {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
+
+    /// A quiet test copy covers nobody's screen: one window of a made-up size
+    /// (`-FocusGuardUITestScreen 1024x674`), behind the desktop picture.
+    static var quietFrame: NSRect? {
+        guard UITestMode.isQuiet else { return nil }
+        let asked = (UserDefaults.standard.string(forKey: "FocusGuardUITestScreen") ?? "").split(separator: "x").compactMap { Double($0) }
+        return NSRect(origin: .zero, size: asked.count == 2 ? NSSize(width: asked[0], height: asked[1]) : NSSize(width: 1280, height: 800))
+    }
+
+    init(covering frame: NSRect, level: NSWindow.Level, behavior: NSWindow.CollectionBehavior) {
+        super.init(contentRect: frame, styleMask: [.borderless, .fullSizeContentView], backing: .buffered, defer: false)
+        self.level = level
+        collectionBehavior = behavior
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = false
+        isMovable = false
+        // AppKit would let go of it while the button that closes it is still at work.
+        isReleasedWhenClosed = false
+    }
+
+    /// Puts it in front, with the keys if `takesKeys`. Never in a quiet test copy.
+    func comeUp(takesKeys: Bool = true) {
+        guard !UITestMode.isQuiet else {
+            level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) - 1)
+            collectionBehavior = []
+            ignoresMouseEvents = true
+            return orderFrontRegardless()
+        }
+        guard takesKeys else { return orderFrontRegardless() }
+        makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// Fades away over `seconds`. Clicks and keys go to what's under it from the start.
+    func leave(over seconds: TimeInterval = 0.25) {
+        ignoresMouseEvents = true
+        // The button that asked for it finishes first.
+        DispatchQueue.main.async { [self] in
+            guard seconds > 0, !Motion.isReduced else { return gone() }
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = seconds
+                animator().alphaValue = 0
+            } completionHandler: { [self] in
+                MainActor.assumeIsolated { gone() }
+            }
+        }
+    }
+
+    private func gone() {
+        orderOut(nil)
+        close()
+    }
+}
+
+/// What fills a `MomentWindow`. Its buttons work on the first click, whichever app is in front.
+final class MomentHost<Content: View>: NSHostingView<Content> {
+    required init(rootView: Content) {
+        super.init(rootView: rootView)
+        // The window decides the size, not what's in it.
+        sizingOptions = []
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
 /// Words and numbers the moments share.

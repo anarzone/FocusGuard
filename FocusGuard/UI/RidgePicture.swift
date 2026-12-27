@@ -162,11 +162,12 @@ struct RidgePicture: View, Animatable {
         }
 
         /// The white top of a stretch: its peak, with a jagged edge below.
-        func cap(_ heights: [Float], _ stretch: RidgeStretch) -> Path? {
+        /// - Parameter points: how wide half a tooth is.
+        func cap(_ heights: [Float], _ stretch: RidgeStretch, tooth points: CGFloat = 4) -> Path? {
             let from = max(0, Int(stretch.start / 60)), to = min(heights.count - 1, Int((stretch.end / 60).rounded(.up)) + 8)
             guard from < to, let peak = (from...to).max(by: { heights[$0] < heights[$1] }) else { return nil }
             // Points of a tooth, so it looks the same at any width.
-            let tooth = max(1, Int((4 / max(0.01, x(60) - x(0))).rounded())), low = heights[peak] - 0.15
+            let tooth = max(1, Int((points / max(0.01, x(60) - x(0))).rounded())), low = heights[peak] - 0.15
             var left = peak, right = peak
             while left > from, heights[left - 1] > low { left -= 1 }
             while right < to, heights[right + 1] > low { right += 1 }

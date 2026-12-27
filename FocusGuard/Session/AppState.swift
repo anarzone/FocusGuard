@@ -220,6 +220,7 @@ final class AppState {
         // Session boundaries: reset escalation, prompt for break, send notif.
         manager.onSessionStarted = { [weak self, weak manager] in
             self?.recap = nil
+            self?.breakOverlay.endOffer()
             self?.debriefs.sessionStarted(manager?.currentSession)
             if let session = manager?.currentSession { DecisionLog.shared.sessionStarted(session.id, goal: session.goal) }
             self?.analyzerSessionStarted(manager?.currentSession)
@@ -246,23 +247,16 @@ final class AppState {
             self.island?.notePause()
         }
 
-        // Wire break overlay buttons → BreakManager actions.
-        self.breakOverlay.onSkip = { [weak self] in
-            self?.breakManager.skip()
+        breakManager.onBreakCompleted = { [weak self] in
+            // Its own screen says so while that's up: never that and a card.
+            guard let self, !breakOverlay.breakRanOut() else { return }
+            notificationPresenter.presentBreakOver(breakMinutes: breakManager.lastCompletedMinutes)
         }
-        self.breakOverlay.onExtend = { [weak self] minutes in
-            self?.breakManager.extend(byMinutes: minutes)
-        }
-        self.breakOverlay.onClose = {
-            // Closing the overlay just hides it — the timer keeps running
-            // and the menu bar shows the countdown.
-        }
-        self.breakManager.onBreakCompleted = { [weak self] in
-            self?.notificationPresenter.presentBreakOver(breakMinutes: self?.breakManager.lastCompletedMinutes)
-        }
-        self.breakManager.onBreakEnded = { [weak self] in
-            self?.breakOverlay.dismiss()
-            self?.island?.notePause()
+        breakManager.onBreakEnded = { [weak self] in
+            if self?.breakOverlay.isOffering == false {
+                self?.breakOverlay.dismiss()
+                self?.island?.notePause()
+            }
             // A calendar event that came up during the break starts now.
             self?.calendarAutostart.reevaluate()
         }

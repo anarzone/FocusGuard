@@ -267,17 +267,24 @@ enum UITestMode {
     }
 
     /// What the copy is in the middle of (`-FocusGuardUITestPhase session`,
-    /// `recap` or `break`), so each can be looked at without a click.
+    /// `recap`, `break` or `breakOver`), so each can be looked at without a
+    /// click. `-FocusGuardUITestInto 0.6`: that share of a break is gone.
     @MainActor
     static func enterPhase(_ state: AppState, now: Date = .now) {
-        switch UserDefaults.standard.string(forKey: "FocusGuardUITestPhase") {
+        let phase = UserDefaults.standard.string(forKey: "FocusGuardUITestPhase")
+        switch phase {
         case "session":
             state.sessionManager.startSession(plannedDurationMinutes: 45, startedAt: now.addingTimeInterval(-14 * 60))
         case "recap":
             state.sessionManager.startSession(plannedDurationMinutes: 45, startedAt: now.addingTimeInterval(-31 * 60))
             state.sessionManager.stopSession()
-        case "break":
-            state.startBreak(durationMinutes: 5)
+        case "break", "breakOver":
+            let isOver = phase == "breakOver", into = isOver ? 1 : min(0.99, max(0, UserDefaults.standard.double(forKey: "FocusGuardUITestInto")))
+            state.sessionManager.startSession(plannedDurationMinutes: 45, startedAt: now.addingTimeInterval(-45 * 60))
+            state.sessionManager.stopSession()
+            state.breakManager.startBreak(durationMinutes: 5, startedAt: now.addingTimeInterval(-300 * into))
+            state.breakOverlay.present(breakManager: state.breakManager)
+            if isOver { state.breakManager.checkExpiration(now: now) }
         default: break
         }
     }

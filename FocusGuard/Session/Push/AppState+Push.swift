@@ -68,7 +68,7 @@ extension AppState {
     func pushMoment(now: Date = .now) -> PushCoordinator.Moment {
         let isThere = !tracker.isAway && !tracker.isSuspended && !tracker.isFrontmostSelf, front = isThere ? tracker.currentSnapshot : nil
         var moment = PushCoordinator.Moment(now: now, isAtWork: front?.classification == .focus,
-                                            isElsewhere: sessionManager.currentSession != nil || breakManager.isOnBreak || habits.currentCall != nil,
+                                            isElsewhere: sessionManager.currentSession != nil || breakManager.isOnBreak || breakOverlay.isPresenting || habits.currentCall != nil,
                                             toolWorks: waits.isToolWorking)
         guard let front, front.classification == .distraction else { return moment }
         // Never a private window's name, where the browser says that it's one.
