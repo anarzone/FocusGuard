@@ -115,7 +115,7 @@ final class AppleScriptTabPauser: TabPauser {
 
     /// The script's text result; nil on any error, a denied permission included.
     nonisolated private static func run(_ source: String) -> String? {
-        guard let script = NSAppleScript(source: source) else { return nil }
+        guard !UITestMode.leavesOtherAppsAlone, let script = NSAppleScript(source: source) else { return nil }
         var error: NSDictionary?
         let result = script.executeAndReturnError(&error)
         return error == nil ? result.stringValue : nil

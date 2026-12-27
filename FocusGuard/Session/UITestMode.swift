@@ -16,6 +16,11 @@ enum UITestMode {
     /// real Keychain there puts a password question on the user's screen.
     static let staysOutOfKeychain = isOn || NSClassFromString("XCTestCase") != nil
 
+    /// In any test: no scripts to other apps and none opened. One test saved
+    /// an Apple Music playlist, and that opened the real Music to ask for its
+    /// cover, with a question from macOS in the middle of the screen.
+    static let leavesOtherAppsAlone = staysOutOfKeychain
+
     /// Opens the menu's panel instead of the window (`-FocusGuardUITestMenu YES`).
     static var opensMenu: Bool { UserDefaults.standard.bool(forKey: "FocusGuardUITestMenu") }
 

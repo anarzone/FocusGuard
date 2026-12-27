@@ -178,7 +178,7 @@ final class BrowserTabReader {
     /// crossing the main-actor boundary. NSAppleScript is callable from any
     /// thread; this method touches no actor state of BrowserTabReader.
     nonisolated private static func runScript(source: String, bundleId: String) -> FetchResult {
-        guard let script = NSAppleScript(source: source) else { return .error }
+        guard !UITestMode.leavesOtherAppsAlone, let script = NSAppleScript(source: source) else { return .error }
         var error: NSDictionary?
         let descriptor = script.executeAndReturnError(&error)
         if let error {
