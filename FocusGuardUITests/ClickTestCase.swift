@@ -16,7 +16,8 @@ class ClickTestCase: XCTestCase {
     }
 
     override func record(_ issue: XCTIssue) {
-        print(Self.report(name, lastClick))
+        // The app's warnings come through here too, and fail nothing.
+        if issue.severity == .error { print(Self.report(name, lastClick)) }
         super.record(issue)
     }
 
