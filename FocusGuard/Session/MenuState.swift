@@ -315,20 +315,23 @@ extension AppState {
     }
 
     /// What the block screen shows: the session it's protecting, live.
-    func blockContext(now: Date = .now) -> BlockContext? {
+    /// - Parameter left: when they left, once that's known. Nil: found out.
+    func blockContext(now: Date = .now, left: Date? = nil) -> BlockContext? {
         guard let session = sessionManager.currentSession else { return nil }
-        let timeline = liveTimeline(for: session, now: now)
-        let elapsed = sessionManager.runningSeconds(for: session, now: now)
-        let left = session.plannedDurationMinutes.map { max(0, Double($0 * 60) - elapsed) }
+        let elapsed = sessionManager.runningSeconds(for: session, now: now), start = session.startedAt
+        let timeLeft = session.plannedDurationMinutes.map { max(0, Double($0 * 60) - elapsed) }
+        func offset(_ date: Date) -> TimeInterval { date.timeIntervalSince(start) }
+        let pieces = RidgeInput.pieces(session.events, from: start)
+        let since = left.map(offset) ?? BlockClimb.left(pieces, streak: offset(escalationEngine.currentStreakStartedAt ?? now))
+        let runs = WaitLog.shared.runs.suffix(50).map { RidgeInput.Run(start: offset($0.start), seconds: $0.seconds) }.filter { $0.end > 0 }
         return BlockContext(
             sessionLabel: session.displayName,
-            timeline: timeline,
-            progress: SessionTimeline.progress(elapsed: elapsed, timeline: timeline),
+            climb: BlockClimb(pieces, runs: runs, left: since, now: offset(now), timeLeft: timeLeft),
             elapsed: elapsed,
-            timeLeft: left,
-            endsAt: left.map { now.addingTimeInterval($0) },
-            awaySince: escalationEngine.currentStreakStartedAt,
-            zoneBefore: focusRuns(for: session, now: now).lastEnded
+            into: max(0, elapsed - max(0, offset(now) - since)),
+            timeLeft: timeLeft,
+            endsAt: timeLeft.map { now.addingTimeInterval($0) },
+            left: start.addingTimeInterval(since)
         )
     }
 

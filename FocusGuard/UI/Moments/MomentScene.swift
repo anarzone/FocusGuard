@@ -48,6 +48,9 @@ extension RidgeSky {
                .init(color: Color(red: 1, green: 158 / 255, blue: 128 / 255).opacity(0.42), location: 0.75)]
     }
 
+    /// Time away, on the shore.
+    var away: Color { self == .night ? Color(red: 1, green: 138 / 255, blue: 92 / 255) : RidgeSky.drift }
+
     /// Under a button that isn't the main one, and one that still waits.
     var button: Color { .white.opacity(self == .night ? 0.16 : 0.5) }
     var waitingButton: Color { .white.opacity(self == .night ? 0.07 : 0.24) }
@@ -55,24 +58,27 @@ extension RidgeSky {
 
 /// Mountains on a whole screen, with their snow.
 struct MomentRidge: View, Equatable {
-    /// A value a minute, 0 to 1.
+    /// A value each `step`, 0 to 1.
     var heights: [Float]
+    var step: TimeInterval = 60
     var window: ClosedRange<TimeInterval>
     /// Held long enough for snow: the peaks get it.
     var deep: [RidgeStretch] = []
+    /// Where the snow goes by, when that's less than all of it.
+    var snow: [Float]?
     let sky: RidgeSky
     let layout: MomentLayout
 
     var body: some View {
         Canvas { context, size in
-            let shape = RidgePicture.Shape(size: size, window: window, horizon: layout.horizon, rise: layout.rise)
+            let shape = RidgePicture.Shape(size: size, window: window, horizon: layout.horizon, rise: layout.rise, step: step)
             let ridge = shape.area(heights)
             context.fill(ridge, with: .color(sky.mountain))
             var inside = context
             inside.clip(to: ridge)
             inside.fill(ridge.offsetBy(dx: -size.width * 0.027, dy: layout.rise * 0.107), with: .color(sky.shade))
             for stretch in deep {
-                if let cap = shape.cap(heights, stretch, tooth: size.width * 0.0095) { inside.fill(cap, with: .color(.white.opacity(0.95))) }
+                if let cap = shape.cap(snow ?? heights, stretch, tooth: size.width * 0.0095) { inside.fill(cap, with: .color(.white.opacity(0.95))) }
             }
         }
         .accessibilityHidden(true)
@@ -109,6 +115,24 @@ struct MomentWater: View {
         .frame(height: layout.size.height - layout.horizon)
         .frame(maxHeight: .infinity, alignment: .bottom)
         .accessibilityHidden(true)
+    }
+}
+
+/// A few words in the picture. VoiceOver leaves them out: the sentences say the same.
+struct MomentLabel: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 17, weight: .semibold).monospacedDigit())
+            .fixedSize()
+            .accessibilityHidden(true)
+    }
+
+    static func width(_ text: String) -> CGFloat {
+        (text as NSString).size(withAttributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 17, weight: .semibold)]).width.rounded(.up)
     }
 }
 

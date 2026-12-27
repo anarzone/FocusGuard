@@ -69,7 +69,7 @@ struct LimitOverlayView: View {
     }
 
     private func content(now: Date) -> some View {
-        let status = message.limitStatus()
+        let status = message.stage.steady("limit", message.limitStatus)
         let calendar = Calendar.current
         let tomorrow = calendar.startOfDay(1, from: now)
         // The preset whose extra time this block carries; they're all different.
@@ -108,7 +108,7 @@ struct LimitOverlayView: View {
                         .buttonStyle(MomentButtonStyle(kind: .primary))
                         .keyboardShortcut(.cancelAction)
 
-                    if message.canStartSession() {
+                    if message.stage.steady("start", message.canStartSession) {
                         Button { message.onStartFocus(sessionMinutes) } label: {
                             Label {
                                 Text("Start \(sessionMinutes) minutes of focus")
@@ -145,6 +145,7 @@ struct LimitOverlayView: View {
                 .padding(.bottom, 26)
         }
         .background(MomentPalette.veil.ignoresSafeArea())
+        .disabled(message.stage.isLeaving)
     }
 
     /// The limit's ring, full once it has run out.

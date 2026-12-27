@@ -231,7 +231,7 @@ final class FlowAppStateTests: XCTestCase {
     // MARK: - The block screen
 
     /// While the block screen is up FocusGuard is in front. The streak goes
-    /// on behind it, for the screen's "Drifted 1:42", and stops once it's down.
+    /// on behind it, for the screen's "x.com 1:42", and stops once it's down.
     func testTheBlockScreenKeepsCountingTheDrift() throws {
         let engine = state.escalationEngine
         engine.strictMode = true
@@ -240,11 +240,12 @@ final class FlowAppStateTests: XCTestCase {
         tick(Rig.feed)
         XCTAssertTrue(blockScreenIsUp, "Strict blocks straight away")
         XCTAssertNotNil(engine.currentStreakStartedAt, "the drift is counted")
-        XCTAssertNotNil(state.blockContext()?.awaySince)
+        let left = try XCTUnwrap(state.blockContext()).left
 
         // The screen came up and activated the app.
         tick(Rig.focusGuard)
-        XCTAssertNotNil(state.blockContext()?.awaySince, "the drift goes on behind the block screen")
+        XCTAssertNotNil(engine.currentStreakStartedAt, "the drift goes on behind the block screen")
+        XCTAssertEqual(try XCTUnwrap(state.blockContext()).left.timeIntervalSince(left), 0, accuracy: 1)
         engine.resetForSessionEnd()
     }
 

@@ -283,11 +283,7 @@ struct BreakOverlayView: View {
     }
 
     private func label(_ text: String, _ layout: MomentLayout, x: CGFloat, y: CGFloat) -> some View {
-        Text(text)
-            .font(.system(size: 17, weight: .semibold).monospacedDigit())
-            .fixedSize()
-            .position(x: min(layout.size.width - 44, max(44, x)), y: y)
-            .accessibilityHidden(true)
+        MomentLabel(text).position(x: min(layout.size.width - 44, max(44, x)), y: y)
     }
 
     // MARK: - Words

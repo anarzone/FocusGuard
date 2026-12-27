@@ -1,9 +1,9 @@
 import AppKit
 import SwiftUI
 
-// Pieces shared by the full-screen moments: the block screen, the daily
-// limit screen and the break screen. They follow the system's light or dark
-// appearance.
+// Pieces shared by the full-screen moments: their window, their words, and
+// what the daily limit's screen is made of. They follow the system's light or
+// dark appearance.
 
 /// Colours the moments use on top of their blurred backdrop.
 enum MomentPalette {
@@ -33,7 +33,6 @@ enum MomentPalette {
     /// Secondary capsules and the inline confirm.
     static let quietFill = dynamic(light: .black.opacity(0.06), dark: .white.opacity(0.10))
     static let quietStroke = dynamic(light: .black.opacity(0.10), dark: .white.opacity(0.18))
-    static let keyCap = dynamic(light: .black.opacity(0.07), dark: .white.opacity(0.12))
 
     static func dynamic(light: Color, dark: Color) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
@@ -93,11 +92,11 @@ final class MomentWindow: NSWindow {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    /// Fades away over `seconds`. Clicks and keys go to what's under it from the start.
-    func leave(over seconds: TimeInterval = 0.25) {
+    /// Fades away over `seconds`, `delay` from now. Clicks go to what's under it from the start.
+    func leave(after delay: TimeInterval = 0, over seconds: TimeInterval = 0.25) {
         ignoresMouseEvents = true
         // The button that asked for it finishes first.
-        DispatchQueue.main.async { [self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + (Motion.isReduced ? 0 : delay)) { [self] in
             guard seconds > 0, !Motion.isReduced else { return gone() }
             NSAnimationContext.runAnimationGroup { context in
                 context.duration = seconds
@@ -259,26 +258,6 @@ struct MomentCountdownRing: View {
     }
 }
 
-/// "esc  back to Xcode" under the buttons.
-struct MomentKeyHint: View {
-    let key: String
-    let text: String
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Text(key)
-                .foregroundStyle(MomentPalette.pillLabel)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 1)
-                .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(MomentPalette.keyCap))
-            Text(text)
-        }
-        .font(.system(size: 12))
-        .foregroundStyle(MomentPalette.tertiaryText)
-        .accessibilityElement(children: .combine)
-    }
-}
-
 // MARK: - Place pill
 
 /// What you drifted to, or what ran out: its icon, its name, and an orange
@@ -340,91 +319,6 @@ struct MomentFooter: View {
         }
         .font(.system(size: 12))
         .foregroundStyle(Theme.secondaryText)
-        .lineLimit(1)
-    }
-}
-
-// MARK: - Session ring
-
-/// The live session ring: focus, drift and other arcs with small gaps
-/// between them, and a white knob at "now" ringed in what you're doing.
-struct MomentRing<Center: View>: View {
-    let timeline: SessionTimeline
-    /// 0...1 through the timeline.
-    let progress: Double
-    var size: CGFloat = 236
-    var lineWidth: CGFloat = 15
-    @ViewBuilder var center: () -> Center
-
-    var body: some View {
-        let segments = timeline.ringSegments(progress: progress)
-        let knobKind = timeline.cells.lazy.compactMap { cell -> SessionTimeline.Kind? in
-            if case .now(let classification) = cell { return SessionTimeline.Kind(classification) }
-            return nil
-        }.first
-        let lineWidth = lineWidth
-
-        ZStack {
-            Canvas { context, canvasSize in
-                let radius = min(canvasSize.width, canvasSize.height) / 2 - lineWidth * 1.2
-                let c = CGPoint(x: canvasSize.width / 2, y: canvasSize.height / 2)
-
-                var track = Path()
-                track.addArc(center: c, radius: radius, startAngle: .degrees(0), endAngle: .degrees(360), clockwise: false)
-                context.stroke(track, with: .color(MomentPalette.ringTrack), lineWidth: lineWidth)
-
-                for segment in segments {
-                    var arc = Path()
-                    arc.addArc(center: c, radius: radius, startAngle: .degrees(segment.start - 90),
-                               endAngle: .degrees(segment.end - 90), clockwise: false)
-                    context.stroke(arc, with: .color(Self.color(segment.kind)),
-                                   style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
-                }
-
-                let angle = Angle.degrees(progress * 360 - 90).radians
-                let p = CGPoint(x: c.x + radius * cos(angle), y: c.y + radius * sin(angle))
-                let knobRadius = lineWidth * 0.66
-                let knob = Path(ellipseIn: CGRect(x: p.x - knobRadius, y: p.y - knobRadius,
-                                                  width: knobRadius * 2, height: knobRadius * 2))
-                context.fill(knob, with: .color(.white))
-                context.stroke(knob, with: .color(knobKind.map(Self.color) ?? Theme.neutral), lineWidth: lineWidth * 0.23)
-            }
-            center()
-        }
-        .frame(width: size, height: size)
-    }
-
-    static func color(_ kind: SessionTimeline.Kind) -> Color {
-        switch kind {
-        case .focus: return Theme.focus
-        case .drift: return Theme.distraction
-        case .other: return Theme.other
-        }
-    }
-}
-
-/// "● Focused 27 min  ● Drifted 2 min  ● Other 2 min" under a ring. Drift
-/// and other only show once there's a minute of them.
-struct MomentLegend: View {
-    let focused: Int
-    let drifted: Int
-    let other: Int
-
-    var body: some View {
-        HStack(spacing: 18) {
-            entry(Theme.focus, String(localized: "Focused \(focused) min", comment: "Compact minutes"))
-            if drifted > 0 { entry(Theme.distraction, String(localized: "Drifted \(drifted) min", comment: "Compact minutes")) }
-            if other > 0 { entry(Theme.other, String(localized: "Other \(other) min", comment: "Compact minutes: time that was neither focus nor drift")) }
-        }
-        .font(.system(size: 13))
-        .foregroundStyle(Theme.primaryText)
-    }
-
-    private func entry(_ color: Color, _ text: String) -> some View {
-        HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 8, height: 8)
-            Text(text)
-        }
         .lineLimit(1)
     }
 }

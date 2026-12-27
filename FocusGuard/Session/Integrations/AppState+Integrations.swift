@@ -29,7 +29,7 @@ extension AppState {
     /// it, and the session goes on the calendar unless the user's own event
     /// started it.
     func integrationsSessionStarted(_ session: Session?) {
-        guard let session else { return }
+        guard let session, !UITestMode.isOn else { return }
         Task {
             // Calendar auto-start notes its session once starting returns,
             // which is before this runs.

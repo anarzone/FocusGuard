@@ -4,8 +4,7 @@ import SwiftUI
 /// Owns one borderless window per `NSScreen`. When `present(...)` is
 /// called, all windows are brought up at `.screenSaver` level (above
 /// the normal app layer but below the Dock alert level), filling each
-/// screen edge-to-edge and joining all Spaces. Each window blurs what's
-/// behind it, in the system's light or dark appearance.
+/// screen edge-to-edge and joining all Spaces.
 ///
 /// A drift block has these ways out, each distinct: back to work (no pass),
 /// "it's for work" (an exception for this site for the rest of the session),
@@ -79,14 +78,28 @@ protocol BlockOverlayPresenting: AnyObject {
 
 @MainActor
 class BlockOverlayController: BlockOverlayPresenting {
-    private var windows: [MomentWindow] = []
     private(set) var current: BlockRequest?
+    /// Puts the screen up on every display and returns how to take it down. Tests put nothing up.
+    private let show: (OverlayMessage) -> ((Exit) -> Void)?
+    private var takeDown: ((Exit) -> Void)?
+    private weak var stage: BlockStage?
+
+    enum Exit {
+        /// Back to work: the session's climb goes on to the top first. What's
+        /// under the screen has the keys and clicks by then.
+        case back
+        case other
+    }
+
+    init(show: @escaping (OverlayMessage) -> ((Exit) -> Void)? = BlockOverlayController.cover) { self.show = show }
+
     var isPresenting: Bool { current != nil }
 
     var onOverride: (() -> Void)?
     var onExtraTime: ((UUID) -> Void)?
     /// Live session details for the screen; set by AppState.
-    var contextProvider: (() -> BlockContext?)?
+    /// The date is when they left, once the screen knows it.
+    var contextProvider: ((Date?) -> BlockContext?)?
     /// Name of the app "Back to …" returns to, if known; set by AppState.
     var backToAppProvider: (() -> String?)?
     /// Switch back to the last focused app; set by AppState.
@@ -107,7 +120,9 @@ class BlockOverlayController: BlockOverlayPresenting {
     var limitStatusProvider: ((UUID) -> LimitStatus?)?
     /// The usual session length, for "Start 50 minutes of focus"; set by AppState.
     var sessionMinutesProvider: (() -> Int)?
-    /// "End the session early…", once confirmed (Strict); set by AppState.
+    /// The day before this session, for the hills behind it; set by AppState.
+    var hillsProvider: (() async -> [Float]?)?
+    /// "End early", once confirmed (Strict); set by AppState.
     var onEndSession: (() -> Void)?
     /// "Start 50 minutes of focus" on a daily limit; set by AppState.
     var onStartFocus: ((Int) -> Void)?
@@ -116,13 +131,23 @@ class BlockOverlayController: BlockOverlayPresenting {
 
     func present(_ request: BlockRequest) {
         guard !isPresenting else { return }
-        current = request
 
+        let stage = BlockStage()
+        /// A way out: the screen goes first, then `act`. Only one is ever
+        /// taken: the screen still has the keys while it fades.
+        func way(_ exit: Exit = .other, _ act: @escaping (BlockOverlayController) -> Void) -> () -> Void {
+            { [weak self] in
+                guard let self, !stage.isLeaving else { return }
+                dismiss(exit)
+                act(self)
+            }
+        }
         let message = OverlayMessage(
             request: request,
+            stage: stage,
             shownAt: .now,
             motivational: MotivationalMessages.random(),
-            context: { [weak self] in self?.contextProvider?() },
+            context: { [weak self] left in self?.contextProvider?(left) },
             backToAppName: { [weak self] in self?.backToAppProvider?() },
             isTabPaused: { [weak self] in self?.tabPausedProvider?() ?? false },
             canStartSession: { [weak self] in self?.canStartSessionProvider?() ?? false },
@@ -131,96 +156,98 @@ class BlockOverlayController: BlockOverlayPresenting {
                 return self?.limitStatusProvider?(limit.limitID)
             },
             sessionMinutes: { [weak self] in self?.sessionMinutesProvider?() ?? 50 },
-            onOverride: { [weak self] in
-                self?.dismiss()
-                self?.onOverride?()
-                self?.onLetThrough?()
+            onOverride: way {
+                $0.onOverride?()
+                $0.onLetThrough?()
             },
-            onBackToWork: { [weak self] in
-                self?.dismiss()
-                self?.onBackToWork?()
+            onBackToWork: way(.back) { $0.onBackToWork?() },
+            onAllowForSession: way {
+                $0.onAllowForSession?()
+                $0.onLetThrough?()
             },
-            onAllowForSession: { [weak self] in
-                self?.dismiss()
-                self?.onAllowForSession?()
-                self?.onLetThrough?()
-            },
-            onExtraTime: { [weak self] in
+            onExtraTime: way {
                 guard case .dailyLimit(let limit) = request.reason else { return }
-                self?.dismiss()
-                self?.onExtraTime?(limit.limitID)
-                self?.onLetThrough?()
+                $0.onExtraTime?(limit.limitID)
+                $0.onLetThrough?()
             },
-            onEndSession: { [weak self] in
-                self?.dismiss()
-                self?.onEndSession?()
-            },
-            onStartFocus: { [weak self] minutes in
-                self?.dismiss()
-                self?.onStartFocus?(minutes)
-            },
-            onEditLimits: { [weak self] in
-                self?.dismiss()
-                self?.onEditLimits?()
-            }
+            onEndSession: way { $0.onEndSession?() },
+            onStartFocus: { minutes in way { $0.onStartFocus?(minutes) }() },
+            onEditLimits: way { $0.onEditLimits?() }
         )
-
-        for frame in MomentWindow.quietFrame.map({ [$0] }) ?? NSScreen.screens.map(\.frame) { windows.append(makeWindow(over: frame, content: message)) }
-        // The main screen's copy takes the keys, so esc and return work there.
-        let main = windows.first { $0.screen == NSScreen.main } ?? windows.first
-        for window in windows where window !== main { window.comeUp(takesKeys: false) }
-        main?.comeUp()
-        onPresent?(request)
-    }
-
-    /// Takes the screen down. Doesn't grant a pass: only the "Let me
-    /// through" button does that, via `onOverride`.
-    func dismiss() {
-        guard isPresenting else { return }
-        let closing = windows
-        windows.removeAll()
-        current = nil
-        // Let the button action that triggered this finish unwinding first.
-        DispatchQueue.main.async {
-            for window in closing {
-                window.orderOut(nil)
-                window.close()
+        guard let shown = show(message) else { return }
+        current = request
+        self.stage = stage
+        takeDown = { exit in
+            stage.isLeaving = true
+            if case .drift = request.reason, exit == .back {
+                stage.isGoingBack = true
+                shown(.back)
+            } else {
+                shown(.other)
             }
+        }
+        onPresent?(request)
+        guard case .drift = request.reason else { return }
+        Task { [weak self] in
+            if let hills = await self?.hillsProvider?(), !stage.isLeaving { stage.hills = hills }
         }
     }
 
-    // MARK: - Window factory
+    /// Takes the screen down. Doesn't grant a pass: only the "2 minutes on …"
+    /// button does that, via `onOverride`.
+    func dismiss() { dismiss(.other) }
 
-    private func makeWindow(over frame: NSRect, content: OverlayMessage) -> MomentWindow {
+    private func dismiss(_ exit: Exit) {
+        guard isPresenting else { return }
+        current = nil
+        takeDown?(exit)
+        takeDown = nil
+    }
+
+    /// For a test copy: the screen in a state it takes a click to get to.
+    func rehearse(asks: Bool, goesBackAfter delay: Duration?) {
+        guard UITestMode.isOn else { return }
+        stage?.isConfirming = asks
+        guard let delay else { return }
+        Task {
+            try? await Task.sleep(for: delay)
+            dismiss(.back)
+        }
+    }
+
+    // MARK: - Windows
+
+    static func cover(_ message: OverlayMessage) -> ((Exit) -> Void)? {
+        let windows = (MomentWindow.quietFrame.map { [$0] } ?? NSScreen.screens.map(\.frame)).map { window(over: $0, message) }
+        // The main screen's copy takes the keys, so esc and return work there.
+        guard let main = windows.first(where: { $0.screen == NSScreen.main }) ?? windows.first else { return nil }
+        for window in windows where window !== main { window.comeUp(takesKeys: false) }
+        main.comeUp()
+        return { exit in
+            for window in windows { window.leave(after: exit == .back ? BlockOverlayView.climbs : 0, over: exit == .back ? 0.45 : 0.25) }
+        }
+    }
+
+    private static func window(over frame: NSRect, _ message: OverlayMessage) -> MomentWindow {
         let window = MomentWindow(covering: frame, level: .screenSaver, behavior: [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary])
-
-        // Blur whatever was on screen, then the SwiftUI content on top.
-        let blur = NSVisualEffectView(frame: NSRect(origin: .zero, size: frame.size))
-        blur.material = .fullScreenUI
-        blur.blendingMode = .behindWindow
-        blur.state = .active
-        blur.autoresizingMask = [.width, .height]
-
-        let host = NSHostingView(rootView: BlockScreen(message: content))
-        host.frame = blur.bounds
-        host.autoresizingMask = [.width, .height]
-        blur.addSubview(host)
-
-        window.contentView = blur
+        switch message.request.reason {
+        case .drift(let policy):
+            window.contentView = MomentHost(rootView: BlockOverlayView(message: message, policy: policy))
+        case .dailyLimit(let limit):
+            // Blur whatever was on screen, then the SwiftUI content on top.
+            let blur = NSVisualEffectView(frame: NSRect(origin: .zero, size: frame.size))
+            blur.material = .fullScreenUI
+            blur.blendingMode = .behindWindow
+            blur.state = .active
+            blur.autoresizingMask = [.width, .height]
+            let host = MomentHost(rootView: LimitOverlayView(message: message, limit: limit))
+            host.frame = blur.bounds
+            host.autoresizingMask = [.width, .height]
+            blur.addSubview(host)
+            window.contentView = blur
+        }
         window.setFrame(frame, display: true)
         return window
-    }
-}
-
-/// The block screen for a drift, or the daily-limit screen.
-private struct BlockScreen: View {
-    let message: OverlayMessage
-
-    var body: some View {
-        switch message.request.reason {
-        case .drift(let policy):       BlockOverlayView(message: message, policy: policy)
-        case .dailyLimit(let limit):   LimitOverlayView(message: message, limit: limit)
-        }
     }
 }
 
@@ -228,10 +255,11 @@ private struct BlockScreen: View {
 
 struct OverlayMessage {
     let request: BlockRequest
+    let stage: BlockStage
     /// When the screen came up; every button's wait counts from it.
     let shownAt: Date
     let motivational: String
-    let context: () -> BlockContext?
+    let context: (Date?) -> BlockContext?
     let backToAppName: () -> String?
     let isTabPaused: () -> Bool
     let canStartSession: () -> Bool
