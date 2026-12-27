@@ -3,7 +3,7 @@ import XCTest
 
 /// Clicks the menu's panel from setting a length to the break, with real
 /// mouse events, in a window of its own (`UITestMode.opensMenu`).
-final class MenuClickTests: XCTestCase {
+final class MenuClickTests: ClickTestCase {
     private var app: XCUIApplication!
     private var window: XCUIElement { app.windows["Menu"] }
 
@@ -22,7 +22,7 @@ final class MenuClickTests: XCTestCase {
 
     private func click(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 6), "\(element) is missing", file: file, line: line)
-        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        press(element)
     }
 
     private func waitForText(_ words: String, _ message: String, file: StaticString = #filePath, line: UInt = #line) {

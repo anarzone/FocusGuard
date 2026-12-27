@@ -9,7 +9,7 @@ import XCTest
 ///
 /// The app runs in UITestMode: its own in-memory store with sample data,
 /// opened straight into the window, beside any real FocusGuard.
-final class WindowClickTests: XCTestCase {
+final class WindowClickTests: ClickTestCase {
     private var app: XCUIApplication!
     private var window: XCUIElement { app.windows["FocusGuard"] }
 
@@ -54,7 +54,7 @@ final class WindowClickTests: XCTestCase {
         let screenWidth = NSScreen.main?.frame.width ?? .greatestFiniteMagnitude
         try XCTSkipIf(element.frame.maxX > screenWidth,
                       "\(element.label) is past the edge of this \(Int(screenWidth))-point screen")
-        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        press(element)
     }
 
     private func waitFor(_ element: XCUIElement, _ message: String) {

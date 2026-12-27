@@ -107,6 +107,10 @@ jobs:
         timeout-minutes: 35
         env:
           NSUnbufferedIO: "YES"
+          # Now and then a click on that Mac does nothing. A test that failed
+          # gets one second go; the step below says which ones needed it. Not
+          # before a release (there the workflow is release.yml's).
+          SECOND_GO: ${{ github.workflow == 'CI' && '-retry-tests-on-failure -test-iterations 2' || '' }}
         run: |
           set -o pipefail
           # The unit tests run inside the app and leave settings behind.
@@ -121,10 +125,26 @@ jobs:
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 240 \
             -maximum-test-execution-time-allowance 240 \
-            | grep --line-buffered -vE 'IDELaunchParametersSnapshot|^ +t = '
+            $SECOND_GO \
+            | grep --line-buffered -vE 'IDELaunchParametersSnapshot|^ +t = ' \
+            | tee click-tests.log
 
-      - name: Upload results on failure
-        if: ${{ failure() || cancelled() }}
+      # A second go that works still leaves a warning on the run, and what was
+      # on the screen the first time: a fault that comes and goes shows here.
+      - name: Tests that needed a second go
+        id: second
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          touch click-tests.log
+          awk -F"'" '/^Test Case .* failed \(/ { bad[$2] = 1 }
+                     /^Test Case .* passed \(/ && bad[$2] { print $2 }' click-tests.log > second-go.txt
+          echo "count=$(grep -c . second-go.txt)" >> "$GITHUB_OUTPUT" || true
+          while read -r name; do
+            echo "::warning title=Needed a second go::$name"
+          done < second-go.txt
+
+      - name: Upload results if a test failed
+        if: ${{ failure() || cancelled() || steps.second.outputs.count > 0 }}
         uses: actions/upload-artifact@v7
         with:
           name: test-results

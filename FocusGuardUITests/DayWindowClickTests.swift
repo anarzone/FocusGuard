@@ -3,7 +3,7 @@ import XCTest
 
 /// Clicks the new window: a day back and forth, the week, the question, an
 /// earlier page and back, and a session from start to end.
-final class DayWindowClickTests: XCTestCase {
+final class DayWindowClickTests: ClickTestCase {
     private var app: XCUIApplication!
     private var window: XCUIElement { app.windows["FocusGuard"] }
 
@@ -27,7 +27,7 @@ final class DayWindowClickTests: XCTestCase {
         XCTAssertTrue(element.waitForExistence(timeout: 8), "\(element) is missing", file: file, line: line)
         let screen = NSScreen.main?.frame.width ?? .greatestFiniteMagnitude
         try XCTSkipIf(element.frame.midX > screen, "\(element.label) is past the edge of this \(Int(screen))-point screen")
-        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        press(element)
     }
 
     private func waitForText(_ words: String, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
