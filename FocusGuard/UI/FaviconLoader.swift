@@ -18,24 +18,29 @@ final class FaviconLoader: ObservableObject {
     static let shared = FaviconLoader()
 
     @Published private(set) var images: [String: NSImage] = [:]
+    /// Read from disk when a view first asks. Not published: that would change
+    /// what views watch in the middle of drawing them.
+    private var saved: [String: NSImage] = [:]
     private var inFlight: Set<String> = []
     /// Hosts with no icon to be found, this launch.
     private var missing: Set<String> = []
 
-    private lazy var cacheDir: URL = {
-        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first!
-        let dir = base.appendingPathComponent("favicons", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir
-    }()
+    private let cacheDir: URL
+
+    /// Tests keep their icons in a folder of their own.
+    init(cacheDir: URL? = nil) {
+        self.cacheDir = cacheDir ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("favicons", isDirectory: true)
+        try? FileManager.default.createDirectory(at: self.cacheDir, withIntermediateDirectories: true)
+    }
 
     /// Returns a cached image right away if available, or kicks off a fetch
     /// and returns nil. SwiftUI views observe `images` and re-render once it
     /// arrives.
     func image(for host: String) -> NSImage? {
-        if let cached = images[host] { return cached }
+        if let cached = images[host] ?? saved[host] { return cached }
         if let disk = loadFromDisk(host: host) {
-            images[host] = disk
+            saved[host] = disk
             return disk
         }
         fetchIfNeeded(host: host)
