@@ -12,6 +12,7 @@ extension AppState {
         }
         blockOverlay.limitStatusProvider = { [weak self] id in self?.limits.status(for: id) }
         blockOverlay.sessionMinutesProvider = { Self.usualSessionMinutes }
+        blockOverlay.hillsProvider = { [weak self] in await self?.hillsBeforeSession() }
         blockOverlay.onEndSession = { [weak self] in self?.sessionManager.stopSession() }
         blockOverlay.onStartFocus = { [weak self] minutes in self?.startFocusFromLimit(minutes: minutes) }
         blockOverlay.onEditLimits = {
@@ -34,6 +35,17 @@ extension AppState {
         guard sessionManager.currentSession == nil, !breakManager.isOnBreak else { return }
         sessionManager.startSession(plannedDurationMinutes: minutes)
         backToWork()
+    }
+
+    /// The day's mountains up to the session, from its first work on, for the
+    /// hills behind the block screen. Nil without an hour of day before it.
+    func hillsBeforeSession(now: Date = .now) async -> [Float]? {
+        guard let start = sessionManager.currentSession?.startedAt else { return nil }
+        let report = await readDay(now: now)
+        guard let first = report.today.stretches.first?.start else { return nil }
+        let from = max(0, Int(first / 60) - 20), to = min(report.today.trace.heights.count, Int(start.timeIntervalSince(report.start) / 60))
+        guard to - from >= 60 else { return nil }
+        return RidgeTrace.smoothed(Array(report.today.trace.heights[from..<to]), by: 8)
     }
 
     private func wireBreakScreen() {

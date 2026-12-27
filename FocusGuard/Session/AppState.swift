@@ -242,7 +242,8 @@ final class AppState {
             if FeatureFlags.music { self.music.sessionEnded() }
             self.recap = SessionRecap(session: session, bestZoneToday: self.bestZoneToday(fresh: true))
             self.debriefs.sessionEnded(session)
-            Task { await self.integrations.sessionEnded(session) }
+            // A test copy shares the real app's settings, and its calendar with them.
+            if !UITestMode.isOn { Task { await self.integrations.sessionEnded(session) } }
             self.presentSessionComplete(for: session)
             self.island?.notePause()
         }
@@ -263,7 +264,7 @@ final class AppState {
         self.calendarAutostart.isOnBreak = { [weak breaks] in breaks?.isOnBreak ?? false }
 
         // The block screen reads the live session and acts on it.
-        blockOverlay.contextProvider = { [weak self] in self?.blockContext() }
+        blockOverlay.contextProvider = { [weak self] in self?.blockContext(left: $0) }
         blockOverlay.backToAppProvider = { [weak self] in self?.backToAppName() }
         classifier.isBlockListLocked = { [weak self] in self?.isStrictLocked ?? false }
         smartCategories.attach(tracker: tracker)
@@ -607,11 +608,11 @@ final class AppState {
     }
 
     /// Public so menu-bar/popover code can also start a break manually later.
-    func startBreak(durationMinutes: Int) {
+    func startBreak(durationMinutes: Int, startedAt: Date = .now) {
         recap = nil
         // The last break's card: this one ends with its own.
         island?.remove(key: "breakOver")
-        breakManager.startBreak(durationMinutes: durationMinutes)
+        breakManager.startBreak(durationMinutes: durationMinutes, startedAt: startedAt)
         breakOverlay.present(breakManager: breakManager)
     }
 

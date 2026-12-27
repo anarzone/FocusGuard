@@ -48,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if UserDefaults.standard.bool(forKey: "FocusGuardUITestDark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
             UITestMode.enterPhase(appState)
             if UITestMode.opensMenu { openMenuWindow() } else { openMainWindow(tab: .home) }
+            UITestMode.enterMoment(appState)
             return
         }
         AppAppearance.applyStored()

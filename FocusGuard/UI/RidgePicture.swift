@@ -140,6 +140,8 @@ struct RidgePicture: View, Animatable {
         let horizon: CGFloat
         /// A mountain of height 1.
         let rise: CGFloat
+        /// What one height stands for.
+        var step: TimeInterval = 60
         private var depth: CGFloat { (size.height - horizon) * 0.8 }
 
         func x(_ seconds: TimeInterval) -> CGFloat {
@@ -148,9 +150,9 @@ struct RidgePicture: View, Animatable {
         }
 
         private func y(_ height: Float) -> CGFloat { horizon - CGFloat(height) * rise }
-        private func point(_ minute: Int, _ height: Float) -> CGPoint { CGPoint(x: x(Double(minute) * 60), y: y(height)) }
+        private func point(_ index: Int, _ height: Float) -> CGPoint { CGPoint(x: x(Double(index) * step), y: y(height)) }
 
-        /// - Parameter first: the minute the first value is for.
+        /// - Parameter first: the step the first value is for.
         func area(_ heights: [Float], from first: Int = 0) -> Path {
             Path { path in
                 guard let last = heights.indices.last else { return }
@@ -164,10 +166,10 @@ struct RidgePicture: View, Animatable {
         /// The white top of a stretch: its peak, with a jagged edge below.
         /// - Parameter points: how wide half a tooth is.
         func cap(_ heights: [Float], _ stretch: RidgeStretch, tooth points: CGFloat = 4) -> Path? {
-            let from = max(0, Int(stretch.start / 60)), to = min(heights.count - 1, Int((stretch.end / 60).rounded(.up)) + 8)
+            let from = max(0, Int(stretch.start / step)), to = min(heights.count - 1, Int((stretch.end / step).rounded(.up)) + Int(480 / step))
             guard from < to, let peak = (from...to).max(by: { heights[$0] < heights[$1] }) else { return nil }
             // Points of a tooth, so it looks the same at any width.
-            let tooth = max(1, Int((points / max(0.01, x(60) - x(0))).rounded())), low = heights[peak] - 0.15
+            let tooth = max(1, Int((points / max(0.01, x(step) - x(0))).rounded())), low = heights[peak] - 0.15
             var left = peak, right = peak
             while left > from, heights[left - 1] > low { left -= 1 }
             while right < to, heights[right + 1] > low { right += 1 }
@@ -179,6 +181,15 @@ struct RidgePicture: View, Animatable {
                     path.addLine(to: point(minute, min(heights[minute], low + (index.isMultiple(of: 2) ? -0.01 : 0.055))))
                 }
                 path.closeSubpath()
+            }
+        }
+
+        /// Only the top edge.
+        func edge(_ heights: [Float], from first: Int = 0) -> Path {
+            Path { path in
+                for (index, height) in heights.enumerated() {
+                    if index == 0 { path.move(to: point(first, height)) } else { path.addLine(to: point(first + index, height)) }
+                }
             }
         }
 

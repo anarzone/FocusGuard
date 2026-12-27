@@ -49,6 +49,21 @@ enum RidgeReader {
     }
 }
 
+extension RidgeInput {
+    /// One session's own events, as pieces from its start, none overlapping.
+    static func pieces(_ events: [ActivityEvent], from start: Date) -> [Piece] {
+        var last: TimeInterval = 0
+        return events.map { (from: $0.startedAt.timeIntervalSince(start), to: $0.endedAt.timeIntervalSince(start), kind: $0.classification ?? .neutral) }
+            .sorted { $0.from < $1.from }
+            .compactMap { event in
+                let from = max(last, event.from)
+                guard event.to > from else { return nil }
+                last = event.to
+                return Piece(start: from, end: event.to, kind: event.kind == .focus ? .work : event.kind == .distraction ? .distraction : .neutral, key: "")
+            }
+    }
+}
+
 /// Everything the day's screens go by.
 struct RidgeReport: Equatable, Sendable {
     let known: RidgeKnown

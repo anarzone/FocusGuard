@@ -1,48 +1,9 @@
 import XCTest
 @testable import FocusGuard
 
-/// The full-screen moments' words and waits: the block screen, the
-/// daily-limit screen and the break screen.
+/// The full-screen moments' waits, and the daily-limit screen's words.
 final class MomentsTests: XCTestCase {
     private let ends = Date(timeIntervalSince1970: 1_792_840_000)
-
-    private func copy(_ preset: DriftResponse, endsAt: Date? = nil, paused: Bool = true) -> BlockCopy {
-        BlockCopy(place: "x.com", preset: preset, sessionLabel: "Evening focus", endsAt: endsAt, tabPaused: paused)
-    }
-
-    // MARK: - Block screen
-
-    func test_headline_namesTheSession() {
-        XCTAssertEqual(copy(.standard).headline, "Let's get back to Evening focus.")
-    }
-
-    func test_subtitle_promisesTheSiteBack_whenPassesExist() {
-        let time = MomentText.time(ends)
-        XCTAssertEqual(copy(.standard, endsAt: ends).subtitle, "x.com will still be there when the session ends at \(time).")
-        XCTAssertEqual(copy(.gentle).subtitle, "x.com will still be there when the session ends.")
-    }
-
-    func test_subtitle_inStrict_saysThereAreNoPasses() {
-        let time = MomentText.time(ends)
-        XCTAssertEqual(copy(.strict, endsAt: ends).subtitle,
-                       "Strict is on, so there are no passes this session. x.com is back at \(time).")
-        XCTAssertEqual(copy(.strict).subtitle, "Strict is on, so there are no passes this session. x.com is back when it ends.")
-    }
-
-    func test_footer_namesThePreset() {
-        let time = MomentText.time(ends)
-        XCTAssertEqual(copy(.standard, endsAt: ends).footer, "Standard · the x.com tab stays paused until \(time)")
-        XCTAssertEqual(copy(.gentle).footer, "Gentle · the x.com tab stays paused until the session ends")
-        XCTAssertEqual(copy(.standard, paused: false).footer, "Standard · a pass lasts 2 minutes and counts as drift")
-        XCTAssertEqual(copy(.strict, endsAt: ends).footer, "Strict · presets can change between sessions, not during one")
-    }
-
-    func test_timeAway() {
-        XCTAssertEqual(BlockCopy.away(nil), "Drifted just now")
-        XCTAssertEqual(BlockCopy.away(4), "Drifted just now")
-        XCTAssertEqual(BlockCopy.away(102), "Drifted 1:42")
-        XCTAssertEqual(BlockCopy.away(605), "Drifted 10:05")
-    }
 
     func test_waits_countFromWhenTheScreenCameUp() {
         let shown = Date(timeIntervalSince1970: 1_000)

@@ -39,22 +39,27 @@ struct RidgeTrace: Equatable, Sendable {
     /// more than one when several ran at once. Empty for no project.
     var tools: [String: [Float]] = [:]
 
+    /// The way up and down through `pieces`, one value each `step` until `end`.
+    static func heights(_ pieces: [RidgeDay.Priced], until end: TimeInterval, step: TimeInterval = 60) -> [Float] {
+        var height = 0.0, index = 0
+        return (0..<max(0, Int((end / step).rounded(.up)))).map { count in
+            let middle = (Double(count) + 0.5) * step
+            while index < pieces.count, pieces[index].end <= middle { index += 1 }
+            let piece = index < pieces.count && pieces[index].start <= middle ? pieces[index] : nil
+            switch piece?.kind {
+            case .work:    height = 1 - (1 - height) * exp(-step / climb)
+            case .waiting: break
+            default:       height *= exp(-min(step, piece?.seconds ?? step) / slide)
+            }
+            return Float(height)
+        }
+    }
+
     /// - Parameter until: now, for a day that isn't over.
     static func make(_ pieces: [RidgeDay.Priced], runs: [RidgeInput.Run], until: TimeInterval?) -> RidgeTrace {
         var trace = RidgeTrace()
         let end = until ?? (pieces.last.map { $0.end + tail } ?? 0)
-        var height = 0.0, index = 0
-        for minute in 0..<max(0, Int((end / 60).rounded(.up))) {
-            let middle = (Double(minute) + 0.5) * 60
-            while index < pieces.count, pieces[index].end <= middle { index += 1 }
-            let piece = index < pieces.count && pieces[index].start <= middle ? pieces[index] : nil
-            switch piece?.kind {
-            case .work:    height = 1 - (1 - height) * exp(-60 / climb)
-            case .waiting: break
-            default:       height *= exp(-min(60, piece?.seconds ?? 60) / slide)
-            }
-            trace.heights.append(Float(height))
-        }
+        trace.heights = heights(pieces, until: end)
         for piece in pieces where piece.seconds > RidgeRules.grace * 0.9 {
             if piece.kind == .away(.distraction) { trace.away.append(Span(start: piece.start, end: piece.end)) }
             if piece.kind == .away(.call) { trace.calls.append(Span(start: piece.start, end: piece.end)) }
@@ -88,9 +93,15 @@ struct RidgeTrace: Equatable, Sendable {
 
     /// What starting now would add: a climb of `minutes`, then the slope down.
     static func preview(from height: Float, minutes: Int) -> [Float] {
+        ahead(from: height, length: TimeInterval(minutes * 60))
+    }
+
+    /// A climb of `length` from `height`, then the slope down, one value each `step`.
+    static func ahead(from height: Float, length: TimeInterval, step: TimeInterval = 60) -> [Float] {
         var height = Double(height)
-        return (0..<minutes + Int(tail / 60)).map { minute in
-            height = minute < minutes ? 1 - (1 - height) * exp(-60 / climb) : height * exp(-60 / slide)
+        let climbing = Int((length / step).rounded())
+        return (0..<climbing + Int(tail / step)).map { count in
+            height = count < climbing ? 1 - (1 - height) * exp(-step / climb) : height * exp(-step / slide)
             return Float(height)
         }
     }

@@ -267,26 +267,77 @@ enum UITestMode {
     }
 
     /// What the copy is in the middle of (`-FocusGuardUITestPhase session`,
-    /// `recap`, `break` or `breakOver`), so each can be looked at without a
-    /// click. `-FocusGuardUITestInto 0.6`: that share of a break is gone.
+    /// `recap`, `break`, `breakOver` or `block`), so each can be looked at
+    /// without a click. `-FocusGuardUITestInto 0.6`: that share of a break is gone.
     @MainActor
     static func enterPhase(_ state: AppState, now: Date = .now) {
-        let phase = UserDefaults.standard.string(forKey: "FocusGuardUITestPhase")
-        switch phase {
+        switch UserDefaults.standard.string(forKey: "FocusGuardUITestPhase") {
         case "session":
             state.sessionManager.startSession(plannedDurationMinutes: 45, startedAt: now.addingTimeInterval(-14 * 60))
         case "recap":
             state.sessionManager.startSession(plannedDurationMinutes: 45, startedAt: now.addingTimeInterval(-31 * 60))
             state.sessionManager.stopSession()
+        default: break
+        }
+    }
+
+    /// The phases with a screen of their own, once the window is there: they
+    /// come up over it and take the keys.
+    @MainActor
+    static func enterMoment(_ state: AppState, now: Date = .now) {
+        let phase = UserDefaults.standard.string(forKey: "FocusGuardUITestPhase")
+        switch phase {
         case "break", "breakOver":
             let isOver = phase == "breakOver", into = isOver ? 1 : min(0.99, max(0, UserDefaults.standard.double(forKey: "FocusGuardUITestInto")))
             state.sessionManager.startSession(plannedDurationMinutes: 45, startedAt: now.addingTimeInterval(-45 * 60))
             state.sessionManager.stopSession()
-            state.breakManager.startBreak(durationMinutes: 5, startedAt: now.addingTimeInterval(-300 * into))
-            state.breakOverlay.present(breakManager: state.breakManager)
+            state.startBreak(durationMinutes: 5, startedAt: now.addingTimeInterval(-300 * into))
             if isOver { state.breakManager.checkExpiration(now: now) }
+        case "block": enterBlock(state, now: now)
         default: break
         }
+    }
+
+    /// Off to x.com in the middle of a session, with the block screen up.
+    /// `-FocusGuardUITestBlock 27/45`: minutes at work and planned (`27/0`: no
+    /// end, `10+12/45`: with x.com for 4 minutes in between).
+    /// `-FocusGuardUITestPreset gentle|standard|strict`, `-FocusGuardUITestBack
+    /// YES`: goes back to work by itself after 3 seconds, `-FocusGuardUITestAsk
+    /// YES`: asks whether to end the session.
+    @MainActor
+    private static func enterBlock(_ state: AppState, now: Date) {
+        let asked = UserDefaults.standard, parts = (asked.string(forKey: "FocusGuardUITestBlock") ?? "27/45").split(separator: "/")
+        let stretches = (parts.first ?? "27").split(separator: "+").compactMap { Double($0) }, planned = parts.last.flatMap { Int($0) } ?? 45
+        let preset = DriftResponse(rawValue: asked.string(forKey: "FocusGuardUITestPreset") ?? "") ?? .standard, context = state.container.mainContext
+        // By now they've been away 1:42, or as long as the preset lets it go.
+        let left = now.addingTimeInterval(-TimeInterval(max(102, preset.values.block + 12))), start = left.addingTimeInterval(-60 * (stretches.reduce(0, +) + 4 * Double(stretches.count - 1)))
+        state.sessionManager.startSession(plannedDurationMinutes: planned > 0 ? planned : nil, startedAt: start)
+        state.sessionManager.currentSession?.label = asked.string(forKey: "FocusGuardUITestName") ?? "Storefront"
+        var at = start
+        for (index, minutes) in stretches.enumerated() {
+            for (length, name, kind) in [(minutes, "Xcode", Classification.focus), (index < stretches.count - 1 ? 4 : 0, "Safari", .distraction)] where length > 0 {
+                let event = ActivityEvent(startedAt: at, endedAt: at.addingTimeInterval(length * 60), bundleIdentifier: "com.example.\(name)", appName: name,
+                                          session: state.sessionManager.currentSession)
+                event.classification = kind
+                context.insert(event)
+                at = event.endedAt
+            }
+        }
+        let engine = state.escalationEngine, overlay = state.blockOverlay
+        (engine.silenceThreshold, engine.notifyThreshold, engine.blockThreshold) = (TimeInterval(preset.values.silence), TimeInterval(preset.values.notify), TimeInterval(preset.values.block))
+        engine.strictMode = preset.values.strict
+        engine.wander = .stepIn
+        overlay.backToAppProvider = { "Xcode" }
+        overlay.tabPausedProvider = { asked.object(forKey: "FocusGuardUITestTab") as? String != "NO" }
+        // Nothing here reaches another app.
+        (overlay.onBackToWork, overlay.onAllowForSession, overlay.onPresent, overlay.onLetThrough, overlay.onEndSession) = ({}, {}, nil, {}, {})
+        func look(at time: Date) {
+            engine.observe(snapshot: ActivitySnapshot(bundleIdentifier: "com.google.Chrome", appName: "Google Chrome", windowTitle: nil,
+                                                      url: asked.string(forKey: "FocusGuardUITestSite") ?? "https://x.com/home", classification: .distraction, observedAt: time), isInSession: true)
+        }
+        look(at: left)
+        look(at: now)
+        overlay.rehearse(asks: asked.bool(forKey: "FocusGuardUITestAsk"), goesBackAfter: asked.bool(forKey: "FocusGuardUITestBack") ? .seconds(3) : nil)
     }
 
     /// `days` believable days and today up to now, for the day's picture:

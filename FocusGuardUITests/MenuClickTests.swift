@@ -60,8 +60,12 @@ final class MenuClickTests: ClickTestCase {
         shoot("menu-done")
         click(window.buttons["Take a 5-minute break"].firstMatch)
         waitForText("On a break until", "The break didn't start")
-        // The break's own full screen lies over the panel from here on.
         shoot("menu-break")
+        // The break's own full screen lies over the panel, and has the keys.
+        XCTAssertTrue(app.buttons["Hide"].waitForExistence(timeout: 6), "The break has no screen")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(app.buttons["Hide"].waitForNonExistence(timeout: 6), "Esc doesn't hide it")
+        waitForText("On a break until", "Hiding the screen ended the break")
     }
 
     func testAnOpenSessionCountsUp() {
