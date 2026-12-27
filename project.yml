@@ -224,6 +224,9 @@ schemes:
         FocusGuardUITests: [test]
     test:
       config: Debug
+      # Pictures of each step, not a film of the whole test: filming keeps the
+      # graphics driver of GitHub's Mac busy, and it froze under it once.
+      preferredScreenCaptureFormat: screenshots
       commandLineArguments:
         "-AppleLanguages (en)": true
         "-AppleLocale en_US": true

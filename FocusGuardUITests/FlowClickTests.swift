@@ -8,7 +8,7 @@ import XCTest
 ///
 /// These look for controls by their English labels, except the odd-states
 /// tests at the end, which only open pages and look at what's on them.
-final class FlowClickTests: XCTestCase {
+final class FlowClickTests: ClickTestCase {
     private var app: XCUIApplication!
     private var window: XCUIElement { app.windows["FocusGuard"] }
 
@@ -42,7 +42,7 @@ final class FlowClickTests: XCTestCase {
         XCTAssertTrue(element.waitForExistence(timeout: 5), "\(element) is missing", file: file, line: line)
         let screenWidth = NSScreen.main?.frame.width ?? .greatestFiniteMagnitude
         try XCTSkipIf(element.frame.midX > screenWidth, "\(element.label) is past the edge of this \(Int(screenWidth))-point screen")
-        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        press(element)
     }
 
     private func open(_ page: String) throws {
@@ -107,7 +107,7 @@ final class FlowClickTests: XCTestCase {
             // Which way is down depends on the Mac.
             if toggle.frame.midY > before { delta = -delta }
         }
-        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).click()
+        press(toggle, dx: 0.96)
     }
 
     private func isOn(_ toggle: XCUIElement) -> Bool {
@@ -304,7 +304,7 @@ final class FlowClickTests: XCTestCase {
         try click(button("Delete"))
         let confirm = window.sheets.buttons["Delete Session"].firstMatch
         waitFor(confirm, "No confirmation")
-        confirm.click()
+        press(confirm)
         waitForText("No sessions yet", "The row stayed")
         waitGoneText("Tax return", "The row stayed")
         waitForText("Xcode", "Its activity should stay in top apps")
@@ -318,7 +318,7 @@ final class FlowClickTests: XCTestCase {
         try click(button("Delete"))
         let cancel = window.sheets.buttons["Cancel"].firstMatch
         waitFor(cancel, "No confirmation")
-        cancel.click()
+        press(cancel)
         waitFor(sessionRow, "The session went without saying so")
     }
 
@@ -510,7 +510,7 @@ final class FlowClickTests: XCTestCase {
         let start = window.sheets.buttons["Start the 14-day free trial"].firstMatch
         waitFor(start, "The upgrade sheet didn't open")
         shoot("upgrade-sheet")
-        window.sheets.buttons["Close"].firstMatch.click()
+        press(window.sheets.buttons["Close"].firstMatch)
         waitGone(start, "Close didn't close it")
         waitForText("It starts when you turn on a Pro feature", "Looking at the sheet started something")
 

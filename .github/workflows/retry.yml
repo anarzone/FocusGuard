@@ -1,8 +1,9 @@
 name: Retry without a Mac
 
 # GitHub gives a job up after 15 minutes when it has no free Mac, and the run
-# then reads as failed although nothing ran. This starts those again. A job
-# that did get a machine is never retried: its result stands.
+# then reads as failed although nothing ran. This starts those again, and the
+# ones where the Mac's own screen froze (ci.yml says so). Any other job that got
+# a machine is never retried: its result stands.
 
 on:
   workflow_run:
@@ -30,8 +31,12 @@ jobs:
         run: |
           set -euo pipefail
           jobs=$(gh api "repos/$REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs" --jq '.jobs')
-          # Ran and failed: that's a result, not bad luck.
-          failed=$(jq '[.[] | select(.conclusion == "failure" and (.steps | length) > 0)] | length' <<< "$jobs")
+          # Ran and failed: that's a result, not bad luck. Unless the Mac froze.
+          failed=0; frozen=0
+          for id in $(jq -r '.[] | select(.conclusion == "failure" and (.steps | length) > 0) | .id' <<< "$jobs"); do
+            notes=$(gh api "repos/$REPO/check-runs/$id/annotations?per_page=100" --jq '.[].message')
+            if grep -q "The Mac's screen froze" <<< "$notes"; then frozen=$((frozen + 1)); else failed=$((failed + 1)); fi
+          done
           if [ "$failed" -gt 0 ]; then
             echo "$failed job(s) ran and failed. Leaving the run as it is."
             exit 0
@@ -40,12 +45,12 @@ jobs:
           # so go by GitHub's own words.
           untaken=0
           for id in $(jq -r '.[] | select(.conclusion != "success" and (.steps | length) == 0) | .id' <<< "$jobs"); do
-            notes=$(gh api "repos/$REPO/check-runs/$id/annotations" --jq '.[].message')
+            notes=$(gh api "repos/$REPO/check-runs/$id/annotations?per_page=100" --jq '.[].message')
             if grep -q "not acquired by Runner" <<< "$notes"; then untaken=$((untaken + 1)); fi
           done
-          if [ "$untaken" -eq 0 ]; then
+          if [ $((untaken + frozen)) -eq 0 ]; then
             echo "Every job had a machine, or the run was replaced. Nothing to do."
             exit 0
           fi
-          echo "$untaken job(s) never got a Mac. Starting them again."
+          echo "$untaken job(s) never got a Mac, $frozen had one that froze. Starting them again."
           gh api --method POST "repos/$REPO/actions/runs/$RUN/rerun-failed-jobs"
