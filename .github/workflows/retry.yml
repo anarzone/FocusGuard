@@ -34,7 +34,7 @@ jobs:
           # Ran and failed: that's a result, not bad luck. Unless the Mac froze.
           failed=0; frozen=0
           for id in $(jq -r '.[] | select(.conclusion == "failure" and (.steps | length) > 0) | .id' <<< "$jobs"); do
-            notes=$(gh api "repos/$REPO/check-runs/$id/annotations" --jq '.[].message')
+            notes=$(gh api "repos/$REPO/check-runs/$id/annotations?per_page=100" --jq '.[].message')
             if grep -q "The Mac's screen froze" <<< "$notes"; then frozen=$((frozen + 1)); else failed=$((failed + 1)); fi
           done
           if [ "$failed" -gt 0 ]; then
@@ -45,7 +45,7 @@ jobs:
           # so go by GitHub's own words.
           untaken=0
           for id in $(jq -r '.[] | select(.conclusion != "success" and (.steps | length) == 0) | .id' <<< "$jobs"); do
-            notes=$(gh api "repos/$REPO/check-runs/$id/annotations" --jq '.[].message')
+            notes=$(gh api "repos/$REPO/check-runs/$id/annotations?per_page=100" --jq '.[].message')
             if grep -q "not acquired by Runner" <<< "$notes"; then untaken=$((untaken + 1)); fi
           done
           if [ $((untaken + frozen)) -eq 0 ]; then
