@@ -254,6 +254,8 @@ final class BlockScreenTests: XCTestCase {
     func testTimeOnAPassBelongsToTheSameTimeAway() {
         // Off at minute 27, two minutes let through, blocked again at 31.
         XCTAssertEqual(BlockClimb.left([work(0, 27), away(27, 29), away(29, 31)], streak: 31 * 60), 27 * 60)
+        XCTAssertEqual(BlockClimb.left([work(0, 27), away(27, 28.5), away(31, 33)], streak: 33 * 60), 27 * 60, "Two and a half minutes on the block screen before the pass")
+        XCTAssertEqual(BlockClimb.left([work(0, 27), away(27, 28.5), away(40, 42)], streak: 42 * 60), 40 * 60, "Nobody was there")
         XCTAssertEqual(BlockClimb.left([work(0, 27), away(27, 28), work(28, 30), away(30, 31)], streak: 30 * 60), 30 * 60, "Back at work in between")
         XCTAssertEqual(BlockClimb.left([work(0, 27), away(27, 40)], streak: 27 * 60), 27 * 60)
         XCTAssertEqual(BlockClimb.left([away(0, 5), work(9, 27)], streak: 27 * 60), 27 * 60)

@@ -608,11 +608,11 @@ final class AppState {
     }
 
     /// Public so menu-bar/popover code can also start a break manually later.
-    func startBreak(durationMinutes: Int) {
+    func startBreak(durationMinutes: Int, startedAt: Date = .now) {
         recap = nil
         // The last break's card: this one ends with its own.
         island?.remove(key: "breakOver")
-        breakManager.startBreak(durationMinutes: durationMinutes)
+        breakManager.startBreak(durationMinutes: durationMinutes, startedAt: startedAt)
         breakOverlay.present(breakManager: breakManager)
     }
 

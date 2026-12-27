@@ -271,19 +271,27 @@ enum UITestMode {
     /// without a click. `-FocusGuardUITestInto 0.6`: that share of a break is gone.
     @MainActor
     static func enterPhase(_ state: AppState, now: Date = .now) {
-        let phase = UserDefaults.standard.string(forKey: "FocusGuardUITestPhase")
-        switch phase {
+        switch UserDefaults.standard.string(forKey: "FocusGuardUITestPhase") {
         case "session":
             state.sessionManager.startSession(plannedDurationMinutes: 45, startedAt: now.addingTimeInterval(-14 * 60))
         case "recap":
             state.sessionManager.startSession(plannedDurationMinutes: 45, startedAt: now.addingTimeInterval(-31 * 60))
             state.sessionManager.stopSession()
+        default: break
+        }
+    }
+
+    /// The phases with a screen of their own, once the window is there: they
+    /// come up over it and take the keys.
+    @MainActor
+    static func enterMoment(_ state: AppState, now: Date = .now) {
+        let phase = UserDefaults.standard.string(forKey: "FocusGuardUITestPhase")
+        switch phase {
         case "break", "breakOver":
             let isOver = phase == "breakOver", into = isOver ? 1 : min(0.99, max(0, UserDefaults.standard.double(forKey: "FocusGuardUITestInto")))
             state.sessionManager.startSession(plannedDurationMinutes: 45, startedAt: now.addingTimeInterval(-45 * 60))
             state.sessionManager.stopSession()
-            state.breakManager.startBreak(durationMinutes: 5, startedAt: now.addingTimeInterval(-300 * into))
-            state.breakOverlay.present(breakManager: state.breakManager)
+            state.startBreak(durationMinutes: 5, startedAt: now.addingTimeInterval(-300 * into))
             if isOver { state.breakManager.checkExpiration(now: now) }
         case "block": enterBlock(state, now: now)
         default: break

@@ -67,10 +67,12 @@ struct BlockClimb: Equatable {
 
     /// When they left: `streak` is when the escalation began to count, which it
     /// does anew after a pass. Time on distractions right before belongs to it.
+    /// Nothing is tracked while the block screen is up, so there may be a gap
+    /// before a pass; a longer one and nobody was there, and the session pauses.
     static func left(_ pieces: [RidgeInput.Piece], streak: TimeInterval) -> TimeInterval {
         var left = streak
         for piece in pieces.reversed() where piece.start < left {
-            guard piece.kind == .distraction, left - piece.end <= RidgeRules.grace else { break }
+            guard piece.kind == .distraction, left - piece.end <= 5 * 60 else { break }
             left = piece.start
         }
         return max(0, left)
