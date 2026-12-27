@@ -109,11 +109,11 @@ final class BreakOverlayController {
 
     /// The main screen, all but the menu bar: the break's timer stays in sight.
     static func cover(_ view: BreakOverlayView) -> (() -> Void)? {
-        let frame = MomentWindow.quietFrame ?? NSScreen.main.map {
-            NSRect(x: $0.frame.minX, y: $0.frame.minY, width: $0.frame.width, height: $0.visibleFrame.maxY - $0.frame.minY)
+        let area = { (screen: NSScreen) in
+            NSRect(x: screen.frame.minX, y: screen.frame.minY, width: screen.frame.width, height: screen.visibleFrame.maxY - screen.frame.minY)
         }
-        guard let frame else { return nil }
-        let window = MomentWindow(covering: frame, level: .floating, behavior: [.canJoinAllSpaces, .fullScreenAuxiliary])
+        guard let frame = MomentWindow.quietFrame ?? NSScreen.main.map(area) else { return nil }
+        let window = MomentWindow(covering: frame, area: area, level: .floating, behavior: [.canJoinAllSpaces, .fullScreenAuxiliary])
         let host = MomentHost(rootView: view)
         window.contentView = host
         window.setFrame(frame, display: true)

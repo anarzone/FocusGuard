@@ -40,6 +40,8 @@ final class BreakScreenTests: XCTestCase {
         XCTAssertEqual(BreakCopy.over(day(255, goal: 300), next: 45), "4h 15m of work so far. Another 45 minutes gets you to your goal of 5h.", "To the minute")
         XCTAssertEqual(BreakCopy.over(day(254, goal: 300), next: 45), "4h 14m of work so far, 46m to your goal.")
         XCTAssertEqual(BreakCopy.over(day(312, goal: 300), next: 45), "5h 12m of work so far. That's past your goal of 5h.")
+        XCTAssertEqual(BreakCopy.over(day(300.4, goal: 300), next: 45), "5h of work so far. You've reached your goal.", "Not past it yet")
+        XCTAssertEqual(BreakCopy.over(day(130.5, goal: 300), next: 45), "2h 10m of work so far, 2h 50m to your goal.", "Rounded like the menu's")
         XCTAssertEqual(BreakCopy.over(day(60, goal: nil), next: 45), "1h of work so far.", "A day off has no goal")
     }
 
@@ -144,6 +146,18 @@ final class BreakScreenTests: XCTestCase {
         }
     }
 
+    func testTheSunNeverComesNearTheWords() {
+        for size in [CGSize(width: 1024, height: 674), CGSize(width: 1280, height: 775), CGSize(width: 3440, height: 1400)] {
+            let layout = MomentLayout(size: size)
+            for day in [BreakDay(), BreakDay(report(), session: nil, goal: 3600, isDayOff: false)] {
+                for lift in [0.4, 0.7, 1] as [CGFloat] {
+                    XCTAssertGreaterThanOrEqual(BreakSunset(day, layout: layout, lift: lift).from.x - layout.sunRadius * 1.35, BreakSunset.wordsEnd(layout))
+                }
+            }
+            XCTAssertGreaterThan(BreakSunset.wordsEnd(layout) - layout.edge, 420, "Room for the words")
+        }
+    }
+
     func testTheSunGoesDownAndNeverBackUp() {
         let sunset = BreakSunset(BreakDay(report(), session: nil, goal: 3600, isDayOff: false), layout: MomentLayout(size: CGSize(width: 1280, height: 800)), lift: 1)
         let heights = stride(from: 0, through: 1, by: 0.05).map { sunset.at($0).y }
@@ -220,6 +234,14 @@ final class BreakScreenTests: XCTestCase {
         XCTAssertFalse(rig.screen.isOffering)
     }
 
+    func testTheClockStaysWhileTheScreenGoes() {
+        let stage = BreakStage(), first = BreakState(startedAt: .now, plannedDuration: 300), second = BreakState(startedAt: .now, plannedDuration: 600)
+        XCTAssertNil(stage.look(nil))
+        XCTAssertEqual(stage.look(first), first)
+        XCTAssertEqual(stage.look(nil), first)
+        XCTAssertEqual(stage.look(second), second)
+    }
+
     func testFiveMoreDuringItMakesItLonger() {
         let rig = rig()
         begin(rig)
@@ -260,6 +282,13 @@ final class BreakScreenTests: XCTestCase {
         XCTAssertFalse(rig.screen.isPresenting)
         rig.screen.endOffer()
         XCTAssertEqual(rig.seen.log.filter { $0 == "down" }.count, 1)
+    }
+
+    /// ⌘H would leave neither the screen nor the card.
+    func testItCantBeHiddenBehindTheAppsBack() {
+        let window = MomentWindow(covering: NSRect(x: 0, y: 0, width: 100, height: 100), level: .normal, behavior: [])
+        XCTAssertFalse(window.canHide)
+        window.close()
     }
 
     func testWithNoScreenToCoverTheCardComes() {

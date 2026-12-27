@@ -56,7 +56,10 @@ final class MomentWindow: NSWindow {
         return NSRect(origin: .zero, size: asked.count == 2 ? NSSize(width: asked[0], height: asked[1]) : NSSize(width: 1280, height: 800))
     }
 
-    init(covering frame: NSRect, level: NSWindow.Level, behavior: NSWindow.CollectionBehavior) {
+    private var following: NSObjectProtocol?
+
+    /// - Parameter area: the part of a display it covers. It follows when displays come, go or change their size.
+    init(covering frame: NSRect, area: @escaping (NSScreen) -> NSRect = \.frame, level: NSWindow.Level, behavior: NSWindow.CollectionBehavior) {
         super.init(contentRect: frame, styleMask: [.borderless, .fullSizeContentView], backing: .buffered, defer: false)
         self.level = level
         collectionBehavior = behavior
@@ -66,6 +69,15 @@ final class MomentWindow: NSWindow {
         isMovable = false
         // AppKit would let go of it while the button that closes it is still at work.
         isReleasedWhenClosed = false
+        // ⌘H would take it away while the app still thinks that it's up.
+        canHide = false
+        guard Self.quietFrame == nil else { return }
+        following = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let screen = self.screen ?? NSScreen.main else { return }
+                self.setFrame(area(screen), display: true)
+            }
+        }
     }
 
     /// Puts it in front, with the keys if `takesKeys`. Never in a quiet test copy.
@@ -97,6 +109,8 @@ final class MomentWindow: NSWindow {
     }
 
     private func gone() {
+        if let following { NotificationCenter.default.removeObserver(following) }
+        following = nil
         orderOut(nil)
         close()
     }

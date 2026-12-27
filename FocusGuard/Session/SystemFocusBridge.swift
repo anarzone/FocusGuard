@@ -38,7 +38,7 @@ enum SystemFocusBridge {
     /// who haven't created the shortcut yet. The CLI fails silently to stderr
     /// which we ignore.
     private static func run(named name: String) {
-        guard enabled, !name.isEmpty else { return }
+        guard enabled, !name.isEmpty, !UITestMode.leavesOtherAppsAlone else { return }
         Task.detached(priority: .utility) {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/shortcuts")

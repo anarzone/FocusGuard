@@ -128,6 +128,8 @@ struct MomentButton: View {
     let sky: RidgeSky
     var isSmall = false
     let action: () -> Void
+    /// Keys go to the app in front: the caps show only while that's this one.
+    @Environment(\.controlActiveState) private var activity
 
     private var isWaiting: Bool { secondsLeft > 0 }
     private var ink: Color { look == .quiet ? sky.ink : RidgeSky.day.ink }
@@ -139,7 +141,7 @@ struct MomentButton: View {
                     .font(.system(size: isSmall ? 15 : 18, weight: look == .go ? .bold : .semibold).monospacedDigit())
                     .lineLimit(1)
                     .truncationMode(.middle)
-                if let key, !isWaiting {
+                if let key, !isWaiting, activity != .inactive || UITestMode.isQuiet {
                     Text(key)
                         .font(.system(size: 12, weight: .semibold))
                         .padding(.horizontal, 8)

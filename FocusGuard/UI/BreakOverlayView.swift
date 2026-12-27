@@ -78,6 +78,12 @@ struct BreakSunset: Equatable {
     /// Where it may go down: right of the words, left of the last session's peak.
     private static let places: ClosedRange<CGFloat> = 0.68...0.8
 
+    /// Where the words end at the latest. The same wherever it goes down: how
+    /// they wrap decides how high the mountains are, and those decide that.
+    static func wordsEnd(_ layout: MomentLayout) -> CGFloat {
+        (places.lowerBound - across) * layout.size.width - layout.sunRadius * 1.4
+    }
+
     /// - Parameter lift: how far the mountains are stretched.
     init(_ day: BreakDay, layout: MomentLayout, lift: CGFloat) {
         // As big as it gets when it breathes.
@@ -131,11 +137,15 @@ enum BreakCopy {
         let worked = DayPanelWords.duration(day.worked)
         guard let goal = day.goal, goal > 0 else { return String(localized: "\(worked) of work so far.", comment: "A duration: 5h 12m of work so far.") }
         let asked = DayPanelWords.duration(goal)
-        if day.worked >= goal { return String(localized: "\(worked) of work so far. That's past your goal of \(asked).", comment: "Durations: 5h 12m, 5h") }
+        if day.worked >= goal {
+            return worked == asked ? String(localized: "\(worked) of work so far. You've reached your goal.", comment: "A duration: 5h of work so far.")
+                : String(localized: "\(worked) of work so far. That's past your goal of \(asked).", comment: "Durations: 5h 12m, 5h")
+        }
         if day.worked + Double(next * 60) >= goal {
             return String(localized: "\(worked) of work so far. Another \(next) minutes gets you to your goal of \(asked).", comment: "Durations: 4h 25m, 5h")
         }
-        return String(localized: "\(worked) of work so far, \(DayPanelWords.duration(goal - day.worked)) to your goal.", comment: "Durations: 2h 10m, 2h 50m")
+        // Rounded up, like the menu's.
+        return String(localized: "\(worked) of work so far, \(DayPanelWords.duration((goal - day.worked + 59).rounded(.down))) to your goal.", comment: "Durations: 2h 10m, 2h 50m")
     }
 
     static let tips = [
@@ -165,6 +175,14 @@ final class BreakStage {
     var blocking = BreakCopy.Blocking.none
     /// The session it offers at the end, in minutes.
     var next = 45
+    /// The break as it was last seen: ended early, it's gone a moment before
+    /// its screen is, and the clock mustn't jump to 0:00 for that.
+    @ObservationIgnored private var last: BreakState?
+
+    func look(_ current: BreakState?) -> BreakState? {
+        if let current { last = current }
+        return last
+    }
 }
 
 /// The break: the sun goes down behind the day's mountains, and when it's
@@ -212,11 +230,11 @@ struct BreakOverlayView: View {
         }
     }
 
-    private func left(_ now: Date) -> TimeInterval { breakManager.current?.remaining(now: now) ?? 0 }
+    private func left(_ now: Date) -> TimeInterval { stage.look(breakManager.current)?.remaining(now: now) ?? 0 }
 
     /// How much of the break is gone, 0 to 1.
     private func gone(_ now: Date) -> Double {
-        guard !isOver, let current = breakManager.current, current.plannedDuration > 0 else { return 1 }
+        guard !isOver, let current = stage.look(breakManager.current), current.plannedDuration > 0 else { return 1 }
         return min(1, max(0, 1 - current.remaining(now: now) / current.plannedDuration))
     }
 
@@ -248,7 +266,7 @@ struct BreakOverlayView: View {
                       y: layout.horizon - CGFloat(day.heights[peak.minute]) * layout.rise * lift - 16)
                     .opacity(risen)
             }
-            words(layout, beside: sunset.from.x - layout.sunRadius * 1.4 - layout.edge, now: now)
+            words(layout, beside: BreakSunset.wordsEnd(layout) - layout.edge, now: now)
             controls(layout)
         }
         .foregroundStyle(sky.ink)
@@ -332,7 +350,7 @@ struct BreakOverlayView: View {
                 }
             }
             Text(isOver ? " " : isStrict ? String(localized: "Strict breaks are on, so this one runs to the end.")
-                 : String(localized: "When the sun is down, the break is over."))
+                 : sky == .night ? String(localized: "When the moon is down, the break is over.") : String(localized: "When the sun is down, the break is over."))
                 .font(.system(size: 15))
                 .accessibilityHidden(isOver)
         }

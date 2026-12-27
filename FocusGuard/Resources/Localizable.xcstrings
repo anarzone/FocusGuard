@@ -2920,6 +2920,23 @@
         }
       }
     },
+    "%@ of work so far. You've reached your goal." : {
+      "comment" : "A duration: 5h of work so far.",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndiyədək %@ işləmisiniz. Hədəfinizə çatdınız."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bisher %@ Arbeit. Du hast dein Ziel erreicht."
+          }
+        }
+      }
+    },
     "%@ of work, never a whole minute at a time." : {
       "comment" : "A duration, about the session that just ended",
       "localizations" : {
@@ -51816,6 +51833,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sessiyalar nə vaxt qırılır"
+          }
+        }
+      }
+    },
+    "When the moon is down, the break is over." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ay batanda fasilə bitir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn der Mond weg ist, ist die Pause vorbei."
           }
         }
       }
