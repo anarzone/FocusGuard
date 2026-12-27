@@ -16,6 +16,13 @@ final class MusicPermissionTests: XCTestCase {
 
     override func tearDown() { defaults.removePersistentDomain(forName: suite) }
 
+    /// They run inside the app, on the Mac of whoever runs them: no test may
+    /// open or play anything in the real Music, or make macOS ask about it.
+    func testNoTestReachesAnotherApp() async {
+        let answer = await AppleScript.run("return \"ran\"")
+        XCTAssertEqual(answer, .failed)
+    }
+
     func testNothingIsReadUntilTheUserDoesSomethingWithMusic() {
         let player = MusicPlayer(service: .appleMusic, defaults: defaults)
         XCTAssertFalse(player.isUsed)

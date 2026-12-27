@@ -282,7 +282,7 @@ final class MusicPlayer {
     }
 
     func launchInBackground() async {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: service.bundleID) else { return }
+        guard !UITestMode.leavesOtherAppsAlone, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: service.bundleID) else { return }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = false
         configuration.hides = true
@@ -431,7 +431,7 @@ enum AppleScript {
     private static let logger = Logger(subsystem: "com.anar.focusguard", category: "applescript")
 
     nonisolated private static func execute(_ source: String) -> Result {
-        guard let script = NSAppleScript(source: source) else { return .failed }
+        guard !UITestMode.leavesOtherAppsAlone, let script = NSAppleScript(source: source) else { return .failed }
         var error: NSDictionary?
         let descriptor = script.executeAndReturnError(&error)
         if let error {
