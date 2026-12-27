@@ -79,7 +79,7 @@ protocol BlockOverlayPresenting: AnyObject {
 
 @MainActor
 class BlockOverlayController: BlockOverlayPresenting {
-    private var windows: [NSWindow] = []
+    private var windows: [MomentWindow] = []
     private(set) var current: BlockRequest?
     var isPresenting: Bool { current != nil }
 
@@ -165,15 +165,11 @@ class BlockOverlayController: BlockOverlayPresenting {
             }
         )
 
-        for screen in NSScreen.screens {
-            let window = makeWindow(for: screen, content: message)
-            windows.append(window)
-            window.orderFrontRegardless()
-        }
+        for frame in MomentWindow.quietFrame.map({ [$0] }) ?? NSScreen.screens.map(\.frame) { windows.append(makeWindow(over: frame, content: message)) }
         // The main screen's copy takes the keys, so esc and return work there.
         let main = windows.first { $0.screen == NSScreen.main } ?? windows.first
-        main?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        for window in windows where window !== main { window.comeUp(takesKeys: false) }
+        main?.comeUp()
         onPresent?(request)
     }
 
@@ -195,25 +191,11 @@ class BlockOverlayController: BlockOverlayPresenting {
 
     // MARK: - Window factory
 
-    private func makeWindow(for screen: NSScreen, content: OverlayMessage) -> NSWindow {
-        let window = MomentWindow(
-            contentRect: screen.frame,
-            styleMask: [.borderless, .fullSizeContentView],
-            backing: .buffered,
-            defer: false
-        )
-        window.level = .screenSaver
-        window.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.ignoresMouseEvents = false
-        window.hasShadow = false
-        window.isMovable = false
-        window.isReleasedWhenClosed = false
-        window.acceptsMouseMovedEvents = false
+    private func makeWindow(over frame: NSRect, content: OverlayMessage) -> MomentWindow {
+        let window = MomentWindow(covering: frame, level: .screenSaver, behavior: [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary])
 
         // Blur whatever was on screen, then the SwiftUI content on top.
-        let blur = NSVisualEffectView(frame: NSRect(origin: .zero, size: screen.frame.size))
+        let blur = NSVisualEffectView(frame: NSRect(origin: .zero, size: frame.size))
         blur.material = .fullScreenUI
         blur.blendingMode = .behindWindow
         blur.state = .active
@@ -225,7 +207,7 @@ class BlockOverlayController: BlockOverlayPresenting {
         blur.addSubview(host)
 
         window.contentView = blur
-        window.setFrame(screen.frame, display: true)
+        window.setFrame(frame, display: true)
         return window
     }
 }

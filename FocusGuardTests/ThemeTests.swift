@@ -47,4 +47,22 @@ final class ThemeTests: XCTestCase {
             }
         }
     }
+
+    /// The screens that take over write on the sky, as it is and with the sun
+    /// gone, and on the water.
+    func testTheTakeoverScreensCanBeReadAtAnyHour() throws {
+        func over(_ top: Color, _ ground: Color) throws -> Color {
+            let c = try XCTUnwrap(NSColor(top).usingColorSpace(.sRGB)), below = try rgb(ground, dark: false), a = Double(c.alphaComponent)
+            let mixed = zip([c.redComponent, c.greenComponent, c.blueComponent].map(Double.init), below).map { $0 * a + $1 * (1 - a) }
+            return Color(red: mixed[0], green: mixed[1], blue: mixed[2])
+        }
+        for (name, sky) in [("day", RidgeSky.day), ("gold", .gold), ("night", .night)] {
+            let dusk = sky.dusk
+            for (place, ground) in [("sky", sky.top), ("low sky", sky.bottom), ("dusk", try over(dusk[0].color, sky.top)),
+                                    ("low dusk", try over(dusk[dusk.count - 1].color, sky.bottom)), ("water", sky.water),
+                                    ("button", try over(sky.button, sky.water)), ("waiting button", try over(sky.waitingButton, sky.water))] {
+                XCTAssertGreaterThanOrEqual(try contrast(sky.ink, ground, dark: false), 4.5, "\(name): \(place)")
+            }
+        }
+    }
 }

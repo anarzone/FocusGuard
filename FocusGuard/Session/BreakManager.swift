@@ -47,10 +47,10 @@ final class BreakManager {
     /// to the end, so nothing offers to end it early.
     var canEndEarly: Bool { !defaults.bool(forKey: SettingsKeys.Breaks.strictMode) }
 
-    func startBreak(durationMinutes: Int) {
+    func startBreak(durationMinutes: Int, startedAt: Date = .now) {
         guard current == nil else { return }
         current = BreakState(
-            startedAt: .now,
+            startedAt: startedAt,
             plannedDuration: TimeInterval(durationMinutes * 60)
         )
     }

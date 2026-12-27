@@ -2852,6 +2852,91 @@
         }
       }
     },
+    "%@ of work so far, %@ to your goal." : {
+      "comment" : "Durations: 2h 10m, 2h 50m",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndiyədək %1$@ işləmisiniz, hədəfinizə %2$@ qalıb."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bisher %1$@ Arbeit, noch %2$@ bis zu deinem Ziel."
+          }
+        }
+      }
+    },
+    "%@ of work so far." : {
+      "comment" : "A duration: 5h 12m of work so far.",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndiyədək %@ işləmisiniz."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bisher %@ Arbeit."
+          }
+        }
+      }
+    },
+    "%@ of work so far. Another %lld minutes gets you to your goal of %@." : {
+      "comment" : "Durations: 4h 25m, 5h",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndiyədək %1$@ işləmisiniz. Daha %2$lld dəqiqə ilə %3$@ hədəfinizə çatırsınız."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bisher %1$@ Arbeit. Noch %2$lld Minuten, und du bist bei deinem Ziel von %3$@."
+          }
+        }
+      }
+    },
+    "%@ of work so far. That's past your goal of %@." : {
+      "comment" : "Durations: 5h 12m, 5h",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndiyədək %1$@ işləmisiniz. Bu, %2$@ hədəfinizdən çoxdur."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bisher %1$@ Arbeit. Damit hast du dein Ziel von %2$@ übertroffen."
+          }
+        }
+      }
+    },
+    "%@ of work so far. You've reached your goal." : {
+      "comment" : "A duration: 5h of work so far.",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İndiyədək %@ işləmisiniz. Hədəfinizə çatdınız."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bisher %@ Arbeit. Du hast dein Ziel erreicht."
+          }
+        }
+      }
+    },
     "%@ of work, never a whole minute at a time." : {
       "comment" : "A duration, about the session that just ended",
       "localizations" : {
@@ -5668,6 +5753,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, in %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "%@, in %lld s" : {
+      "comment" : "On a button that opens in a few seconds: 2 minutes on x.com, in 4 s",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$lld san"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, in %2$lld s"
           }
         }
       }
@@ -10878,22 +10980,6 @@
         }
       }
     },
-    "+5 minutes" : {
-      "localizations" : {
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+5 dəqiqə"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+5 Minuten"
-          }
-        }
-      }
-    },
     "00:00" : {
       "shouldTranslate" : false
     },
@@ -14935,22 +15021,6 @@
         }
       }
     },
-    "Back at %@ · blocking is off until then" : {
-      "localizations" : {
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ saatında qayıdış · o vaxta qədər bloklama söndürülüb"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zurück um %@ · bis dahin wird nichts blockiert"
-          }
-        }
-      }
-    },
     "Back at %@ · blocking paused" : {
       "localizations" : {
         "az" : {
@@ -15667,6 +15737,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fasilə bitdi"
+          }
+        }
+      }
+    },
+    "Break until %@." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fasilə %@ saatına qədərdir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause bis %@."
+          }
+        }
+      }
+    },
+    "Break until %@. Nothing is blocked until then." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fasilə %@ saatına qədərdir. O vaxta qədər heç nə bloklanmır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause bis %@. Bis dahin ist nichts blockiert."
+          }
+        }
+      }
+    },
+    "Break until %@. Only your daily limits still count." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fasilə %@ saatına qədərdir. Yalnız gündəlik limitləriniz sayılır."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause bis %@. Nur deine Tageslimits zählen weiter."
           }
         }
       }
@@ -25576,6 +25694,23 @@
         }
       }
     },
+    "Hide" : {
+      "comment" : "Button: hides the break's screen, the break goes on",
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizlət"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausblenden"
+          }
+        }
+      }
+    },
     "Hide example payload" : {
       "localizations" : {
         "az" : {
@@ -31793,22 +31928,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Als Nächstes: im Arbeitsprotokoll weitermachen."
-          }
-        }
-      }
-    },
-    "Nice work. Let your eyes rest." : {
-      "localizations" : {
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yaxşı işlədiniz. Qoyun gözləriniz dincəlsin."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gut gemacht. Gönn deinen Augen eine Pause."
           }
         }
       }
@@ -45936,22 +46055,6 @@
         }
       }
     },
-    "That was a long one. Rest properly." : {
-      "localizations" : {
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uzun sessiya oldu. Yaxşıca dincəlin."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das war eine lange Session. Ruh dich richtig aus."
-          }
-        }
-      }
-    },
     "That was today's extra time." : {
       "localizations" : {
         "az" : {
@@ -48104,22 +48207,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zeit pro Tag"
-          }
-        }
-      }
-    },
-    "Time to rest. Let your eyes wander." : {
-      "localizations" : {
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "İstirahət vaxtıdır. Qoyun baxışlarınız sərbəst gəzsin."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zeit für eine Pause. Lass den Blick schweifen."
           }
         }
       }
@@ -51750,6 +51837,22 @@
         }
       }
     },
+    "When the moon is down, the break is over." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ay batanda fasilə bitir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn der Mond weg ist, ist die Pause vorbei."
+          }
+        }
+      }
+    },
     "When the pause screen shows, the tab switches to a calm FocusGuard page and any video stops." : {
       "localizations" : {
         "az" : {
@@ -51762,6 +51865,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wenn der Pausierbildschirm erscheint, wechselt der Tab zu einer ruhigen FocusGuard-Seite und jedes Video stoppt."
+          }
+        }
+      }
+    },
+    "When the sun is down, the break is over." : {
+      "localizations" : {
+        "az" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Günəş batanda fasilə bitir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn die Sonne weg ist, ist die Pause vorbei."
           }
         }
       }
@@ -59109,46 +59228,6 @@
     },
     "© 2026 Anar Haqverdiyev" : {
       "shouldTranslate" : false
-    },
-    "· %lld min" : {
-      "comment" : "Follows the session's name; compact minutes",
-      "localizations" : {
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "· %lld dəq"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "· %lld Min"
-          }
-        }
-      }
-    },
-    "· %lld min · %lld%% focused" : {
-      "comment" : "Follows the session's name; compact minutes",
-      "localizations" : {
-        "az" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "· %1$lld dəq · %2$lld%% fokusda"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "· %1$lld Min · %2$lld %% fokussiert"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "· %1$lld min · %2$lld%% focused"
-          }
-        }
-      }
     },
     "–" : {
       "shouldTranslate" : false

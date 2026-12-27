@@ -17,7 +17,7 @@ extension AppState {
         blockOverlay.onEditLimits = {
             NotificationCenter.default.post(name: .openMainWindowFromExtension, object: MainTab.settings)
         }
-        breakOverlay.finishedSessionProvider = { [weak self] in self?.finishedSessionForBreak() }
+        wireBreakScreen()
         tabPause.summaryProvider = { [weak self] in self?.pausedSummaryForEndedSession() }
     }
 
@@ -36,12 +36,32 @@ extension AppState {
         backToWork()
     }
 
-    /// The session a break follows: the last one, if it ended in the past
-    /// half hour.
-    func finishedSessionForBreak(now: Date = .now) -> FinishedSession? {
-        guard let ended = lastEndedSession(within: 30 * 60, now: now) else { return nil }
-        return FinishedSession(name: ended.session.displayName, minutes: max(1, Int((ended.running / 60).rounded())),
-                               focusPercent: ended.timeline.knownFocusPercent)
+    private func wireBreakScreen() {
+        breakOverlay.onSkip = { [weak self] in self?.breakManager.skip() }
+        breakOverlay.onExtend = { [weak self] in self?.breakManager.extend(byMinutes: $0) }
+        breakOverlay.onAnotherBreak = { [weak self] in self?.perform(.takeBreak(minutes: $0)) }
+        breakOverlay.onStartFocus = { [weak self] in
+            self?.perform(.startSession(minutes: $0))
+            if self?.sessionManager.currentSession != nil { self?.backToWork() }
+        }
+        // What waited for the break to end can show once its screen is gone.
+        breakOverlay.onOfferEnded = { [weak self] in self?.island?.notePause() }
+        breakOverlay.readDay = { [weak self] in await self?.breakDay() }
+        breakOverlay.nextMinutes = { [weak self] in self?.notificationPresenter.usualMinutes ?? 45 }
+        breakOverlay.blocking = { [weak self] in
+            guard let self else { return .none }
+            return limits.activeStatuses.isEmpty ? (escalationEngine.stepsIn() ? .none : .never) : .limits
+        }
+    }
+
+    /// The day the break screen draws, with the session the break follows if
+    /// one ended in the past half hour.
+    func breakDay(now: Date = .now) async -> BreakDay {
+        let report = await readDay(now: now)
+        let ended = lastEndedSession(within: 30 * 60, now: now).flatMap { ended in
+            ended.session.endedAt.map { (span: DateInterval(start: min(ended.session.startedAt, $0), end: $0), running: ended.running) }
+        }
+        return BreakDay(report, session: ended, goal: FocusGoal.seconds(on: report.today.day), isDayOff: !StreakCalculator.counts(report.today.day))
     }
 
     /// The session that just ended, for the paused tab's "session over" page.

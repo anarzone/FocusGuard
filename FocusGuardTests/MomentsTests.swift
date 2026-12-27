@@ -102,27 +102,4 @@ final class MomentsTests: XCTestCase {
         XCTAssertEqual(copy.note, "Want a different limit? In Strict you can change it for tomorrow.")
         XCTAssertEqual(copy.editLink, "Change for tomorrow")
     }
-
-    // MARK: - Break
-
-    func test_break_headlineFollowsTheSession() {
-        XCTAssertEqual(BreakOverlayView.headline(after: FinishedSession(name: "Quiet Run", minutes: 50, focusPercent: 92)),
-                       "Nice work. Let your eyes rest.")
-        XCTAssertEqual(BreakOverlayView.headline(after: FinishedSession(name: "Comeback Marathon", minutes: 90, focusPercent: 81)),
-                       "That was a long one. Rest properly.")
-        XCTAssertEqual(BreakOverlayView.headline(after: nil), "Time to rest. Let your eyes wander.")
-    }
-
-    func test_break_pillDetail() {
-        XCTAssertEqual(FinishedSession(name: "Locked-in Deep Dive", minutes: 50, focusPercent: 92).detail,
-                       "· 50 min · 92% focused")
-    }
-
-    func test_break_tipsTakeTurns() {
-        let start = Date(timeIntervalSinceReferenceDate: 0)
-        XCTAssertEqual(BreakOverlayView.tip(at: start), BreakOverlayView.tips[0])
-        XCTAssertEqual(BreakOverlayView.tip(at: start.addingTimeInterval(21)), BreakOverlayView.tips[1])
-        XCTAssertEqual(BreakOverlayView.tip(at: start.addingTimeInterval(20 * Double(BreakOverlayView.tips.count))),
-                       BreakOverlayView.tips[0])
-    }
 }

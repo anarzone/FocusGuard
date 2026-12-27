@@ -277,7 +277,6 @@ final class FlowAccountingTests: XCTestCase {
         XCTAssertFalse(recap.timeline.hasFocusRate)
         XCTAssertNil(recap.timeline.knownFocusPercent)
         XCTAssertNil(AppState.completionPercent(of: session))
-        XCTAssertEqual(FinishedSession(name: "Quiet Run", minutes: 30, focusPercent: nil).detail, "· 30 min")
 
         // All drift is a figure, and it's 0%.
         ActivityEvent.add(to: context, .distraction, from: at(9.5), seconds: 60, app: Rig.feed, session: session)
